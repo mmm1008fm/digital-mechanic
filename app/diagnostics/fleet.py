@@ -57,8 +57,13 @@ def is_growing(check: CheckView | None, memory: Memory) -> bool:
     return is_scored_anomaly(check) and memory.anomaly_streak >= GROWTH_STREAK and memory.score_trend == "rising"
 
 
-def retry_reason(_: CheckView, memory: Memory) -> str:
-    reason = "Нужна повторная запись: последняя запись непригодна, вывода о двигателе по ней нет."
+def retry_reason(check: CheckView, memory: Memory) -> str:
+    problem = (
+        "качество последней записи не подтверждено"
+        if check.state == "review_recording"
+        else "последняя запись непригодна"
+    )
+    reason = f"Нужна повторная запись: {problem}, вывода о двигателе по ней нет."
     if memory.failed_recordings_in_a_row > 1:
         reason += f" Непригодных записей подряд: {memory.failed_recordings_in_a_row}."
     if memory.anomaly_streak:

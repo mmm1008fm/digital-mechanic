@@ -5,7 +5,7 @@ import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
-from app.diagnostics.adapter import DiagnosticNotFound, DiagnosticUnavailable, InvalidDiagnosticResult
+from app.diagnostics.adapter import DemoAdapter, DiagnosticNotFound, DiagnosticUnavailable, InvalidDiagnosticResult
 from app.diagnostics.fleet import QUARANTINE_SCORE, RULES
 from app.diagnostics.history import CheckHistory, PastRequest, vehicle_history
 from app.diagnostics.models import AudioQuality, DiagnosticResult, SessionSummary, VehicleSummary
@@ -367,3 +367,68 @@ def test_neurodvs_history_has_check_time_and_fault_title(tmp_path):
     assert checks[1]["label"] == "02.10.2026 09:30 · T-2"
     assert (checks[1]["anomaly_code"], checks[1]["anomaly_title"]) == ("F08", "Дизельная топливоподача")
     assert listed[0] == {"session_id": "T-1", "label": "01.10.2026 09:30 · T-1"}
+
+
+def test_edge_fleets_do_not_break_summary(tmp_path):
+    fleet = {"ALL_FAILED": [FAILED, FAILED, FAILED], "SINGLE": [anomaly(0.5)], "SINGLE_CRITICAL": [anomaly(0.9)]}
+    with serve(tmp_path, FakeAdapter(fleet)) as client:
+        items = summary_items(client)
+        memory = client.get("/api/vehicles/ALL_FAILED/history").json()["memory"]
+    assert {name: (item["group"], item["rule"], item["trend"]) for name, item in items.items()} == {
+        "SINGLE_CRITICAL": ("quarantine", "critical_score", None),
+        "SINGLE": ("attention", "anomaly", None),
+        "ALL_FAILED": ("attention", "retry_recording", None),
+    }
+    assert "Непригодных записей подряд: 3." in items["ALL_FAILED"]["reason"]
+    assert "отклонение" not in items["ALL_FAILED"]["reason"]
+    assert (memory["failed_recordings_in_a_row"], memory["anomaly_streak"], memory["score_trend"]) == (3, 0, None)
+
+    with serve(tmp_path, FakeAdapter({})) as client:
+        summary = client.get("/api/fleet/summary").json()
+    assert (summary["total"], summary["items"]) == (0, [])
+    assert all(group["count"] == 0 for group in summary["groups"])
+
+
+def test_demo_adapter_history_and_unconfirmed_quality(tmp_path):
+    with serve(tmp_path, DemoAdapter()) as client:
+        summary = client.get("/api/fleet/summary").json()
+        history = client.get("/api/vehicles/demo-vehicle-01/history").json()
+    (item,) = summary["items"]
+    assert (item["group"], item["rule"], item["latest"]["state"]) == (
+        "attention",
+        "retry_recording",
+        "review_recording",
+    )
+    assert item["reason"].startswith("Нужна повторная запись: качество последней записи не подтверждено")
+    assert [check["anomaly_score"] for check in history["checks"]] == [0.07, 0.73, None, None, None]
+    assert {check["checked_at"] for check in history["checks"]} == {None}
+
+
+def test_hanging_ml_fails_on_first_check(tmp_path):
+    catalog = {
+        "vehicles": [
+            {
+                "vehicle_id": f"TEST00{number}",
+                "garage_no": None,
+                "make": "Марка",
+                "model": None,
+                "engine_model": "ТЕСТ-ДВС-1",
+                "sessions": [{"session_id": f"T-{number}-1", "checked_at": "2026-10-01T09:30:00+03:00"}],
+            }
+            for number in range(1, 4)
+        ]
+    }
+    path = tmp_path / "vehicles.json"
+    path.write_text(json.dumps(catalog, ensure_ascii=False), encoding="utf-8")
+    asked = []
+
+    def hang(request: httpx2.Request) -> httpx2.Response:
+        asked.append(request)
+        raise httpx2.ReadTimeout("timeout", request=request)
+
+    adapter = NeuroDvsAdapter("http://ml.test", path, transport=httpx2.MockTransport(hang))
+    with serve(tmp_path, adapter) as client:
+        response = client.get("/api/fleet/summary")
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "ml_unavailable"
+    assert len(asked) == 1
