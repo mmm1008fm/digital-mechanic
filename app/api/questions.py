@@ -13,6 +13,7 @@ from app.diagnostics.models import Answer, DiagnosticResult, NonBlank
 from app.diagnostics.presentation import session_state
 from app.diagnostics.questions import answer_question
 from app.knowledge.answer import cards_answer
+from app.knowledge.measured import measured_verdict
 from app.knowledge.registry import KnowledgeStore
 from app.storage.snapshots import SnapshotStore
 
@@ -41,6 +42,10 @@ def manual_answerer(cards_path: Path | None, compose: Composer = compose_verbati
     """
 
     def respond(knowledge: KnowledgeStore, result: DiagnosticResult, question: str) -> Answer:
+        # Число механика в вопросе («зазор 0,45 мм, это нормально?») сравнивается с нормативом карточки.
+        compared = measured_verdict(knowledge, cards_path, result.engine_model, question)
+        if compared is not None:
+            return Answer(result_id=result.result_id, **compared)
         answer = answer_question(knowledge, result, question, compose)
         if answer.disposition != "abstain" or cards_path is None:
             return answer
