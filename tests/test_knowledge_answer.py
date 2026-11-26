@@ -1,3 +1,4 @@
+from dataclasses import replace
 import json
 from pathlib import Path
 
@@ -125,6 +126,61 @@ def test_card_on_unverified_scan_fragment_is_rejected(store, tmp_path):
     path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     with pytest.raises(CardError, match="не сверено"):
         load_cards(store, path)
+
+
+def test_cards_of_withdrawn_document_stop_answering(tmp_path):
+    # У скана той же модели редакция тоже называется demo-1: совпадение имени редакции не должно оставлять карточки.
+    fresh = KnowledgeStore(tmp_path / "knowledge.sqlite3")
+    fresh.initialize()
+    fresh.import_manifest(DEMO / "manifest.json")
+    loaded = [load_cards(fresh, DEMO / "cards.json")]
+    assert answer(fresh, loaded, MODEL, "Какой зазор впускного клапана?")["disposition"] == "answer"
+    with fresh.connect() as database:
+        database.execute(
+            "UPDATE documents SET status = 'withdrawn' WHERE document_id = 'demo-manual-a' AND revision = 'demo-1'"
+        )
+    response = answer(fresh, loaded, MODEL, "Какой зазор впускного клапана?")
+    assert response["disposition"] != "answer"
+    assert "0,25–0,30" not in json.dumps(response, ensure_ascii=False)
+
+
+def test_several_card_sets_do_not_break_family_message(store, cards):
+    empty = replace(cards[0], families={}, cards=[], document_id="demo-manual-b")
+    response = answer(store, [empty, *cards], MODEL, "Момент затяжки болтов головки?")
+    assert response["disposition"] == "answer"
+    assert len(response["claims"]) >= 3
+    assert "в несколько этапов" in response["message"]
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Какой зазор впускного клапана на УЧ-ДВС-А.",
+        "Какой зазор впускного клапана, редакция demo-1.",
+        "Какая редакция руководства действует и какой зазор впускного клапана?",
+    ],
+)
+def test_trailing_punctuation_is_not_another_model_or_revision(store, cards, question):
+    assert ask(store, cards, question)["disposition"] == "answer"
+
+
+def test_card_value_inside_longer_number_is_rejected(store, tmp_path):
+    data = json.loads((DEMO / "cards.json").read_text(encoding="utf-8"))
+    data["cards"][0]["norm"]["value"] = "25–0,3"
+    data["cards"][0]["text"] = "Тепловой зазор впускного клапана 25–0,3 мм на холодном двигателе, 20 °C."
+    broken = tmp_path / "cards.json"
+    broken.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    with pytest.raises(CardError, match="не найдено в источнике"):
+        load_cards(store, broken)
+
+
+def test_card_text_must_carry_the_verified_value(store, tmp_path):
+    data = json.loads((DEMO / "cards.json").read_text(encoding="utf-8"))
+    data["cards"][0]["text"] = "Тепловой зазор впускного клапана 0,35–0,40 мм на холодном двигателе, 20 °C."
+    broken = tmp_path / "cards.json"
+    broken.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    with pytest.raises(CardError, match="в тексте карточки"):
+        load_cards(store, broken)
 
 
 def test_checker_flags_norm_without_condition():

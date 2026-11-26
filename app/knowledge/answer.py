@@ -25,12 +25,18 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from app.knowledge.registry import KnowledgeStore, RegistryError
+from app.knowledge.registry import STATUSES, KnowledgeStore, RegistryError
 from app.knowledge.search import applicable_revisions, search
 from app.knowledge.text import find_codes, normalize_units, terms
 
-ENGINE_CODE = re.compile(r"\b(?:УЧ-ДВС-[А-ЯA-Z]|ЯМЗ-[0-9][\w.]*|ЗМЗ-[0-9][\w.]*)", re.IGNORECASE)
-REVISION_MENTION = re.compile(r"редакци[яиюей]\s+([\w.-]+)", re.IGNORECASE)
+# Код модели и обозначение редакции заканчиваются буквой или цифрой: точка в конце предложения в них не входит.
+ENGINE_CODE = re.compile(r"\b(?:УЧ-ДВС-[А-ЯA-Z]+|ЯМЗ-[0-9](?:[\w.]*\w)?|ЗМЗ-[0-9](?:[\w.]*\w)?)", re.IGNORECASE)
+REVISION_MENTION = re.compile(r"редакци[яиюей]\s+([\w.-]*\w)", re.IGNORECASE)
+
+
+def _has_value(text: str, value: str) -> bool:
+    """Значение норматива стоит в тексте отдельно, а не внутри другого числа."""
+    return re.search(rf"(?<![0-9,.]){re.escape(value)}(?![0-9])", text) is not None
 
 
 class CardError(RegistryError):
@@ -97,10 +103,16 @@ def load_cards(store: KnowledgeStore, path: Path) -> CardSet:
         if norm:
             joined = " ".join(texts)
             # Условие может состоять из частей через «;»: каждая должна быть в источнике дословно.
-            needles = [norm["value"], norm["unit"], *norm["condition"].split(";")]
+            needles = [norm["unit"], *norm["condition"].split(";")]
             for needle in needles:
                 if normalize_units(needle.strip()) not in joined:
                     raise CardError(f"{raw['card_id']}: «{needle.strip()}» не найдено в источнике")
+            value = normalize_units(norm["value"].strip())
+            if not _has_value(joined, value):
+                raise CardError(f"{raw['card_id']}: значение «{norm['value']}» не найдено в источнике")
+            # Механик читает текст карточки: число в нём должно быть тем же, что сверено с источником.
+            if not _has_value(normalize_units(raw["text"]), value):
+                raise CardError(f"{raw['card_id']}: в тексте карточки нет значения «{norm['value']}»")
         cards.append(Card(
             card_id=raw["card_id"], kind=raw["kind"], text=raw["text"], evidence_ids=evidence_ids,
             keys=raw.get("keys", []), codes=raw.get("codes", []), family=raw.get("family"),
@@ -135,9 +147,13 @@ def answer(store: KnowledgeStore, card_sets: list[CardSet], engine_model: str | 
     if applicability.conflicting_documents:
         return _response("clarify", "Для этой модели подтверждены несколько редакций одного руководства. "
                          "Уточните редакцию экземпляра.", clarify_needed=["редакция руководства"])
-    approved = {revision for _, revision in applicability.revisions}
+    approved_pairs = set(applicability.revisions)
+    approved = {revision for _, revision in approved_pairs}
+    known = {revision for _, revision in applicable_revisions(store, engine_model, STATUSES).revisions}
     for match in REVISION_MENTION.finditer(question):
-        if match.group(1) not in approved:
+        # «Редакция руководства» без обозначения — не ссылка на редакцию.
+        named = match.group(1) in known or any(char.isdigit() for char in match.group(1))
+        if named and match.group(1) not in approved:
             return _response("clarify", f"Редакция {match.group(1)} не подтверждена для {engine_model}. "
                              "Числа из неё не выдаются как норматив. Ответить по подтверждённой редакции?",
                              clarify_needed=["подтверждение редакции мотористом"])
@@ -147,7 +163,9 @@ def answer(store: KnowledgeStore, card_sets: list[CardSet], engine_model: str | 
     candidates: list[tuple[int, int, Card]] = []  # (сила совпадения, приоритет, карточка)
     family_hits: dict[str, CardSet] = {}
     for card_set in card_sets:
-        if card_set.engine_model != engine_model or card_set.revision not in approved:
+        # Сверяется пара документ и редакция: выведенный документ не должен отвечать
+        # только потому, что у другого руководства модели редакция названа так же.
+        if card_set.engine_model != engine_model or (card_set.document_id, card_set.revision) not in approved_pairs:
             continue
         for name, family in card_set.families.items():
             if _groups_hit(stems, family["keys"]):
@@ -192,7 +210,7 @@ def answer(store: KnowledgeStore, card_sets: list[CardSet], engine_model: str | 
     claims = [{"kind": card.kind, "text": card.text, "citation_ids": card.evidence_ids} for card in chosen]
     families = {card.family for card in chosen if card.family}
     message = next(
-        (card_sets[0].families[name].get("all_message") for name in families
+        (family_hits[name].families[name].get("all_message") for name in families if name in family_hits
          if len([card for card in chosen if card.family == name]) > 1),
         None,
     ) or "Ответ по подтверждённой редакции руководства."

@@ -38,7 +38,12 @@ const state = {
   preview: null,
   // Последняя ревизия предпросмотра на сервере. Отмена в UI её не удаляет.
   previewRevision: null,
+  // Последнее сохранённое замечание механика: остаётся в поле при следующей правке.
+  previewComment: "",
   request: null,
+  restoring: false,
+  asking: false,
+  orderBusy: false,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -187,7 +192,15 @@ function resetContext() {
   state.view = null;
   state.preview = null;
   state.previewRevision = null;
+  state.previewComment = "";
   state.request = null;
+  state.restoring = false;
+  state.asking = false;
+  state.orderBusy = false;
+  const askButton = $("ask-form").querySelector("button");
+  if (askButton) askButton.disabled = false;
+  const note = $("demo-note");
+  if (note) note.hidden = true;
   $("answers").replaceChildren();
   $("question").value = "";
   $("ask-panel").hidden = true;
@@ -207,6 +220,7 @@ async function loadVehicles() {
       ...body.items.map((item) => el("option", { value: item.vehicle_id }, `${item.label} · ${item.engine_model}`)),
     );
     select.disabled = false;
+    $("result-body").replaceChildren(el("div", { class: "empty" }, "Выберите машину и сеанс."));
     if (body.items.length === 1) {
       select.value = body.items[0].vehicle_id;
       await selectVehicle(body.items[0].vehicle_id);
@@ -335,8 +349,13 @@ function renderSession() {
   if (state.previewRevision === null && Number.isInteger(view.preview_revision)) {
     state.previewRevision = view.preview_revision;
   }
-  renderOrder();
-  if (view.defect_request_id && !state.request) restoreRequest(view.defect_request_id);
+  if (view.defect_request_id && !state.request) {
+    state.restoring = true;
+    renderOrder();
+    restoreRequest(view.defect_request_id);
+  } else {
+    renderOrder();
+  }
 }
 
 function showRetryInstruction() {
@@ -352,8 +371,10 @@ async function ask(event) {
   event.preventDefault();
   const question = $("question").value.trim();
   if (!question || !state.view) return;
+  if (state.asking) return;
   const generation = state.generation;
   const button = event.submitter || $("ask-form").querySelector("button");
+  state.asking = true;
   button.disabled = true;
   const pending = el("p", { class: "spinner" }, "Ищем в руководстве…");
   $("answers").prepend(pending);
@@ -375,7 +396,11 @@ async function ask(event) {
       pending.replaceWith(errorBox(error, null));
     }
   } finally {
-    button.disabled = false;
+    // Ответ из прежнего сеанса не трогает кнопку нового: её состояние сбросил resetContext.
+    if (generation === state.generation) {
+      state.asking = false;
+      button.disabled = false;
+    }
   }
 }
 
@@ -391,6 +416,10 @@ function renderOrder() {
   panel.hidden = false;
   if (state.request) {
     body.replaceChildren(renderConfirmed());
+    return;
+  }
+  if (state.restoring) {
+    body.replaceChildren(el("p", { class: "spinner" }, "По этому результату уже есть подтверждённая заявка, загружаем её…"));
     return;
   }
   if (!state.preview) {
@@ -409,6 +438,8 @@ function renderPreview() {
     el("li", { class: "claim" }, el("p", { class: "claim-text" }, check.instruction),
       el("ul", { class: "citations" }, (check.citations || []).map(renderCitation))));
   const comment = el("textarea", { id: "preview-comment", rows: "2", maxlength: "500", placeholder: "Замечание механика (необязательно)" });
+  // Замечание остаётся в поле: следующая правка предпросмотра не должна молча его стереть.
+  comment.value = state.previewComment || "";
   const priority = el("select", { id: "preview-priority" },
     Object.entries(PRIORITIES).map(([value, label]) =>
       el("option", { value, selected: value === draft.priority ? true : null }, label)));
@@ -440,29 +471,42 @@ async function savePreview(comment, priority) {
     result_id: state.view.diagnostic.result_id,
     expected_preview_revision: state.previewRevision,
   };
-  if (comment) payload.comment = comment;
+  // Без аргумента (первый предпросмотр, в том числе после отмены или перезагрузки) берётся сохранённое замечание.
+  const text = (comment === undefined ? state.previewComment || "" : comment).trim();
+  if (text) payload.comment = text;
   if (priority) payload.priority = priority;
+  if (state.orderBusy) return;
+  setOrderBusy(true);
   try {
     const { body } = await api(`${sessionPath()}/defect-preview`, { method: "PUT", body: JSON.stringify(payload) });
     if (generation !== state.generation) return;
     state.preview = body;
     state.previewRevision = body.preview_revision;
+    state.previewComment = text;
+    state.orderBusy = false;
     renderOrder();
   } catch (error) {
     if (generation !== state.generation) return;
+    setOrderBusy(false);
     orderError(error);
   }
 }
 
+function setOrderBusy(busy) {
+  state.orderBusy = busy;
+  for (const button of $("order-body").querySelectorAll("button")) button.disabled = busy;
+}
+
 function cancelPreview() {
+  if (state.orderBusy) return;
   state.preview = null;
   renderOrder();
 }
 
 async function confirmRequest() {
   const generation = state.generation;
-  const button = $("confirm-button");
-  if (button) button.disabled = true;
+  if (state.orderBusy) return;
+  setOrderBusy(true);
   try {
     const { status, body } = await api(`${sessionPath()}/defect-requests`, {
       method: "POST",
@@ -470,17 +514,18 @@ async function confirmRequest() {
     });
     if (generation !== state.generation) return;
     state.request = { ...body, repeated: status === 200 };
+    state.orderBusy = false;
     renderOrder();
   } catch (error) {
     if (generation !== state.generation) return;
-    if (button) button.disabled = false;
+    setOrderBusy(false);
     orderError(error);
   }
 }
 
 function orderError(error) {
   const messages = {
-    stale_preview: "Предпросмотр изменился. Обновите его и проверьте снова.",
+    stale_preview: "Предпросмотр изменился в другом окне. Загрузите текущее состояние и сформируйте предпросмотр заново.",
     stale_result: "Результат сеанса обновился. Загрузите текущий результат.",
     already_confirmed: "По этому результату заявка уже подтверждена раньше. Вторую создавать не нужно.",
     request_not_allowed: "Для этого результата заявка не допускается.",
@@ -488,6 +533,7 @@ function orderError(error) {
     duplicate_risk: "Исход прошлой передачи неизвестен. Подтвердите риск второй заявки.",
   };
   const target = $("order-status") || $("order-body");
+  const stale = error instanceof ApiError && (error.code === "stale_preview" || error.code === "stale_result");
   target.replaceChildren(
     error instanceof ApiError && messages[error.code]
       ? statusBox(
@@ -495,6 +541,12 @@ function orderError(error) {
           "i",
           error.code === "already_confirmed" ? "Заявка уже подтверждена" : "Заявка не подтверждена",
           messages[error.code],
+          // Текущую версию знает только сервер: перечитываем сеанс и начинаем предпросмотр заново.
+          stale
+            ? el("div", { class: "actions" },
+                el("button", { class: "button", type: "button", id: "reload-session", onclick: () => selectSession(state.sessionId) },
+                  "Загрузить текущее состояние"))
+            : null,
         )
       : errorBox(error, null),
   );
@@ -522,10 +574,16 @@ async function restoreRequest(requestId) {
     const { body } = await api(`/api/defect-requests/${encodeURIComponent(requestId)}`);
     if (generation !== state.generation) return;
     state.request = { ...body, repeated: false, restored: true };
+    state.restoring = false;
     renderOrder();
   } catch (error) {
     if (generation !== state.generation) return;
-    orderError(error);
+    // Заявка существует, но не загрузилась: новую создавать нельзя, только повторить загрузку.
+    $("order-body").replaceChildren(
+      statusBox("status-info", "i", "Заявка уже подтверждена",
+        "По этому результату есть подтверждённая заявка, но загрузить её не удалось. Новая заявка не создаётся."),
+      errorBox(error, () => restoreRequest(requestId)),
+    );
   }
 }
 

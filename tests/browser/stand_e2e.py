@@ -101,6 +101,14 @@ with sync_playwright() as p:
             page.fill("#preview-comment", "стук слышен на холодную")
             page.click("text=Обновить предпросмотр")
             page.wait_for_selector("text=Предпросмотр, версия 2")
+            # Правка только приоритета не должна стирать замечание из заявки.
+            page.select_option("#preview-priority", "routine")
+            page.click("text=Обновить предпросмотр")
+            page.wait_for_selector("text=Предпросмотр, версия 3")
+            check(
+                page.is_visible(".preview-box >> text=стук слышен на холодную"),
+                f"{tag} замечание остаётся после правки приоритета",
+            )
             page.click("#confirm-button")
             page.wait_for_selector("#order-panel >> text=подтверждена")
             confirmed = re.compile(r"Заявка (\S+) подтверждена")
