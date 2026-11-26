@@ -65,7 +65,10 @@ def storage_outcome(store: SnapshotStore) -> Outcome:
         database.execute("SELECT COUNT(*) FROM diagnostic_snapshots").fetchone()
         database.execute("BEGIN IMMEDIATE")
         try:
-            database.execute("DELETE FROM diagnostic_snapshots WHERE 0")
+            database.execute(
+                "INSERT INTO diagnostic_snapshots (result_id, vehicle_id, session_id, payload) "
+                "VALUES ('health-probe', '', '', '')"
+            )
         finally:
             database.execute("ROLLBACK")
     return "ok", "База снимков доступна на чтение и запись."

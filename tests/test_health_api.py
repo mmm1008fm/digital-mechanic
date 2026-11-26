@@ -1,4 +1,6 @@
+import sqlite3
 import time
+from contextlib import closing
 
 import httpx2
 import pytest
@@ -171,6 +173,36 @@ def test_storage_failure_makes_application_unavailable(tmp_path, manuals):
     assert (status, body["status"]) == (503, "unavailable")
     assert checks["storage"] == checks["storage"] | {"status": "fail", "detail": "Файл базы снимков не найден."}
     assert not (tmp_path / "absent").exists()
+
+
+def test_read_only_storage_directory_makes_application_unavailable(tmp_path, manuals):
+    store = SnapshotStore(tmp_path / "readonly" / "snapshots.sqlite3")
+    store.initialize()
+    store.path.parent.chmod(0o555)
+    try:
+        status, body, checks = check(transport=services(), knowledge=manuals, store=store)
+    finally:
+        store.path.parent.chmod(0o755)
+    assert (status, body["status"], checks["storage"]["status"]) == (503, "unavailable", "fail")
+    assert checks["storage"]["detail"] == "Проверка завершилась ошибкой OperationalError."
+
+
+def test_storage_probe_leaves_no_rows(manuals, snapshots):
+    for _ in range(2):
+        assert check(transport=services(), knowledge=manuals, store=snapshots)[1]["status"] == "ok"
+    with closing(sqlite3.connect(snapshots.path)) as database:
+        assert database.execute("SELECT COUNT(*) FROM diagnostic_snapshots").fetchone() == (0,)
+
+
+def test_all_probes_failing_still_answers(tmp_path, monkeypatch):
+    monkeypatch.setattr(health, "llm_outcome", lambda _: 1 / 0)
+    status, body, checks = check(
+        transport=httpx2.MockTransport(refuse),
+        knowledge=KnowledgeStore(tmp_path / "absent.sqlite3"),
+        store=SnapshotStore(tmp_path / "absent.sqlite3"),
+    )
+    assert (status, body["status"]) == (503, "unavailable")
+    assert {item["status"] for item in checks.values()} == {"fail"}
 
 
 def test_failing_probe_does_not_break_route(manuals, snapshots, monkeypatch):
