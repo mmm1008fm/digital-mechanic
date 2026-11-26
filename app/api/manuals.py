@@ -52,7 +52,7 @@ def manual_router(store: KnowledgeStore) -> APIRouter:
             media_type="application/pdf",
             filename=f"{document_id}--{revision}.pdf".replace("/", "_"),
             content_disposition_type="inline",
-            headers={"X-Content-SHA256": record.sha256},
+            headers={"X-Content-SHA256": record.sha256, "X-Manual-Status": record.meta.status},
         )
 
     @router.get("/{document_id:path}/{revision}/pages/{pdf_page}")
