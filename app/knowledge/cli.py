@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 from pathlib import Path
 
 from app.api.manuals import pdf_url
@@ -53,7 +54,13 @@ def main(argv: list[str] | None = None) -> None:
     store.initialize()
     if args.command == "import":
         for result in store.import_manifest(args.manifest):
-            print(f"{result.document_id}@{result.revision}: {result.outcome}, фрагментов {result.fragments}")
+            print(
+                f"{result.document_id}@{result.revision}: {result.outcome}, фрагментов {result.fragments}, "
+                f"страниц {result.pages}, без текста {result.empty_pages}, "
+                f"прочитано запасным извлекателем {result.fallback_pages}"
+            )
+        if shutil.which("pdftotext") is None:
+            print("pdftotext (poppler-utils) не найден: страницы, которые не прочитал pypdf, остались без текста")
     elif args.command == "search":
         statuses = ("approved", "under_review") if args.include_under_review else ("approved",)
         hits = search(store, args.model, args.query, args.limit, statuses=statuses)

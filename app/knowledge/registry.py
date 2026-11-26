@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import sqlite3
 import sys
@@ -19,13 +20,13 @@ from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-from pypdf import PdfReader
-
 from app.knowledge.evidence import _canonical, citation, stable_evidence_id
-from app.knowledge.extract import PART_CODE, Fragment, extract_fragments
+from app.knowledge.extract import EXTRACTORS, PART_CODE, Extraction, Fragment, extract_document
 from app.knowledge.text import terms
 
 STATUSES = {"approved", "under_review", "withdrawn"}
+# document_id и revision входят в путь маршрута PDF и в evidence_id.
+FORBIDDEN_IN_ID = re.compile(r"[/#?\x00-\x1f\x7f]")
 # Версия схемы и правил evidence_id. При росте локальная база пересобирается импортом.
 SCHEMA_VERSION = 3
 
@@ -131,6 +132,9 @@ class ImportResult:
     revision: str
     outcome: str  # imported | unchanged
     fragments: int
+    pages: int = 0
+    empty_pages: int = 0  # страниц, с которых в базу не попал ни один фрагмент
+    fallback_pages: int = 0  # страниц, прочитанных запасным извлекателем при этом импорте
 
 
 def sha256_of(path: Path) -> str:
@@ -213,15 +217,22 @@ class KnowledgeStore:
             file=sys.stderr,
         )
 
-    def import_document(self, meta: DocumentMeta, pdf_path: Path, ocr_path: Path | None = None) -> ImportResult:
-        if "/" in meta.revision:
-            # Редакция стоит в адресе страницы PDF после обозначения документа, косая черта сломала бы ссылку.
-            raise RegistryError(f"Обозначение редакции «{meta.revision}» не должно содержать «/»")
+    def import_document(
+        self, meta: DocumentMeta, pdf_path: Path, ocr_path: Path | None = None, extractor: str = "pypdf"
+    ) -> ImportResult:
+        for name, value in (("document_id", meta.document_id), ("revision", meta.revision)):
+            if not value or FORBIDDEN_IN_ID.search(value):
+                raise RegistryError(
+                    f"{name} {value!r}: нужна непустая строка без «/», «#», «?» и управляющих символов, "
+                    "иначе PDF не открыть по ссылке"
+                )
+        if extractor not in EXTRACTORS:
+            raise RegistryError(f"Неизвестный извлекатель {extractor!r}, допустимы: {', '.join(EXTRACTORS)}")
         digest = sha256_of(pdf_path)
         with self.connect() as database:
             database.execute("BEGIN IMMEDIATE")
             existing = database.execute(
-                "SELECT sha256 FROM documents WHERE document_id = ? AND revision = ?",
+                "SELECT sha256, page_count FROM documents WHERE document_id = ? AND revision = ?",
                 (meta.document_id, meta.revision),
             ).fetchone()
             if existing is not None:
@@ -232,18 +243,19 @@ class KnowledgeStore:
                 self._update_meta(database, meta)
                 # Пропавшая или испорченная копия оригинала восстанавливается из того же файла.
                 stored = self._store_original(pdf_path, digest)
-                count = database.execute(
-                    "SELECT COUNT(*) FROM fragments WHERE document_id = ? AND revision = ?",
+                count, filled = database.execute(
+                    "SELECT COUNT(*), COUNT(DISTINCT pdf_page) FROM fragments WHERE document_id = ? AND revision = ?",
                     (meta.document_id, meta.revision),
-                ).fetchone()[0]
+                ).fetchone()
+                pages = existing["page_count"]
                 if count == 0:
                     # Скан был импортирован без файла OCR: теперь текст появился.
-                    fragments = extract_fragments(stored, ocr_path)
-                    if fragments:
-                        self._insert_fragments(database, meta, fragments)
+                    extraction = extract_document(stored, extractor, ocr_path)
+                    if extraction.fragments:
+                        self._insert_fragments(database, meta, extraction.fragments)
                         self._index(database, meta.document_id, meta.revision)
-                        return ImportResult(meta.document_id, meta.revision, "imported", len(fragments))
-                return ImportResult(meta.document_id, meta.revision, "unchanged", count)
+                        return self._imported(meta, extraction)
+                return ImportResult(meta.document_id, meta.revision, "unchanged", count, pages, pages - filled)
             owner = database.execute(
                 "SELECT document_id, revision FROM documents WHERE sha256 = ?", (digest,)
             ).fetchone()
@@ -252,16 +264,27 @@ class KnowledgeStore:
                     f"Файл уже зарегистрирован как {owner['document_id']}@{owner['revision']}"
                 )
             stored = self._store_original(pdf_path, digest)
-            fragments = extract_fragments(stored, ocr_path)
-            page_count = len(PdfReader(stored).pages)
+            extraction = extract_document(stored, extractor, ocr_path)
             database.execute(
                 "INSERT INTO documents VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (meta.document_id, meta.revision, meta.title, meta.status, digest, str(stored), page_count),
+                (meta.document_id, meta.revision, meta.title, meta.status, digest, str(stored), extraction.page_count),
             )
             self._update_meta(database, meta)
-            self._insert_fragments(database, meta, fragments)
+            self._insert_fragments(database, meta, extraction.fragments)
             self._index(database, meta.document_id, meta.revision)
-            return ImportResult(meta.document_id, meta.revision, "imported", len(fragments))
+            return self._imported(meta, extraction)
+
+    @staticmethod
+    def _imported(meta: DocumentMeta, extraction: Extraction) -> ImportResult:
+        return ImportResult(
+            meta.document_id,
+            meta.revision,
+            "imported",
+            len(extraction.fragments),
+            extraction.page_count,
+            len(extraction.empty_pages),
+            len(extraction.fallback_pages),
+        )
 
     @staticmethod
     def _insert_fragments(database: sqlite3.Connection, meta: DocumentMeta, fragments: list[Fragment]) -> None:
@@ -350,7 +373,7 @@ class KnowledgeStore:
                 ocr = (manifest_path.parent / entry["ocr"]).resolve()
                 if not ocr.exists():
                     ocr = (pdf.parent / entry["ocr"]).resolve()
-            results.append(self.import_document(meta, pdf, ocr))
+            results.append(self.import_document(meta, pdf, ocr, entry.get("extractor", "pypdf")))
         return results
 
     def document(self, document_id: str, revision: str) -> DocumentRecord | None:
