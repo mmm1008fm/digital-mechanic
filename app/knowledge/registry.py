@@ -1,0 +1,247 @@
+"""Реестр редакций руководств и их фрагментов в SQLite.
+
+Документ в одной редакции имеет `document_id`, `revision`, SHA-256 файла,
+точные ключи моделей двигателя и статус. Повторный импорт того же файла
+ничего не дублирует. Другой файл под той же редакцией — ошибка: новая
+редакция должна получить новый `revision`.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import sqlite3
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
+from dataclasses import dataclass
+from pathlib import Path
+
+from app.knowledge.extract import Fragment, extract_fragments
+
+STATUSES = {"approved", "under_review", "withdrawn"}
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS documents (
+    document_id TEXT NOT NULL,
+    revision TEXT NOT NULL,
+    title TEXT NOT NULL,
+    status TEXT NOT NULL,
+    sha256 TEXT NOT NULL UNIQUE,
+    path TEXT NOT NULL,
+    page_count INTEGER NOT NULL,
+    PRIMARY KEY (document_id, revision)
+);
+CREATE TABLE IF NOT EXISTS document_models (
+    document_id TEXT NOT NULL,
+    revision TEXT NOT NULL,
+    engine_model TEXT NOT NULL,
+    PRIMARY KEY (document_id, revision, engine_model),
+    FOREIGN KEY (document_id, revision) REFERENCES documents (document_id, revision) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS document_models_model ON document_models (engine_model);
+CREATE TABLE IF NOT EXISTS fragments (
+    evidence_id TEXT PRIMARY KEY,
+    document_id TEXT NOT NULL,
+    revision TEXT NOT NULL,
+    pdf_page INTEGER NOT NULL,
+    printed_page TEXT,
+    ordinal INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    section TEXT,
+    table_caption TEXT,
+    headers TEXT NOT NULL,
+    cells TEXT NOT NULL,
+    continued_from_page INTEGER,
+    text TEXT NOT NULL,
+    search_text TEXT NOT NULL,
+    codes TEXT NOT NULL,
+    FOREIGN KEY (document_id, revision) REFERENCES documents (document_id, revision) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS fragments_document ON fragments (document_id, revision, pdf_page, ordinal);
+"""
+
+
+class RegistryError(Exception):
+    pass
+
+
+class RevisionConflict(RegistryError):
+    """Под той же редакцией уже зарегистрирован другой файл."""
+
+
+class DuplicateFile(RegistryError):
+    """Тот же файл уже зарегистрирован под другим документом или редакцией."""
+
+
+@dataclass(frozen=True)
+class DocumentMeta:
+    document_id: str
+    revision: str
+    title: str
+    engine_models: tuple[str, ...]
+    status: str
+
+    def __post_init__(self) -> None:
+        if self.status not in STATUSES:
+            raise RegistryError(f"Неизвестный статус {self.status!r}")
+        if not self.engine_models:
+            raise RegistryError("Нужна хотя бы одна точная модель двигателя")
+
+
+@dataclass(frozen=True)
+class DocumentRecord:
+    meta: DocumentMeta
+    sha256: str
+    path: str
+    page_count: int
+
+
+@dataclass(frozen=True)
+class ImportResult:
+    document_id: str
+    revision: str
+    outcome: str  # imported | unchanged
+    fragments: int
+
+
+def sha256_of(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1 << 16), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def evidence_id_for(meta: DocumentMeta, fragment: Fragment) -> str:
+    return f"{meta.document_id}@{meta.revision}#p{fragment.pdf_page}.{fragment.ordinal}"
+
+
+class KnowledgeStore:
+    def __init__(self, path: Path) -> None:
+        self.path = path
+
+    @contextmanager
+    def connect(self) -> Iterator[sqlite3.Connection]:
+        with closing(sqlite3.connect(self.path)) as database:
+            database.row_factory = sqlite3.Row
+            database.execute("PRAGMA foreign_keys = ON")
+            with database:
+                yield database
+
+    def initialize(self) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self.connect() as database:
+            database.executescript(SCHEMA)
+
+    def import_document(self, meta: DocumentMeta, pdf_path: Path) -> ImportResult:
+        digest = sha256_of(pdf_path)
+        with self.connect() as database:
+            database.execute("BEGIN IMMEDIATE")
+            existing = database.execute(
+                "SELECT sha256 FROM documents WHERE document_id = ? AND revision = ?",
+                (meta.document_id, meta.revision),
+            ).fetchone()
+            if existing is not None:
+                if existing["sha256"] != digest:
+                    raise RevisionConflict(
+                        f"{meta.document_id}@{meta.revision} уже зарегистрирован с другим файлом"
+                    )
+                self._update_meta(database, meta)
+                count = database.execute(
+                    "SELECT COUNT(*) FROM fragments WHERE document_id = ? AND revision = ?",
+                    (meta.document_id, meta.revision),
+                ).fetchone()[0]
+                return ImportResult(meta.document_id, meta.revision, "unchanged", count)
+            owner = database.execute(
+                "SELECT document_id, revision FROM documents WHERE sha256 = ?", (digest,)
+            ).fetchone()
+            if owner is not None:
+                raise DuplicateFile(
+                    f"Файл уже зарегистрирован как {owner['document_id']}@{owner['revision']}"
+                )
+            fragments = extract_fragments(pdf_path)
+            page_count = max((fragment.pdf_page for fragment in fragments), default=0)
+            database.execute(
+                "INSERT INTO documents VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (meta.document_id, meta.revision, meta.title, meta.status, digest, str(pdf_path), page_count),
+            )
+            self._update_meta(database, meta)
+            database.executemany(
+                "INSERT INTO fragments VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                [
+                    (
+                        evidence_id_for(meta, fragment),
+                        meta.document_id,
+                        meta.revision,
+                        fragment.pdf_page,
+                        fragment.printed_page,
+                        fragment.ordinal,
+                        fragment.kind,
+                        fragment.section,
+                        fragment.table_caption,
+                        json.dumps(fragment.headers, ensure_ascii=False),
+                        json.dumps(fragment.cells, ensure_ascii=False),
+                        fragment.continued_from_page,
+                        fragment.text,
+                        fragment.search_text(),
+                        json.dumps(fragment.codes),
+                    )
+                    for fragment in fragments
+                ],
+            )
+            return ImportResult(meta.document_id, meta.revision, "imported", len(fragments))
+
+    @staticmethod
+    def _update_meta(database: sqlite3.Connection, meta: DocumentMeta) -> None:
+        """Статус и применимость может менять моторист без замены файла."""
+        database.execute(
+            "UPDATE documents SET title = ?, status = ? WHERE document_id = ? AND revision = ?",
+            (meta.title, meta.status, meta.document_id, meta.revision),
+        )
+        database.execute(
+            "DELETE FROM document_models WHERE document_id = ? AND revision = ?",
+            (meta.document_id, meta.revision),
+        )
+        database.executemany(
+            "INSERT INTO document_models VALUES (?, ?, ?)",
+            [(meta.document_id, meta.revision, model) for model in meta.engine_models],
+        )
+
+    def import_manifest(self, manifest_path: Path) -> list[ImportResult]:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        results = []
+        for entry in manifest["documents"]:
+            meta = DocumentMeta(
+                document_id=entry["document_id"],
+                revision=entry["revision"],
+                title=entry["title"],
+                engine_models=tuple(entry["engine_models"]),
+                status=entry["status"],
+            )
+            results.append(self.import_document(meta, (manifest_path.parent / entry["file"]).resolve()))
+        return results
+
+    def document(self, document_id: str, revision: str) -> DocumentRecord | None:
+        with self.connect() as database:
+            row = database.execute(
+                "SELECT * FROM documents WHERE document_id = ? AND revision = ?", (document_id, revision)
+            ).fetchone()
+            if row is None:
+                return None
+            models = tuple(
+                model
+                for (model,) in database.execute(
+                    "SELECT engine_model FROM document_models WHERE document_id = ? AND revision = ? "
+                    "ORDER BY engine_model",
+                    (document_id, revision),
+                )
+            )
+        meta = DocumentMeta(row["document_id"], row["revision"], row["title"], models, row["status"])
+        return DocumentRecord(meta, row["sha256"], row["path"], row["page_count"])
+
+    def fragments(self, document_id: str, revision: str) -> list[sqlite3.Row]:
+        with self.connect() as database:
+            return database.execute(
+                "SELECT * FROM fragments WHERE document_id = ? AND revision = ? ORDER BY pdf_page, ordinal",
+                (document_id, revision),
+            ).fetchall()
