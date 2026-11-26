@@ -456,6 +456,39 @@ function orderError(error) {
   );
 }
 
+const DELIVERY = {
+  local: { css: "status-normal", icon: "✓", title: "Сохранена локально",
+    text: "Учебный режим: заявка сохранена на сервере и во внешнюю ТОиР не отправлялась." },
+  queued: { css: "status-info", icon: "…", title: "В очереди на передачу",
+    text: "Сервер передаст заявку в ТОиР. Обновите статус через минуту." },
+  delivered: { css: "status-normal", icon: "✓", title: "Передана в ТОиР",
+    text: "ТОиР приняла заявку." },
+  failed: { css: "status-error", icon: "×", title: "ТОиР отклонила заявку",
+    text: "Заявка не принята. Повторная отправка того же содержания не поможет: сообщите инженеру ТОиР причину ниже." },
+  pending_reconciliation: { css: "status-review", icon: "?", title: "Исход передачи неизвестен",
+    text: "Связь с ТОиР прервалась во время отправки. Не создавайте заявку заново: сервер сверит статус во внешней системе перед повтором. Если статус не меняется, передайте номер заявки инженеру ТОиР." },
+};
+
+function externalId(request) {
+  return request.external_id || request.ticket_id || null;
+}
+
+async function refreshDelivery() {
+  const generation = state.generation;
+  const button = $("refresh-delivery");
+  if (button) button.disabled = true;
+  try {
+    const { body } = await api(`/api/defect-requests/${encodeURIComponent(state.request.request_id)}`);
+    if (generation !== state.generation) return;
+    state.request = { ...state.request, ...body, repeated: false };
+    renderOrder();
+  } catch (error) {
+    if (generation !== state.generation) return;
+    if (button) button.disabled = false;
+    orderError(error);
+  }
+}
+
 function renderConfirmed() {
   const request = state.request;
   const json = JSON.stringify(request.payload, null, 2);
@@ -467,12 +500,23 @@ function renderConfirmed() {
     link.remove();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   };
-  return el("div", {},
-    statusBox("status-normal", "✓", `Заявка ${request.request_id} подтверждена`,
-      request.repeated ? "Повтор подтверждения вернул ту же заявку." : `Статус передачи: ${request.delivery_status}.`),
+  const delivery = DELIVERY[request.delivery_status] || {
+    css: "status-review", icon: "?", title: `Статус передачи: ${request.delivery_status}`, text: "Неизвестный статус. Сообщите инженеру ТОиР.",
+  };
+  const ticket = externalId(request);
+  const reason = request.delivery_error || request.error_message || null;
+  const canRefresh = ["queued", "pending_reconciliation"].includes(request.delivery_status);
+  return el("div", { "data-delivery": request.delivery_status },
+    statusBox("status-normal", "✓", `Заявка ${request.request_id} подтверждена механиком`,
+      request.repeated ? "Повтор подтверждения вернул ту же заявку, новая не создана." : null),
+    statusBox(delivery.css, delivery.icon, delivery.title, delivery.text,
+      ticket ? el("p", {}, "Номер в ТОиР: ", el("strong", { class: "external-id" }, ticket)) : null,
+      reason ? el("p", { class: "delivery-reason" }, `Причина: ${reason}`) : null),
     el("div", { class: "actions" },
       el("button", { class: "button primary", type: "button", onclick: download }, "Скачать JSON"),
-      el("button", { class: "button", type: "button", onclick: confirmRequest, id: "confirm-button" }, "Повторить подтверждение")),
+      canRefresh ? el("button", { class: "button", type: "button", id: "refresh-delivery", onclick: refreshDelivery }, "Обновить статус") : null,
+      request.delivery_status === "pending_reconciliation" ? null
+        : el("button", { class: "button", type: "button", onclick: confirmRequest, id: "confirm-button" }, "Повторить подтверждение")),
     el("pre", { class: "json", "aria-label": "Итоговый JSON заявки" }, json),
   );
 }

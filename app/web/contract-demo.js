@@ -103,6 +103,8 @@
       message: "В подтверждённой редакции руководства для УЧ-ДВС-А нет ответа на этот вопрос. Передайте вопрос мотористу." };
   }
 
+  // ?delivery=queued|delivered|failed|pending_reconciliation показывает другие исходы передачи.
+  const deliveryMode = new URLSearchParams(window.location.search).get("delivery") || "local";
   const previews = new Map();
   const requests = new Map();
   let requestCounter = 0;
@@ -121,6 +123,13 @@
     const body = init.body ? JSON.parse(init.body) : null;
 
     if (path.startsWith("/api/manuals/")) return realFetch(input, init);
+    const requestMatch = path.match(/^\/api\/defect-requests\/([^/]+)$/);
+    if (requestMatch) {
+      const found = [...requests.values()].find((item) => item.request_id === decodeURIComponent(requestMatch[1]));
+      if (!found) return error(404, "not_found", "Заявка не найдена.");
+      if (found.delivery_status === "queued") Object.assign(found, { delivery_status: "delivered", external_id: "TKT-0002" });
+      return json(200, found);
+    }
     if (path === "/api/vehicles") {
       return json(200, { items: [
         { vehicle_id: VEHICLE, engine_model: MODEL, label: "Учебная машина 01" },
@@ -181,7 +190,9 @@
       const requestId = `demo-request-${String(requestCounter).padStart(3, "0")}`;
       const created = {
         request_id: requestId,
-        delivery_status: "local",
+        delivery_status: deliveryMode,
+        ...(deliveryMode === "delivered" ? { external_id: "TKT-0001" } : {}),
+        ...(deliveryMode === "failed" ? { delivery_error: "ТОиР: session_id not found for this vehicle_id" } : {}),
         payload: {
           schema_version: "1.0-draft", kind: "defect_inspection", request_id: requestId, source: "demo",
           vehicle_id: VEHICLE, session_id: sessionId, result_id: resultId, engine_model: MODEL, model_version: "demo-1",
