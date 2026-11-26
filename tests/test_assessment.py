@@ -96,7 +96,7 @@ def test_clean_start_imports_demo_corpus_once(tmp_path):
 @pytest.mark.parametrize(
     ("result", "phrase"),
     [
-        (demo_anomaly(anomaly_code="F01"), "нет проверенной карточки"),
+        (demo_anomaly(anomaly_code="F99"), "нет проверенной карточки"),
         (demo_anomaly(anomaly_code=None), "нет проверенной карточки"),
         (demo_anomaly(engine_model="УЧ-ДВС-В"), "нет подтверждённых руководств"),
     ],
@@ -139,8 +139,9 @@ def test_two_admissible_revisions_require_clarification(tmp_path):
 
 def test_new_code_is_added_by_card_data(knowledge):
     claim = {"kind": "norm", "query": "зазор впускного клапана", "require": ["Впускной"]}
-    cards = CardSet.model_validate({"cards": {"F01": {"message": "Клапанный механизм.", "claims": [claim]}}})
-    result = DemoAdapter().get_result(VEHICLE, "demo-session-002").model_copy(update={"anomaly_code": "F01"})
+    card = {"title": "Новый тип", "message": "Новый тип.", "claims": [claim]}
+    cards = CardSet.model_validate({"cards": {"F99": card}})
+    result = DemoAdapter().get_result(VEHICLE, "demo-session-002").model_copy(update={"anomaly_code": "F99"})
     answer = manual_assessor(knowledge, cards)(result)
     assert answer.disposition == "answer"
     assert [claim.kind for claim in answer.claims] == ["observation", "norm"]
@@ -149,7 +150,8 @@ def test_new_code_is_added_by_card_data(knowledge):
 
 def test_card_without_matching_fragment_abstains(knowledge):
     claim = {"kind": "check", "query": "шатунные вкладыши"}
-    cards = CardSet.model_validate({"cards": {"DEMO_UNCLASSIFIED_SOUND": {"message": "Нет.", "claims": [claim]}}})
+    card = {"title": "Нет", "message": "Нет.", "claims": [claim]}
+    cards = CardSet.model_validate({"cards": {"DEMO_UNCLASSIFIED_SOUND": card}})
     answer = manual_assessor(knowledge, cards)(DemoAdapter().get_result(VEHICLE, "demo-session-002"))
     assert answer.disposition == "abstain"
 
