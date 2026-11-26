@@ -45,7 +45,7 @@ class Fragment:
         """Текст для индекса: строка таблицы вместе с подписью и заголовками."""
         if self.kind != "table_row":
             return self.text
-        pairs = "; ".join(f"{head}: {cell}" for head, cell in zip(self.headers, self.cells, strict=False))
+        pairs = "; ".join(f"{head}: {cell}" for head, cell in zip(self.headers, self.cells, strict=False) if cell)
         return f"{self.table_caption}. {pairs}"
 
 
@@ -55,6 +55,7 @@ class _Table:
     caption: str
     headers: list[str]
     start_page: int
+    starts: list[int] = field(default_factory=list)
 
 
 def page_lines(path: Path) -> list[list[str]]:
@@ -102,6 +103,101 @@ def _columns(line: str) -> list[str]:
     return [part.strip() for part in COLUMN_GAP.split(line.strip()) if part.strip()]
 
 
+CELL = re.compile(r"\S+(?: {1,2}\S+)*")
+LIST_ITEM = re.compile(r"^\s*(?:[0-9]+(?:\.[0-9]+)*[.)]\s|[а-яa-z]\)\s|[•–—-]\s)")
+SENTENCE_END = re.compile(r"(?<=[.;:!?])\s+(?=[А-ЯA-Z0-9«(])")
+MAX_PARAGRAPH = 600
+
+
+def _positioned(line: str) -> list[tuple[int, str]]:
+    """Ячейки строки с позицией начала: слова через 1–2 пробела — одна ячейка."""
+    return [(match.start(), match.group(0)) for match in CELL.finditer(line)]
+
+
+def _column_of(start: int, starts: list[int]) -> int:
+    candidates = [index for index, column in enumerate(starts) if column <= start + 2]
+    return candidates[-1] if candidates else 0
+
+
+def parse_table(lines: list[str], known: _Table | None = None) -> tuple[list[str], list[int], list[list[str]]]:
+    """Заголовки, позиции колонок и строки таблицы из строк после подписи.
+
+    - Строки сразу после заголовка без цифр и с пустой первой колонкой — продолжение
+      заголовка (например, единица «Н·м» под «Момент затяжки»).
+    - Строка с одной ячейкой — перенос текста предыдущей строки в той же колонке.
+    - Строка с пустой первой колонкой после строки данных — перенос в остальных колонках.
+    """
+    header = _positioned(lines[0])
+    names = [text for _, text in header]
+    starts = [start for start, _ in header]
+    body = lines[1:]
+    if known is not None and (names == known.headers or any(char.isdigit() for char in lines[0])):
+        if names != known.headers:
+            body = lines
+        names, starts = list(known.headers), list(known.starts or starts)
+    else:
+        while body and len(body) and not any(char.isdigit() for char in body[0]):
+            cells = _positioned(body[0])
+            if not cells or _column_of(cells[0][0], starts) == 0:
+                break
+            for start, text in cells:
+                column = _column_of(start, starts)
+                names[column] = f"{names[column]} {text}"
+            body = body[1:]
+    rows: list[list[str]] = []
+    for line in body:
+        cells = _positioned(line)
+        if not cells:
+            continue
+        placed = [(_column_of(start, starts), text) for start, text in cells]
+        # Перенос: одна ячейка, пустая первая колонка или строка без чисел под строкой с числами,
+        # где пусто в колонке, которая у предыдущей строки заполнена числом.
+        numeric_gap = (
+            rows
+            and not any(char.isdigit() for char in line)
+            and any(
+                any(char.isdigit() for char in rows[-1][column]) and column not in {col for col, _ in placed}
+                for column in range(len(starts))
+            )
+        )
+        wraps_previous = rows and len(starts) > 1 and (len(placed) == 1 or placed[0][0] > 0 or numeric_gap)
+        if wraps_previous:
+            for column, text in placed:
+                rows[-1][column] = f"{rows[-1][column]} {text}".strip()
+            continue
+        row = [""] * len(starts)
+        for column, text in placed:
+            row[column] = f"{row[column]} {text}".strip()
+        rows.append(row)
+    return names, starts, rows
+
+
+def split_paragraph(block: list[str]) -> list[str]:
+    """Делит блок строк без пустых строк на пункты списка, длинные пункты — по предложениям."""
+    items: list[list[str]] = []
+    for line in block:
+        if not items or LIST_ITEM.match(line):
+            items.append([line.strip()])
+        else:
+            items[-1].append(line.strip())
+    result = []
+    for item in items:
+        text = " ".join(item)
+        if len(text) <= MAX_PARAGRAPH:
+            result.append(text)
+            continue
+        chunk = ""
+        for sentence in SENTENCE_END.split(text):
+            if chunk and len(chunk) + len(sentence) + 1 > MAX_PARAGRAPH:
+                result.append(chunk)
+                chunk = sentence
+            else:
+                chunk = f"{chunk} {sentence}".strip()
+        if chunk:
+            result.append(chunk)
+    return result
+
+
 def extract_fragments(path: Path) -> list[Fragment]:
     pages = page_lines(path)
     running = _running_lines(pages)
@@ -121,25 +217,23 @@ def extract_fragments(path: Path) -> list[Fragment]:
             start = TABLE_START.match(first)
             continuation = TABLE_CONTINUATION.match(first)
             if (start or continuation) and len(block) >= 2:
-                header_cells = _columns(block[1])
+                known = tables.get(continuation["number"]) if continuation else None
+                headers, starts, rows = parse_table(block[1:], known)
                 if start:
-                    table = _Table(start["number"], first, header_cells, pdf_page)
+                    table = _Table(start["number"], first, headers, pdf_page, starts)
                     tables[table.number] = table
                     continued_from = None
                 else:
-                    known = tables.get(continuation["number"])
-                    table = known or _Table(continuation["number"], first, header_cells, pdf_page)
+                    table = known or _Table(continuation["number"], first, headers, pdf_page, starts)
                     continued_from = table.start_page if known else None
-                rows = block[2:] if header_cells == table.headers else block[1:]
-                for row in rows:
-                    cells = _columns(row)
+                for cells in rows:
                     page_fragments.append(
                         Fragment(
                             "table_row",
                             pdf_page,
                             printed,
                             0,
-                            " ".join(cells),
+                            " ".join(cell for cell in cells if cell),
                             section=section,
                             table_caption=table.caption,
                             headers=table.headers,
@@ -153,7 +247,8 @@ def extract_fragments(path: Path) -> list[Fragment]:
                 section = text
                 page_fragments.append(Fragment("heading", pdf_page, printed, 0, text, section=section))
             else:
-                page_fragments.append(Fragment("paragraph", pdf_page, printed, 0, text, section=section))
+                for part in split_paragraph(block):
+                    page_fragments.append(Fragment("paragraph", pdf_page, printed, 0, part, section=section))
         for ordinal, fragment in enumerate(page_fragments, start=1):
             fragment.ordinal = ordinal
         fragments.extend(page_fragments)
