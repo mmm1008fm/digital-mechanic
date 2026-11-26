@@ -459,7 +459,7 @@ function orderError(error) {
   const messages = {
     stale_preview: "Предпросмотр изменился. Обновите его и проверьте снова.",
     stale_result: "Результат сеанса обновился. Загрузите текущий результат.",
-    already_confirmed: "По этому результату уже есть подтверждённая заявка.",
+    already_confirmed: "По этому результату заявка уже подтверждена раньше. Вторую создавать не нужно.",
     request_not_allowed: "Для этого результата заявка не допускается.",
     delivery_in_progress: "Передача уже идёт. Подождите минуту и обновите статус.",
     duplicate_risk: "Исход прошлой передачи неизвестен. Подтвердите риск второй заявки.",
@@ -467,7 +467,12 @@ function orderError(error) {
   const target = $("order-status") || $("order-body");
   target.replaceChildren(
     error instanceof ApiError && messages[error.code]
-      ? statusBox("status-info", "i", "Заявка не подтверждена", messages[error.code])
+      ? statusBox(
+          "status-info",
+          "i",
+          error.code === "already_confirmed" ? "Заявка уже подтверждена" : "Заявка не подтверждена",
+          messages[error.code],
+        )
       : errorBox(error, null),
   );
 }
