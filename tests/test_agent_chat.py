@@ -249,3 +249,13 @@ def test_quoted_values_need_number_and_unit_in_one_fragment():
     assert quoted_values("Момент 19 Н·м.", [row]) is None
     assert quoted_values("Затяжка на холодном двигателе.", [row]) == 0
     assert json.dumps(quoted_values("Момент 210 Н·м.", [row])) == "null"
+
+
+def test_unit_must_stand_next_to_its_value_in_fragment():
+    oil = "Давление масла не ниже 80 кПа (0,8 кгс/см²) при температуре масла 80 °C."
+    torque = "Окончательная затяжка: 190–210 Н·м (19–21 кгс·м)."
+    assert quoted_values("Давление не ниже 0,8 кПа.", [oil]) is None
+    assert quoted_values("Давление не ниже 80 кгс/см².", [oil]) is None
+    assert quoted_values("Затяжка 190–210 кгс·м.", [torque]) is None
+    assert quoted_values("Затяжка 19–21 кгс·м.", [torque]) == 1
+    assert quoted_values("Температура масла 80 °C.", [oil]) == 1

@@ -45,22 +45,43 @@ def quoted_values(text: str, excerpts: list[str]) -> int | None:
     """Число пар «значение и единица», дословно найденных в одном фрагменте.
     `None`, если в тексте есть число или единица, которых во фрагментах нет."""
     raw = words(text)
-    pools = [{word.strip(EDGES) for word in words(excerpt)} for excerpt in excerpts]
+    sources = [words(excerpt) for excerpt in excerpts]
     pairs = 0
     for index, word in enumerate(raw):
         value = word.strip(EDGES)
         if not any(char.isdigit() for char in value):
             continue
-        needed = {value}
-        ends_phrase = word.rstrip(")]»\"'")[-1:] in ".,;:!?"
-        if NUMBER.fullmatch(value) and not ends_phrase and index + 1 < len(raw):
-            unit = raw[index + 1].strip(EDGES)
-            if unit and not NUMBER.fullmatch(unit):
-                needed.add(unit)
-        if not any(needed <= pool for pool in pools):
+        unit = unit_after(raw, index)
+        if not any(quotes(source, value, unit) for source in sources):
             return None
-        pairs += len(needed) - 1
+        pairs += unit is not None
     return pairs
+
+
+def unit_after(raw: list[str], index: int) -> str | None:
+    """Единица сразу после числа или `None`, если за числом конец фразы или другое число."""
+    value = raw[index].strip(EDGES)
+    if not NUMBER.fullmatch(value) or ends_phrase(raw[index]) or index + 1 == len(raw):
+        return None
+    unit = raw[index + 1].strip(EDGES)
+    return unit if unit and not NUMBER.fullmatch(unit) else None
+
+
+def ends_phrase(word: str) -> bool:
+    return word.rstrip(")]»\"'")[-1:] in ".,;:!?"
+
+
+def quotes(source: list[str], value: str, unit: str | None) -> bool:
+    """Значение стоит во фрагменте с той же единицей. Если во фрагменте число без единицы рядом
+    (ячейка таблицы «Момент: 190–210; Ед.: Н·м»), единица ищется во всём фрагменте."""
+    places = [index for index, word in enumerate(source) if word.strip(EDGES) == value]
+    if not places or unit is None:
+        return bool(places)
+    stripped = {word.strip(EDGES) for word in source}
+    return any(
+        unit_after(source, index) == unit or (unit_after(source, index) is None and unit in stripped)
+        for index in places
+    )
 
 
 def applicable(session: Session) -> set[tuple[str, str]]:
