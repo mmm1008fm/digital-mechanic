@@ -3,9 +3,19 @@ from pathlib import Path
 
 import pytest
 
-from app.knowledge.evidence import is_supported, missing_from, recall_at_k, stable_evidence_id
+from app.knowledge.evidence import (
+    is_supported,
+    missing_from,
+    recall_at_k,
+    stable_evidence_id,
+)
 from app.knowledge.extract import extract_fragments
-from app.knowledge.registry import DocumentMeta, KnowledgeStore, RegistryError, evidence_ids_for
+from app.knowledge.registry import (
+    DocumentMeta,
+    KnowledgeStore,
+    RegistryError,
+    evidence_ids_for,
+)
 from app.knowledge.search import search
 
 DEMO = Path(__file__).resolve().parents[1] / "app" / "knowledge" / "demo"
