@@ -309,8 +309,14 @@ class KnowledgeStore:
                 engine_models=tuple(entry["engine_models"]),
                 status=entry["status"],
             )
-            ocr = (manifest_path.parent / entry["ocr"]).resolve() if entry.get("ocr") else None
-            results.append(self.import_document(meta, (manifest_path.parent / entry["file"]).resolve(), ocr))
+            pdf = (manifest_path.parent / entry["file"]).resolve()
+            ocr = None
+            if entry.get("ocr"):
+                # Файл OCR лежит рядом с манифестом или рядом с самим PDF.
+                ocr = (manifest_path.parent / entry["ocr"]).resolve()
+                if not ocr.exists():
+                    ocr = (pdf.parent / entry["ocr"]).resolve()
+            results.append(self.import_document(meta, pdf, ocr))
         return results
 
     def document(self, document_id: str, revision: str) -> DocumentRecord | None:
