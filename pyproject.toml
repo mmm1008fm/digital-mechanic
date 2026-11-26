@@ -1,0 +1,27 @@
+[project]
+name = "digital-mechanic"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.165,<1",
+    "httpx2>=2.16,<3",
+    "pydantic>=2.11,<3",
+    "pydantic-ai-slim[openai]>=2.75.0,<3",
+    "pypdf>=5,<7",
+    "snowballstemmer>=2.2,<4",
+    "uvicorn>=0.34,<1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8,<10",
+]
+tools = [
+    "reportlab>=4.2,<5",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

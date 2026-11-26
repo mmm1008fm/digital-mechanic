@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Цифровой механик</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">ЦМ</span>
+      <div>
+        <h1>Цифровой механик</h1>
+        <p class="subtitle">Разбор акустической диагностики двигателя</p>
+      </div>
+    </div>
+    <span id="mode-badge" class="badge badge-muted" hidden>Учебные контрактные ответы</span>
+  </header>
+
+  <main class="layout">
+    <section class="panel context" aria-labelledby="context-title">
+      <h2 id="context-title">Машина и сеанс</h2>
+      <label class="field">
+        <span>Машина</span>
+        <select id="vehicle" disabled><option>Загрузка…</option></select>
+      </label>
+      <label class="field">
+        <span>Сеанс диагностики</span>
+        <select id="session" disabled><option>Сначала выберите машину</option></select>
+      </label>
+      <dl id="context-facts" class="facts" hidden>
+        <div><dt>Модель двигателя</dt><dd id="fact-model"></dd></div>
+        <div><dt>Результат</dt><dd id="fact-result"></dd></div>
+        <div><dt>Версия модели ML</dt><dd id="fact-ml"></dd></div>
+      </dl>
+      <p class="hint">Данные учебные. Заявка уходит в ТОиР только после вашего подтверждения.</p>
+    </section>
+
+    <section class="panel result" aria-live="polite" aria-labelledby="result-title">
+      <h2 id="result-title">Заключение</h2>
+      <div id="result-body" class="empty">Выберите машину и сеанс.</div>
+    </section>
+
+    <section class="panel ask" id="ask-panel" hidden aria-labelledby="ask-title">
+      <h2 id="ask-title">Вопрос по руководству</h2>
+      <form id="ask-form" class="ask-form">
+        <textarea id="question" rows="2" maxlength="500" required
+          placeholder="Например: какой зазор впускного клапана?"></textarea>
+        <button type="submit" class="button primary">Спросить</button>
+      </form>
+      <div id="answers"></div>
+    </section>
+
+    <section class="panel order" id="order-panel" hidden aria-labelledby="order-title">
+      <h2 id="order-title">Заявка на дефектовку</h2>
+      <div id="order-body"></div>
+    </section>
+  </main>
+
+  <template id="citation-template">
+    <li class="citation">
+      <blockquote class="excerpt"></blockquote>
+      <div class="citation-meta">
+        <span class="doc"></span>
+        <a class="page-link" target="_blank" rel="noopener"></a>
+        <span class="printed"></span>
+      </div>
+    </li>
+  </template>
+
+  <script src="contract-demo.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
