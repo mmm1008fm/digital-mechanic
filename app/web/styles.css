@@ -196,3 +196,29 @@ pre.json {
 .chat-notice { margin: 0 0 6px; }
 .chat-tools { margin: 0 0 6px; padding-left: 18px; }
 .chat-preview { margin: 6px 0; font-weight: 600; }
+
+.ask-buttons { display: flex; gap: 8px; flex-wrap: wrap; align-items: start; }
+#voice-button[aria-pressed="true"] { background: var(--warn-bg); color: var(--warn); border-color: var(--warn); }
+.hints { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.hint-chip { font: inherit; font-size: 0.9rem; padding: 8px 12px; min-height: 40px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--bg); color: inherit; cursor: pointer; text-align: left; }
+.hint-chip:hover, .hint-chip:focus-visible { border-color: var(--accent, #2563eb); }
+
+/* Лист дефектовки виден только на печати. */
+.sheet { display: none; }
+@media print {
+  body > *:not(#sheet) { display: none !important; }
+  .sheet { display: block !important; color: #000; background: #fff; font-size: 11pt; padding: 0; }
+  .sheet h1 { font-size: 16pt; margin: 0 0 4pt; }
+  .sheet h2 { font-size: 12pt; margin: 12pt 0 4pt; }
+  .sheet-facts { border-collapse: collapse; width: 100%; }
+  .sheet-facts th, .sheet-facts td { border: 1px solid #000; padding: 3pt 6pt; text-align: left; vertical-align: top; }
+  .sheet-facts th { width: 32%; font-weight: 600; }
+  .sheet-checks { padding-left: 0; list-style: none; }
+  .sheet-check { break-inside: avoid; margin-bottom: 10pt; }
+  .sheet-instruction { margin: 0 0 2pt; font-weight: 600; }
+  .sheet-line, .sheet-sign { margin: 6pt 0; }
+  .sheet-note { font-size: 9pt; }
+}
+
+.verbatim-mark { font-size: 0.75rem; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; }

@@ -1,11 +1,13 @@
 from pathlib import Path
+from typing import Annotated
 from urllib.parse import quote
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from app.knowledge.registry import KnowledgeStore, sha256_of
+from app.knowledge.suggest import suggestions
 
 
 class ManualUnavailable(Exception):
@@ -26,12 +28,16 @@ class PageLink(BaseModel):
     url: str
 
 
+class Suggestions(BaseModel):
+    items: list[str]
+
+
 def pdf_url(document_id: str, revision: str, pdf_page: int) -> str:
     """Обозначение документа может содержать «/», пробелы и кириллицу (например, «ЗМЗ-40904.10/40905.10 РЭ»)."""
     return f"/api/manuals/{quote(document_id, safe='/')}/{quote(revision, safe='')}/pdf#page={pdf_page}"
 
 
-def manual_router(store: KnowledgeStore) -> APIRouter:
+def manual_router(store: KnowledgeStore, cards_path: Path | None = None) -> APIRouter:
     router = APIRouter(prefix="/api/manuals", tags=["Руководства"])
 
     def registered_file(document_id: str, revision: str):
@@ -42,6 +48,15 @@ def manual_router(store: KnowledgeStore) -> APIRouter:
         if not path.is_file() or sha256_of(path) != record.sha256:
             raise ManualUnavailable
         return record, path
+
+    # Объявлен раньше маршрутов с `{document_id:path}`, чтобы слово suggestions не приняли за документ.
+    @router.get("/suggestions")
+    def get_suggestions(
+        engine_model: Annotated[str, Query(min_length=1, max_length=100)],
+        near: Annotated[list[str] | None, Query(max_length=20)] = None,
+    ) -> Suggestions:
+        """Готовые вопросы по подтверждённому руководству точной модели двигателя."""
+        return Suggestions(items=suggestions(store, engine_model, near, cards_path))
 
     @router.get("/{document_id:path}/{revision}/pdf", response_class=FileResponse)
     def get_pdf(document_id: str, revision: str) -> FileResponse:

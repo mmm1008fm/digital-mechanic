@@ -47,8 +47,14 @@
       <form id="ask-form" class="ask-form">
         <textarea id="question" rows="2" maxlength="500" required
           placeholder="Например: какой зазор впускного клапана? Или: создай заявку"></textarea>
-        <button type="submit" class="button primary">Спросить</button>
+        <div class="ask-buttons">
+          <button type="submit" class="button primary">Спросить</button>
+          <button type="button" class="button" id="voice-button" hidden aria-pressed="false"
+            title="Продиктовать вопрос голосом">🎤 Голосом</button>
+        </div>
       </form>
+      <p class="hint" id="voice-status" hidden aria-live="polite"></p>
+      <div id="hints" class="hints" hidden aria-label="Готовые вопросы по руководству этой машины"></div>
       <div id="answers"></div>
     </section>
 
@@ -57,6 +63,7 @@
       <div id="order-body"></div>
     </section>
   </main>
+  <section id="sheet" class="sheet" hidden aria-label="Лист дефектовки для печати"></section>
 
   <template id="citation-template">
     <li class="citation">
