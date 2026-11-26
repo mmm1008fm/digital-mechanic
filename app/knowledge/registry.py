@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from app.knowledge.extract import Fragment, extract_fragments
+from app.knowledge.text import terms
 
 STATUSES = {"approved", "under_review", "withdrawn"}
 
@@ -58,7 +59,23 @@ CREATE TABLE IF NOT EXISTS fragments (
     FOREIGN KEY (document_id, revision) REFERENCES documents (document_id, revision) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS fragments_document ON fragments (document_id, revision, pdf_page, ordinal);
+CREATE VIRTUAL TABLE IF NOT EXISTS fragment_index USING fts5(
+    evidence_id UNINDEXED,
+    terms,
+    codes,
+    tokenize = "unicode61 remove_diacritics 0"
+);
 """
+
+
+def code_term(code: str) -> str:
+    """Код детали одним токеном FTS5: 4090.1003020 -> c4090x1003020."""
+    return "c" + code.replace(".", "x").replace("-", "y")
+
+
+def index_terms(row: sqlite3.Row) -> tuple[str, str]:
+    context = " ".join(part for part in (row["section"], row["search_text"]) if part)
+    return " ".join(terms(context)), " ".join(code_term(code) for code in json.loads(row["codes"]))
 
 
 class RegistryError(Exception):
@@ -189,7 +206,30 @@ class KnowledgeStore:
                     for fragment in fragments
                 ],
             )
+            self._index(database, meta.document_id, meta.revision)
             return ImportResult(meta.document_id, meta.revision, "imported", len(fragments))
+
+    @staticmethod
+    def _index(database: sqlite3.Connection, document_id: str, revision: str) -> None:
+        rows = database.execute(
+            "SELECT * FROM fragments WHERE document_id = ? AND revision = ?", (document_id, revision)
+        ).fetchall()
+        database.executemany(
+            "DELETE FROM fragment_index WHERE evidence_id = ?", [(row["evidence_id"],) for row in rows]
+        )
+        database.executemany(
+            "INSERT INTO fragment_index (evidence_id, terms, codes) VALUES (?, ?, ?)",
+            [(row["evidence_id"], *index_terms(row)) for row in rows],
+        )
+
+    def reindex(self) -> int:
+        """Перестроить поисковый индекс после смены нормализации текста."""
+        with self.connect() as database:
+            database.execute("DELETE FROM fragment_index")
+            documents = database.execute("SELECT document_id, revision FROM documents").fetchall()
+            for document in documents:
+                self._index(database, document["document_id"], document["revision"])
+            return database.execute("SELECT COUNT(*) FROM fragment_index").fetchone()[0]
 
     @staticmethod
     def _update_meta(database: sqlite3.Connection, meta: DocumentMeta) -> None:

@@ -6,10 +6,12 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 from pathlib import Path
 
 from app.knowledge.registry import KnowledgeStore
+from app.knowledge.search import search
 
 DEFAULT_DB = Path(os.environ.get("DIGITAL_MECHANIC_KNOWLEDGE_DB", "data/knowledge.sqlite3"))
 
@@ -20,6 +22,12 @@ def main(argv: list[str] | None = None) -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     importer = commands.add_parser("import", help="Импортировать документы из manifest.json")
     importer.add_argument("manifest", type=Path)
+    finder = commands.add_parser("search", help="Найти фрагменты для точной модели")
+    finder.add_argument("query")
+    finder.add_argument("--model", required=True, help="Точный ключ модели, например УЧ-ДВС-А")
+    finder.add_argument("--limit", type=int, default=5)
+    finder.add_argument("--include-under-review", action="store_true", help="Для разметки, не для ответа")
+    commands.add_parser("reindex", help="Перестроить поисковый индекс")
     args = parser.parse_args(argv)
 
     store = KnowledgeStore(args.db)
@@ -27,6 +35,12 @@ def main(argv: list[str] | None = None) -> None:
     if args.command == "import":
         for result in store.import_manifest(args.manifest):
             print(f"{result.document_id}@{result.revision}: {result.outcome}, фрагментов {result.fragments}")
+    elif args.command == "search":
+        statuses = ("approved", "under_review") if args.include_under_review else ("approved",)
+        hits = search(store, args.model, args.query, args.limit, statuses=statuses)
+        print(json.dumps([hit.to_dict() for hit in hits], ensure_ascii=False, indent=2))
+    elif args.command == "reindex":
+        print(f"Проиндексировано фрагментов: {store.reindex()}")
 
 
 if __name__ == "__main__":
