@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from typing import Annotated
 from urllib.parse import quote
@@ -26,6 +27,32 @@ class PageLink(BaseModel):
     pdf_page: int
     printed_page: str | None
     url: str
+
+
+class PageBlock(BaseModel):
+    """Часть страницы как она разобрана при импорте: заголовок, абзац или таблица целиком."""
+
+    kind: str  # heading | paragraph | table
+    text: str | None = None
+    caption: str | None = None
+    headers: list[str] = []
+    rows: list[list[str]] = []
+    # Номера строк таблицы (с нуля), на которые ссылается ответ. Для абзаца и заголовка — пусто или [0].
+    highlighted: list[int] = []
+    continued_from_page: int | None = None
+
+
+class PageText(BaseModel):
+    document_id: str
+    revision: str
+    title: str
+    status: str
+    pdf_page: int
+    printed_page: str | None
+    url: str
+    blocks: list[PageBlock]
+    # Сколько фрагментов страницы скрыто, потому что текст скана ещё не сверен человеком.
+    hidden_unverified: int
 
 
 class Suggestions(BaseModel):
@@ -88,5 +115,45 @@ def manual_router(store: KnowledgeStore, cards_path: Path | None = None) -> APIR
             printed_page=printed,
             url=pdf_url(document_id, revision, pdf_page),
         )
+
+    @router.get("/{document_id:path}/{revision}/pages/{pdf_page}/text")
+    def get_page_text(
+        document_id: str,
+        revision: str,
+        pdf_page: int,
+        highlight: Annotated[list[str] | None, Query(max_length=20)] = None,
+    ) -> PageText:
+        """Текст страницы блоками с отмеченными фрагментами ответа: посмотреть место, не открывая PDF.
+
+        Отдаётся то же, что видит поиск. Несверенный текст скана не показывается,
+        оглавление пропускается. Оригинал остаётся по ссылке `url`.
+        """
+        link = get_page(document_id, revision, pdf_page)
+        wanted = set(highlight or [])
+        blocks: list[PageBlock] = []
+        hidden = 0
+        for row in store.fragments(document_id, revision):
+            if row["pdf_page"] != pdf_page or row["kind"] == "toc":
+                continue
+            if not row["verified"]:
+                hidden += 1
+                continue
+            marked = row["evidence_id"] in wanted
+            if row["kind"] == "table_row":
+                last = blocks[-1] if blocks else None
+                if last is None or last.kind != "table" or last.caption != row["table_caption"]:
+                    last = PageBlock(
+                        kind="table",
+                        caption=row["table_caption"],
+                        headers=json.loads(row["headers"]),
+                        continued_from_page=row["continued_from_page"],
+                    )
+                    blocks.append(last)
+                last.rows.append(json.loads(row["cells"]))
+                if marked:
+                    last.highlighted.append(len(last.rows) - 1)
+            else:
+                blocks.append(PageBlock(kind=row["kind"], text=row["text"], highlighted=[0] if marked else []))
+        return PageText(**link.model_dump(), blocks=blocks, hidden_unverified=hidden)
 
     return router

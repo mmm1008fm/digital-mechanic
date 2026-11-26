@@ -150,8 +150,64 @@ function renderCitation(citation, shown) {
   node.querySelector(".printed").textContent = citation.printed_page
     ? `печатная стр. ${citation.printed_page}`
     : "без печатного номера";
+  // Страница рядом с ответом: таблица собрана обратно в сетку, место ответа подсвечено.
+  const view = el("div", { class: "page-view", hidden: true });
+  const toggle = el("button", { class: "button page-toggle", type: "button", "aria-expanded": "false" }, "Показать страницу здесь");
+  toggle.addEventListener("click", () => togglePage(citation, toggle, view));
+  node.querySelector(".citation-meta").append(toggle);
+  node.append(view);
   checkPage(citation, node);
   return node;
+}
+
+function renderPageBlock(block) {
+  if (block.kind === "heading") return el("h4", { class: "page-heading" }, block.text);
+  if (block.kind === "table") {
+    return el("div", { class: "page-table" },
+      el("p", { class: "page-caption" }, block.caption,
+        block.continued_from_page ? ` (продолжение, начало на стр. ${block.continued_from_page})` : ""),
+      el("div", { class: "table-scroll" },
+        el("table", {},
+          el("thead", {}, el("tr", {}, block.headers.map((head) => el("th", {}, head)))),
+          el("tbody", {}, block.rows.map((cells, index) =>
+            el("tr", { class: block.highlighted.includes(index) ? "page-mark" : null },
+              cells.map((cell) => el("td", {}, cell))))))));
+  }
+  return el("p", { class: block.highlighted.length ? "page-mark" : null }, block.text);
+}
+
+async function togglePage(citation, toggle, view) {
+  if (!view.hidden) {
+    view.hidden = true;
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.textContent = "Показать страницу здесь";
+    return;
+  }
+  view.hidden = false;
+  toggle.setAttribute("aria-expanded", "true");
+  toggle.textContent = "Скрыть страницу";
+  if (view.dataset.loaded) return;
+  view.replaceChildren(el("p", { class: "spinner" }, "Загружаем страницу…"));
+  const path = pdfLink(citation).replace(/\/pdf#page=(\d+)$/, "/pages/$1/text");
+  try {
+    const { body } = await api(`${path}?highlight=${encodeURIComponent(citation.citation_id)}`);
+    const marked = body.blocks.some((block) => block.highlighted.length);
+    view.replaceChildren(
+      el("p", { class: "hint" }, `Текст страницы ${body.pdf_page}`,
+        body.printed_page ? ` (печатная ${body.printed_page})` : "", " как он разобран из PDF. ",
+        marked ? "Место ответа подсвечено. " : "Место ответа на этой странице не отмечено: сверьте по PDF. ",
+        "Оригинал остаётся по ссылке «Открыть PDF»."),
+      ...body.blocks.map(renderPageBlock),
+      ...(body.hidden_unverified
+        ? [el("p", { class: "hint" }, `Скрыто несверенных фрагментов скана: ${body.hidden_unverified}.`)]
+        : []),
+    );
+    view.dataset.loaded = "1";
+    const mark = view.querySelector(".page-mark");
+    if (mark) mark.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } catch (error) {
+    view.replaceChildren(errorBox(error, null));
+  }
 }
 
 // Сверяет цитату с реестром: файл на месте, хеш совпадает, редакция не выведена.

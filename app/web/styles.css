@@ -242,3 +242,20 @@ pre.json {
 .quality-why { margin: 0; color: var(--warn); font-weight: 600; }
 .quality-claims { margin: 0; padding-left: 18px; font-size: 0.9rem; }
 .footer-link { text-align: center; padding: 8px 16px 24px; }
+
+/* Страница руководства рядом с ответом */
+.page-toggle { font-size: 0.8rem; padding: 4px 10px; min-height: 32px; }
+.page-view { margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 10px; background: var(--bg); display: grid; gap: 8px; font-size: 0.9rem; }
+.page-view[hidden] { display: none; }
+.page-view p { margin: 0; }
+.page-heading { margin: 4px 0 0; font-size: 0.95rem; }
+.page-caption { font-weight: 600; }
+.table-scroll { overflow-x: auto; }
+.page-view table { border-collapse: collapse; width: 100%; }
+.page-view th, .page-view td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
+.page-view th { font-weight: 600; }
+.page-mark, tr.page-mark td { background: var(--warn-bg); outline: 2px solid var(--warn); outline-offset: -2px; }
+p.page-mark { padding: 4px 6px; border-radius: 4px; }
+.page-view, .page-view > *, .page-table { min-width: 0; max-width: 100%; }
+.page-table { display: grid; gap: 4px; }
+.citation { min-width: 0; }
