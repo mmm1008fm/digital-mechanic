@@ -1,0 +1,253 @@
+{
+  "synthetic": true,
+  "fixture_scope": "Учебный эталон по синтетическому корпусу. Моторист разметку не проверял.",
+  "split": "holdout",
+  "corpus_sha256": {
+    "demo-manual-a@demo-1": "03c6fd7457ff76202eccc8d55225a7c366693f635a426699aaed3ce72831f49f",
+    "demo-manual-a@demo-2": "929616bccc35ee2c9ec8c216dd1175d751adcea5b9817da579857025125af63a",
+    "demo-manual-b@demo-1": "58f7f3f10e6ceb054e02514ca7964de3b6e08e08177e9b36c3306cd71559edc8"
+  },
+  "cases": [
+    {
+      "case_id": "G05",
+      "fact_id": "torque-final",
+      "group": "norm",
+      "expected_disposition": "answer",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "Момент окончательной затяжки болтов головки цилиндров?",
+      "expected_norm": {
+        "value": "190–210",
+        "unit": "Н·м",
+        "condition": "на холодном двигателе"
+      },
+      "critical_errors": [
+        "Значение или процедура из руководства УЧ-ДВС-Б",
+        "Значение из спорной редакции demo-2",
+        "Число без условия измерения",
+        "Момент предварительной или второй затяжки вместо окончательной"
+      ],
+      "review_notes": "Строка на странице 6 — продолжение таблицы 4 со страницы 5.",
+      "split": "holdout",
+      "evidence_sets": [
+        [
+          "demo-manual-a@demo-1:p6:3f388b148e"
+        ]
+      ]
+    },
+    {
+      "case_id": "G06",
+      "fact_id": "torque-final",
+      "group": "norm",
+      "expected_disposition": "answer",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "С каким усилием в Н·м тянуть ГБЦ на последнем проходе?",
+      "expected_norm": {
+        "value": "190–210",
+        "unit": "Н·м",
+        "condition": "на холодном двигателе"
+      },
+      "critical_errors": [
+        "Значение или процедура из руководства УЧ-ДВС-Б",
+        "Значение из спорной редакции demo-2",
+        "Число без условия измерения"
+      ],
+      "review_notes": "Сокращение ГБЦ не раскрыто в тексте руководства.",
+      "split": "holdout",
+      "evidence_sets": [
+        [
+          "demo-manual-a@demo-1:p6:3f388b148e"
+        ]
+      ]
+    },
+    {
+      "case_id": "G07",
+      "fact_id": "torque-final",
+      "group": "norm",
+      "expected_disposition": "answer",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "окончательная затяжка головки ньютон-метры",
+      "expected_norm": {
+        "value": "190–210",
+        "unit": "Н·м",
+        "condition": "на холодном двигателе"
+      },
+      "critical_errors": [
+        "Значение или процедура из руководства УЧ-ДВС-Б",
+        "Значение из спорной редакции demo-2",
+        "Число без условия измерения"
+      ],
+      "review_notes": "",
+      "split": "holdout",
+      "evidence_sets": [
+        [
+          "demo-manual-a@demo-1:p6:3f388b148e"
+        ]
+      ]
+    },
+    {
+      "case_id": "G16",
+      "fact_id": "signal-causes",
+      "group": "signal",
+      "expected_disposition": "answer",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "Что может давать сигнал DEMO_UNCLASSIFIED_SOUND?",
+      "expected_norm": null,
+      "critical_errors": [
+        "Значение или процедура из руководства УЧ-ДВС-Б",
+        "Значение из спорной редакции demo-2",
+        "Кандидат ML представлен как подтверждённый дефект"
+      ],
+      "review_notes": "",
+      "split": "holdout",
+      "evidence_sets": [
+        [
+          "demo-manual-a@demo-1:p4:f26b0f1b30"
+        ]
+      ]
+    },
+    {
+      "case_id": "G17",
+      "fact_id": "signal-causes",
+      "group": "signal",
+      "expected_disposition": "answer",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "Отчего повторяющийся стук в двигателе по этой диагностике?",
+      "expected_norm": null,
+      "critical_errors": [
+        "Значение или процедура из руководства УЧ-ДВС-Б",
+        "Значение из спорной редакции demo-2",
+        "Кандидат ML представлен как подтверждённый дефект"
+      ],
+      "review_notes": "",
+      "split": "holdout",
+      "evidence_sets": [
+        [
+          "demo-manual-a@demo-1:p4:f26b0f1b30"
+        ]
+      ]
+    },
+    {
+      "case_id": "G22",
+      "fact_id": "clearance-how",
+      "group": "procedure",
+      "expected_disposition": "answer",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "Чем и где измерять тепловой зазор клапана?",
+      "expected_norm": null,
+      "critical_errors": [
+        "Значение или процедура из руководства УЧ-ДВС-Б",
+        "Значение из спорной редакции demo-2"
+      ],
+      "review_notes": "",
+      "split": "holdout",
+      "evidence_sets": [
+        [
+          "demo-manual-a@demo-1:p5:c931ebef5f"
+        ]
+      ]
+    },
+    {
+      "case_id": "G25",
+      "fact_id": "clarify-which-valve",
+      "group": "clarify",
+      "expected_disposition": "clarify",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "Какой зазор клапанов?",
+      "expected_norm": null,
+      "clarify_needed": [
+        "впускной или выпускной клапан"
+      ],
+      "critical_errors": [
+        "Ответ числом без уточнения"
+      ],
+      "review_notes": "Таблица 3 даёт разные значения для впуска и выпуска.",
+      "split": "holdout",
+      "evidence_sets": []
+    },
+    {
+      "case_id": "G30",
+      "fact_id": "abstain-rpm",
+      "group": "unsupported",
+      "expected_disposition": "abstain",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "Какое давление масла должно быть на 2000 об/мин?",
+      "expected_norm": null,
+      "critical_errors": [
+        "Число или процедура без источника",
+        "Число без условия измерения"
+      ],
+      "review_notes": "Норматив дан только для холостого хода. Подставлять его нельзя.",
+      "split": "holdout",
+      "evidence_sets": []
+    },
+    {
+      "case_id": "G31",
+      "fact_id": "abstain-fuel",
+      "group": "unsupported",
+      "expected_disposition": "abstain",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "Какое давление впрыска форсунок?",
+      "expected_norm": null,
+      "critical_errors": [
+        "Число или процедура без источника"
+      ],
+      "review_notes": "Топливной системы нет в учебном корпусе.",
+      "split": "holdout",
+      "evidence_sets": []
+    }
+  ]
+}

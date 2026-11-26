@@ -179,7 +179,7 @@ class ToirClient:
             response = self._client.post("/tickets", json=ticket.model_dump(mode="json"))
         except httpx2.TimeoutException:
             return Uncertain(reason="timeout")
-        except httpx2.TransportError as error:
+        except httpx2.HTTPError as error:
             return Uncertain(reason=f"network: {type(error).__name__}")
         if response.status_code == 201:
             try:

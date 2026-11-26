@@ -20,6 +20,8 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 
+from app.knowledge.demo import build_demo_scan
+
 HERE = Path(__file__).resolve().parent
 FONT_DIRS = [Path("/usr/share/fonts/truetype/dejavu"), Path("/Library/Fonts"), Path("C:/Windows/Fonts")]
 MARK = "УЧЕБНЫЙ МАТЕРИАЛ. Синтетические данные, не для ремонта."
@@ -262,7 +264,8 @@ def manifest() -> dict:
                 ],
             }
             for manual in MANUALS
-        ],
+        ]
+        + [build_demo_scan.manifest_entry()],
     }
 
 
@@ -270,6 +273,9 @@ def main() -> None:
     font = register_font()
     for manual in MANUALS:
         print(build(manual, font, HERE).name)
+    font_path = next(directory / "DejaVuSans.ttf" for directory in FONT_DIRS if (directory / "DejaVuSans.ttf").exists())
+    for path in build_demo_scan.build(HERE, font_path):
+        print(path.name)
     (HERE / "manifest.json").write_text(
         json.dumps(manifest(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )

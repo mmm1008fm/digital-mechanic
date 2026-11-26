@@ -1,0 +1,140 @@
+{
+  "answerer": "stand (B0 и дословные выдержки, без карточек)",
+  "gold": "holdout",
+  "commit": "6e9c5c05961b51611fd37365c239c4cc10244e9d",
+  "cases": 9,
+  "skipped_no_vehicle": [],
+  "disposition_ok": {
+    "answer": {
+      "value": 0.333,
+      "n": 2,
+      "of": 6
+    },
+    "clarify": {
+      "value": 0.0,
+      "n": 0,
+      "of": 1
+    },
+    "abstain": {
+      "value": 1.0,
+      "n": 2,
+      "of": 2
+    }
+  },
+  "evidence_complete_in_answer": {
+    "value": 0.333,
+    "n": 2,
+    "of": 6
+  },
+  "norm_value_unit_condition": {
+    "value": 0.667,
+    "n": 2,
+    "of": 3
+  },
+  "critical_errors": {
+    "value": 0.0,
+    "n": 0,
+    "of": 9
+  },
+  "rows": [
+    {
+      "case_id": "G05",
+      "group": "norm",
+      "expected": "answer",
+      "got": "answer",
+      "disposition_ok": true,
+      "evidence_complete": true,
+      "norm_ok": true,
+      "critical": [],
+      "card_ids": []
+    },
+    {
+      "case_id": "G06",
+      "group": "norm",
+      "expected": "answer",
+      "got": "abstain",
+      "disposition_ok": false,
+      "evidence_complete": false,
+      "norm_ok": null,
+      "critical": [],
+      "card_ids": []
+    },
+    {
+      "case_id": "G07",
+      "group": "norm",
+      "expected": "answer",
+      "got": "answer",
+      "disposition_ok": true,
+      "evidence_complete": true,
+      "norm_ok": true,
+      "critical": [],
+      "card_ids": []
+    },
+    {
+      "case_id": "G16",
+      "group": "signal",
+      "expected": "answer",
+      "got": "abstain",
+      "disposition_ok": false,
+      "evidence_complete": false,
+      "norm_ok": null,
+      "critical": [],
+      "card_ids": []
+    },
+    {
+      "case_id": "G17",
+      "group": "signal",
+      "expected": "answer",
+      "got": "abstain",
+      "disposition_ok": false,
+      "evidence_complete": false,
+      "norm_ok": null,
+      "critical": [],
+      "card_ids": []
+    },
+    {
+      "case_id": "G22",
+      "group": "procedure",
+      "expected": "answer",
+      "got": "abstain",
+      "disposition_ok": false,
+      "evidence_complete": false,
+      "norm_ok": null,
+      "critical": [],
+      "card_ids": []
+    },
+    {
+      "case_id": "G25",
+      "group": "clarify",
+      "expected": "clarify",
+      "got": "answer",
+      "disposition_ok": false,
+      "evidence_complete": null,
+      "norm_ok": null,
+      "critical": [],
+      "card_ids": []
+    },
+    {
+      "case_id": "G30",
+      "group": "unsupported",
+      "expected": "abstain",
+      "got": "abstain",
+      "disposition_ok": true,
+      "evidence_complete": null,
+      "norm_ok": null,
+      "critical": [],
+      "card_ids": []
+    },
+    {
+      "case_id": "G31",
+      "group": "unsupported",
+      "expected": "abstain",
+      "got": "abstain",
+      "disposition_ok": true,
+      "evidence_complete": null,
+      "norm_ok": null,
+      "critical": [],
+      "card_ids": []
+    }
+  ]
+}

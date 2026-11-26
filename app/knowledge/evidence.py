@@ -20,7 +20,7 @@ from dataclasses import dataclass
 EvidenceSet = Sequence[str]
 
 
-def _canonical(text: str) -> str:
+def canonical(text: str) -> str:
     return " ".join(text.replace("ё", "е").replace("Ё", "Е").split()).casefold()
 
 
@@ -33,7 +33,7 @@ def stable_evidence_id(
     occurrence: int = 1,
 ) -> str:
     """`документ@редакция:pN:хеш`. `occurrence` различает одинаковые фрагменты на одной странице."""
-    payload = "\x1f".join([document_id, revision, str(pdf_page), kind, _canonical(content), str(occurrence)])
+    payload = "\x1f".join([document_id, revision, str(pdf_page), kind, canonical(content), str(occurrence)])
     digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()[:10]
     return f"{document_id}@{revision}:p{pdf_page}:{digest}"
 
