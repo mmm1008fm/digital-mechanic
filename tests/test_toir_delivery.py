@@ -301,3 +301,36 @@ def test_session_reports_preview_revision_and_request(path):
         assert state(reloaded, f"{SESSIONS}/demo-session-001") == (None, None)
         assert error_code(put(reloaded, 2)) == "already_confirmed"
         assert confirm(reloaded, 2).json()["request_id"] == request_id
+
+
+@pytest.mark.parametrize(
+    ("response", "status", "reason"),
+    [
+        (httpx2.Response(422, json={"detail": [{"loc": ["body", "operations"], "msg": "too short"}]}), "failed", "http 422"),
+        (httpx2.Response(418, json={"detail": "Я чайник."}), "failed", "http 418: Я чайник."),
+        (httpx2.Response(201, json={"ticket_id": "", "status": "created"}), "pending_reconciliation", "unexpected 201 body"),
+        (httpx2.Response(201, text="<html>"), "pending_reconciliation", "unexpected 201 body"),
+        (httpx2.Response(429), "pending_reconciliation", "http 429"),
+    ],
+)
+def test_toir_replies_map_to_statuses(path, response, status, reason):
+    client = ToirClient("http://toir.test", timeout=1.0, transport=httpx2.MockTransport(lambda request: response))
+    with TestClient(create_app(FaultAdapter(), path, sourced_assessor, toir=client)) as session:
+        body = confirmed(session).json()
+    assert (body["delivery_status"], body["ticket_id"], body["delivery_error"]) == (status, None, reason)
+
+
+def test_request_from_database_before_delivery_table_reads_as_local(path):
+    with app(path) as client:
+        body = confirmed(client).json()
+    with closing(sqlite3.connect(path)) as database, database:
+        database.execute("DROP TABLE defect_deliveries")
+    toir = Toir()
+    with app(path, toir) as configured:
+        found = configured.get(f"/api/defect-requests/{body['request_id']}").json()
+        assert delivery_fields(found) == {"delivery_status": "local", "ticket_id": None, "delivery_retry": "allowed"}
+        assert confirm(configured, 1).json()["delivery_status"] == "local"
+        assert toir.sent == []
+        assert retry(configured, body["request_id"]).json()["ticket_id"] == "TKT-0001"
+    assert delivery(path) == [("delivered", "TKT-0001", None, 1)]
+
