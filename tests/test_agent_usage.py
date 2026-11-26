@@ -76,3 +76,11 @@ def test_summary_gives_average_per_chat_request(tmp_path, capsys, monkeypatch):
 def test_failed_record_does_not_break_reply(tmp_path, caplog):
     UsageStore(tmp_path / "missing" / "usage.sqlite3").record("fallback", None, 0, 0, 0, 0.1)
     assert "Расход чата не записан" in caplog.text
+
+
+def test_summary_of_missing_database_creates_nothing(tmp_path, monkeypatch, capsys):
+    missing = tmp_path / "missing.sqlite3"
+    monkeypatch.setattr("sys.argv", ["usage", str(missing)])
+    with pytest.raises(SystemExit):
+        main()
+    assert "нет базы" in capsys.readouterr().err and not missing.exists()

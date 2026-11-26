@@ -106,6 +106,8 @@ def main() -> None:
     parser.add_argument("--input-price", type=float, help="цена миллиона входных токенов")
     parser.add_argument("--output-price", type=float, help="цена миллиона выходных токенов")
     args = parser.parse_args()
+    if not args.database.is_file():
+        parser.error(f"нет базы {args.database}")
     for row in UsageStore(args.database).summary():
         line = (
             f"{row.mode}, модель {row.model or 'нет'}: запросов чата {row.chats}, "
