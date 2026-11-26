@@ -30,12 +30,12 @@ BOUNDARY = re.compile(
 )
 GAP = re.compile(r"(\s+)")
 REFERENCE = re.compile(
-    r"(?:рис(?:ун\w+)?|табл(?:иц\w+)?|раздел\w*|прилож\w+|поз|п)\.?\s*[\dА-Я][\d.]*|^\d{1,2}(?:\.\d{1,2})*[.)]?\s",
+    r"(?:рис(?:ун\w+)?|табл(?:иц\w+)?|раздел\w*|прилож\w+|поз|п)\.?\s*[\dА-Я][\d.]*[а-я]?\b|^\d{1,2}(?:\.\d{1,2})*[.)]?\s",
     re.IGNORECASE,
 )
 MEASURE = re.compile(
     r"(?<![а-яёa-z])(?:н\s?[·*.∙]?\s?м|кгс|к?па|мпа|мм|см|мкм|об/мин|мин|кг|км|град)(?![а-яёa-z])"
-    r"|[°º]\s?[cс]?|%|\d\s?(?:л|в|а|г|с|ч)(?![а-яёa-z])",
+    r"|[°º]\s?[cс]?|%|\d\s?(?:л|в|а|г|с|ч|[оo][сc])(?![а-яёa-z])",
     re.IGNORECASE,
 )
 SENTENCE_END = (".", "!", "?")
@@ -98,7 +98,8 @@ def has_value(text: str) -> bool:
 
 
 def has_unit(text: str) -> bool:
-    return MEASURE.search(text) is not None
+    """Единица измерения не в номере рисунка: «Рисунок 3а» не амперы."""
+    return MEASURE.search(REFERENCE.sub(" ", text)) is not None
 
 
 Marks = list[frozenset[int]]

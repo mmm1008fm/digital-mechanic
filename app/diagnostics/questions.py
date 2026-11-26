@@ -91,7 +91,7 @@ SYNONYMS = [
     stems(words)
     for words in (
         "затягивать затянуть затяжка",
-        "заливать залить заправлять заправка заправочный емкость объем вместимость",
+        "заправка заправочный емкость объем вместимость",
         "горит горящий гореть загорается загорание светится",
         "низкое низкий ниже пониженное падает упало недостаточное",
         "высокое высокий повышенное",
@@ -103,6 +103,8 @@ SYNONYMS = [
         "тосол антифриз охлаждающая",
     )
 ]
+# Действие механика к словам руководства, но не обратно: «залить воду» не ответ на «какая ёмкость».
+ONE_WAY = [(stems("заливать залить заправлять"), stems("заправочный емкость объем вместимость"))]
 SHORTHAND = [
     (re.compile(r"\bГБЦ\b", re.IGNORECASE), "головки цилиндров"),
     (re.compile(r"\bОЖ\b"), "охлаждающей жидкости"),
@@ -115,6 +117,7 @@ NORMATIVE = re.compile(
     r"должн|в пределах|не менее|не более|не ниже|не выше|составля|равн|номинальн|моментом", re.IGNORECASE
 )
 POINTER = re.compile(r"см\.\s*«[^»]*»")  # отсылка к другому месту руководства сама на вопрос не отвечает
+CONDITION = re.compile(r"\bпри\s+(?:[^\W\d]+\s+){0,2}[^\W\d]+", re.IGNORECASE)
 SEQUENCE = re.compile(r"\d(?:\s?[-–]\s?\d){2,}")
 NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
 CONTEXT_KINDS: dict[str, tuple[ClaimKind, ...]] = {
@@ -186,7 +189,10 @@ def subject(question: str, model: str) -> tuple[Asked, str]:
         if term in GENERIC or term in INTENT_WORDS:
             continue
         same = [group for group in SYNONYMS if any(similar(term, word) for word in group)]
-        asked.append(frozenset({term}).union(*same))
+        same += [to for since, to in ONE_WAY if any(similar(term, word) for word in since)]
+        group = frozenset({term}).union(*same)
+        if group not in asked:
+            asked.append(group)
     extra = " ".join(sorted({word for group in asked for word in group if len(group) > 1}))
     return asked, f"{text} {extra}"
 
@@ -238,17 +244,24 @@ def page_head(page: list[sqlite3.Row]) -> str:
 
 
 def numbers(text: str) -> set[str]:
+    """Значения для сверки страниц. Целые до 10 («±2°», «1 раз», «в два приёма») совпадают случайно и не в счёт."""
     return {
         found.replace(",", ".").rstrip("0").rstrip(".") if "," in found or "." in found else found
         for found in NUMBER.findall(REFERENCE.sub(" ", text))
+        if not found.isdigit() or int(found) >= 10
     }
 
 
 def tight(found: Excerpt) -> bool:
     """Чем меньше слов вопроса в выдержке, тем плотнее они должны стоять."""
     if found.own <= 2:
-        return found.spread <= 1
+        return found.spread <= 1 and not found.joined  # «(масс). 4. Для двигателей» не «масса двигателя»
     return found.spread <= (found.own + 1 if found.joined else 2 * found.own)
+
+
+def conditional(asked: Asked, text: str) -> bool:
+    """Слова вопроса стоят только в условии: «расход топлива при номинальной мощности» не значение мощности."""
+    return not tightness(marks(asked, CONDITION.sub(" ", NUMBER.sub(" ", text))))[0]
 
 
 def phrases(question: list[str], text: str) -> int:
@@ -262,10 +275,16 @@ def manual_evidence(store: KnowledgeStore, model: str, question: str, asked: Ask
     intent = intent_of(question)
     quantity = intent not in ("risk", "cause") and QUANTITY.search(question) is not None
     procedure = PROCEDURE.search(question) is not None
+    condition = CONDITION.search(question) is not None
     accept = VERDICT.search if intent == "risk" else None
     tail = "open" if intent == "cause" else "steps" if procedure and not quantity else None
     words = terms(question)
     hints = [frozenset({term}) for term in dict.fromkeys(words) if term in GENERIC]
+    if quantity and len(asked) == 1:
+        # «Какая масса двигателя?»: одно слово без «двигателя» отвечало бы массой стартера, «Какой зазор?» — любым зазором.
+        asked = [*asked, *hints]
+        if len(asked) == 1:
+            return []
     found, seen = [], set()
     for hit, row, page in pages(store, search(store, model, query, SEARCH_DEPTH)):
         part = excerpt(row, page, asked, accept, tail=tail)
@@ -277,6 +296,8 @@ def manual_evidence(store: KnowledgeStore, model: str, question: str, asked: Ask
         if tail and part.bare:
             continue  # заголовок без шагов под ним на «как» и «почему» не отвечает
         if quantity and not (part.valued or (part.numeric and (hit.kind == "table_row" or SEQUENCE.search(part.text)))):
+            continue
+        if quantity and not condition and conditional(asked, part.core):
             continue
         score = (
             -part.own,

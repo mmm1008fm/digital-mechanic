@@ -7,8 +7,15 @@ from fastapi.testclient import TestClient
 
 from app.diagnostics.adapter import DemoAdapter, demo_result
 from app.diagnostics.assessment import CardSet
-from app.diagnostics.excerpts import MAX_CHARS, excerpt
-from app.diagnostics.questions import answer_question, foreign, subject
+from app.diagnostics.excerpts import MAX_CHARS, excerpt, has_unit
+from app.diagnostics.questions import (
+    answer_question,
+    conditional,
+    foreign,
+    numbers,
+    subject,
+    tight,
+)
 from app.knowledge.registry import KnowledgeStore
 from app.main import DEMO_MANIFEST, create_app
 
@@ -367,3 +374,41 @@ def test_rows_under_a_table_group_title_answer_together():
     )
     assert texts == {joined}
     assert excerpt(page[1], page, question) is None and excerpt(page[7], page, question) is None
+
+
+def test_figure_number_is_not_a_unit_and_degrees_written_with_letter_o_are():
+    assert not has_unit("Рисунок 3а – Скоростная характеристика двигателя УЧ-ДВС-А-30")
+    assert has_unit("поддерживать температуру жидкости в пределах 70…95оС")
+
+
+def test_pages_agree_on_values_not_on_small_counts():
+    """«±2°», «1 раз» и номер рисунка не делают выдержку про соседнюю строку подтверждением нормы."""
+    assert numbers("Предварительный момент 60 ± 4 (S=13), довернуть на 105° ± 2°, болты используются 1 раз (рис. 7)") == {
+        "60",
+        "13",
+        "105",
+    }
+    assert numbers("Довернуть болты на 80º±2º. Предварительный момент 60 ± 4") == {"80", "60"}
+
+
+def test_filling_verb_is_not_an_answer_to_a_capacity_question():
+    capacity = asked("Какая заправочная ёмкость системы охлаждения?")
+    row = fragment(1, "Затем залить в систему охлаждения чистую воду и 3 г/л присадки.")
+    assert excerpt(row, [row], capacity) is None
+    assert len(capacity) == 3
+    # В обратную сторону синоним работает: «сколько заливать» ищет заправочный объём.
+    fill = asked("Сколько масла заливать в систему смазки?")
+    row = fragment(2, "Заправочный объём масла системы смазки, л 17")
+    assert excerpt(row, [row], fill) is not None
+
+
+def test_two_question_words_from_different_sentences_do_not_cover():
+    row = fragment(1, "Присадка в количестве 0,3% (масс). Для двигателей серии УЧ допускается летнее топливо.")
+    found = excerpt(row, [row], [*asked("Какая масса двигателя?"), frozenset({"двигател"})])
+    assert found is not None and not tight(found)
+
+
+def test_question_words_only_in_a_condition_are_not_the_value():
+    power = asked("Какая номинальная мощность двигателя?")
+    assert conditional(power, "Удельный расход топлива при 210 205 номинальной мощности, г/кВт·ч 210")
+    assert not conditional(power, "Номинальная мощность, кВт 150 при частоте 2000 мин-1")
