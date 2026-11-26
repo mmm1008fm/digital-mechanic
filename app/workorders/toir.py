@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from typing import Annotated, Any, Literal
 
 import httpx2
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError
 
 from app.diagnostics.models import DiagnosticResult, NonBlank
 
@@ -33,7 +33,15 @@ class _Check(BaseModel):
     model_config = ConfigDict(extra="ignore", frozen=True)
 
     instruction: NonBlank
-    citations: list[_Citation]
+    citations: Annotated[list[_Citation], Field(min_length=1)]
+
+
+class _Confirmation(BaseModel):
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    actor_id: NonBlank
+    confirmed_at: AwareDatetime
+    preview_revision: Annotated[int, Field(ge=1)]
 
 
 class _ConfirmedRequest(BaseModel):
@@ -47,6 +55,7 @@ class _ConfirmedRequest(BaseModel):
     summary: NonBlank
     priority: Literal["routine", "priority_review", "manual_assessment"]
     checks: list[_Check]
+    confirmation: _Confirmation
 
 
 class Reference(BaseModel):
@@ -83,7 +92,7 @@ def ticket_request(
         diagnostic.result_id, diagnostic.vehicle_id, diagnostic.session_id
     ):
         raise NotTransferable("заявка относится к другому снимку диагностики")
-    if diagnostic.anomaly_code is None or not ANOMALY_TYPE.match(diagnostic.anomaly_code):
+    if diagnostic.anomaly_code is None or not ANOMALY_TYPE.fullmatch(diagnostic.anomaly_code):
         raise NotTransferable("в снимке диагностики нет кода неисправности F01…F14")
     if not confirmed.checks:
         raise NotTransferable("нет работ со ссылкой на руководство")
