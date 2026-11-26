@@ -21,7 +21,7 @@ from pathlib import Path
 
 from app.knowledge.evidence import recall_at_k
 from app.knowledge.registry import SCHEMA_VERSION, KnowledgeStore
-from app.knowledge.search import search
+from app.knowledge.search import applicable_revisions, search
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO_MANIFEST = ROOT / "app" / "knowledge" / "demo" / "manifest.json"
@@ -52,7 +52,10 @@ def measure(store: KnowledgeStore, gold: dict, repeats: int = 5) -> dict:
             hits = search(store, model, case["question"], limit=K) if model else []
             timings.append((time.perf_counter() - started) * 1000)
         ranked = [hit.evidence_id for hit in hits]
-        allowed = {tuple(pair) for pair in case["revisions"]}
+        # Ложная применимость: фрагмент редакции, не применимой к модели вопроса
+        # (чужая модель, спорная или выведенная редакция). Другой подтверждённый
+        # документ той же модели ошибкой не считается.
+        allowed = set(applicable_revisions(store, model).revisions) if model else set()
         foreign = [hit.evidence_id for hit in hits if (hit.document_id, hit.revision) not in allowed]
         needed = {evidence_id for group in case["evidence_sets"] for evidence_id in group}
         needed_rows = store.evidence(sorted(needed))
