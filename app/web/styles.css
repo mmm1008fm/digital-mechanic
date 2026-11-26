@@ -222,3 +222,23 @@ pre.json {
 }
 
 .verbatim-mark { font-size: 0.75rem; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; }
+
+/* Страница качества */
+.quality { max-width: 980px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 10px 0; }
+.tile { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 4px; }
+.tile strong { font-size: 1.35rem; }
+.tile span { font-size: 0.85rem; color: var(--muted); }
+.tile-good { border-color: var(--ok); }
+.tile-miss { border-color: var(--warn); background: var(--warn-bg); }
+.quality-rows { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 10px; }
+.quality-row { border: 1px solid var(--line); border-left-width: 4px; border-radius: 8px; padding: 10px 12px; display: grid; gap: 6px; }
+.row-ok { border-left-color: var(--ok); }
+.row-miss { border-left-color: var(--warn); }
+.quality-head { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: baseline; }
+.quality-head .hint { grid-column: 2; }
+.quality-mark { font-weight: 700; }
+.quality-question { margin: 0; font-weight: 600; }
+.quality-why { margin: 0; color: var(--warn); font-weight: 600; }
+.quality-claims { margin: 0; padding-left: 18px; font-size: 0.9rem; }
+.footer-link { text-align: center; padding: 8px 16px 24px; }
