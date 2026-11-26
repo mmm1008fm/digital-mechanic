@@ -29,6 +29,7 @@ from app.knowledge.registry import STATUSES, KnowledgeStore
 from app.knowledge.search import applicable_revisions
 from app.storage.snapshots import SnapshotStore
 from app.storage.workorders import WorkorderStore
+from app.workorders.toir import ToirClient
 
 
 WEB_ROOT = Path(__file__).resolve().parent / "web"
@@ -47,6 +48,7 @@ def create_app(
     assessor: Assessor | None = None,
     knowledge: KnowledgeStore | None = None,
     manuals_manifest: Path | None = None,
+    toir: ToirClient | None = None,
 ) -> FastAPI:
     if adapter is None:
         adapter = NeuroDvsAdapter.from_environment() if os.environ.get("MOCK_ML_URL") else DemoAdapter()
@@ -60,6 +62,8 @@ def create_app(
         manuals_manifest = Path(os.environ["DIGITAL_MECHANIC_MANUALS"])
     if assessor is None:
         assessor = manual_assessor(knowledge)
+    if toir is None and os.environ.get("MOCK_TOIR_URL"):
+        toir = ToirClient(timeout=float(os.environ.get("MOCK_TOIR_TIMEOUT") or 10))
     store = SnapshotStore(db_path)
     workorders = WorkorderStore(db_path)
 
@@ -75,6 +79,8 @@ def create_app(
         ).revisions:
             knowledge.import_manifest(DEMO_MANIFEST)
         yield
+        if toir is not None:
+            toir.close()
 
     application = FastAPI(title="Цифровой механик", lifespan=lifespan)
 
@@ -103,7 +109,7 @@ def create_app(
 
     application.include_router(diagnostic_router(adapter, store, assessor))
     application.include_router(question_router(adapter, store, knowledge))
-    application.include_router(workorder_router(adapter, store, workorders, assessor))
+    application.include_router(workorder_router(adapter, store, workorders, assessor, knowledge, toir))
     application.include_router(chat_router(adapter, store, assessor))
     application.include_router(manual_router(knowledge))
     application.mount("/", StaticFiles(directory=WEB_ROOT, html=True), name="web")

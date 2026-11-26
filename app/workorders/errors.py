@@ -19,3 +19,18 @@ def request_not_found() -> ApiError:
 
 def not_anomaly() -> ApiError:
     return request_not_allowed("Заявку можно готовить только по пригодной записи с отклонением.")
+
+
+def delivery_in_progress() -> ApiError:
+    return ApiError(
+        409, "delivery_in_progress", "Передача в ТОиР ещё выполняется. Обновите статус заявки через минуту.", True
+    )
+
+
+def duplicate_risk() -> ApiError:
+    return ApiError(
+        409,
+        "duplicate_risk",
+        "Исход прошлой передачи неизвестен: повтор может создать вторую заявку в ТОиР. "
+        "Проверьте ТОиР и подтвердите повтор.",
+    )
