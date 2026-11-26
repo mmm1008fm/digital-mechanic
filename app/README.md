@@ -44,3 +44,19 @@ PUT /api/vehicles/demo-vehicle-01/sessions/demo-session-002/defect-preview
 - По умолчанию `priority=priority_review`. Без проверок с источником сервер ставит `manual_assessment` и `checks=[]`, другой приоритет даёт `422 invalid_input`.
 - Замечание механика добавляется к `summary` и хранится в ревизии.
 - Старый или чужой `result_id` даёт `409 stale_result`. Норма, сбой проверки и запись плохого или неизвестного качества дают `409 request_not_allowed`.
+
+## Подтверждение заявки
+
+Заявка создаётся только по явному подтверждению механика и только из сохранённой ревизии предпросмотра.
+
+```http
+POST /api/vehicles/demo-vehicle-01/sessions/demo-session-002/defect-requests
+{"result_id": "demo-result-002", "preview_revision": 1}
+```
+
+Ответ — `{request_id, delivery_status: "local", payload}`, где `payload` соответствует схеме подтверждённой заявки `1.0-draft`. Новая заявка возвращается с `201`, повтор того же подтверждения — с `200`. `GET /api/defect-requests/{request_id}` отдаёт то же тело, неизвестная заявка даёт `404 not_found`.
+
+- Номер заявки, `confirmation.actor_id` и `confirmation.confirmed_at` ставит сервер. Пока авторизации нет, действует учебный контекст `fleet_id=demo-fleet`, `actor_id=demo-mechanic-01` из `app/workorders/context.py`.
+- Заявки хранятся в таблице `defect_requests` с ограничением `UNIQUE(fleet_id, result_id)` и не изменяются. Сервер в одной транзакции сначала ищет готовую заявку. Повтор той же ревизии возвращает исходные номер и `payload`, в том числе после перезапуска. Другая ревизия даёт `409 already_confirmed`.
+- Если заявки ещё нет, старый `result_id` даёт `409 stale_result`, неизвестная или не последняя ревизия — `409 stale_preview`. Норма, сбой проверки и запись плохого или неизвестного качества дают `409 request_not_allowed`.
+- После подтверждения правка предпросмотра даёт `409 already_confirmed`.

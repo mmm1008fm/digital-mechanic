@@ -1,6 +1,6 @@
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.diagnostics.models import Citation, NonBlank
 
@@ -57,3 +57,51 @@ class Preview(BaseModel):
     result_id: NonBlank
     preview_revision: Revision
     draft: Draft
+
+
+class ConfirmInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    result_id: NonBlank
+    preview_revision: Revision
+
+
+class Confirmation(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    actor_id: NonBlank
+    confirmed_at: AwareDatetime
+    preview_revision: Revision
+
+
+class DefectRequest(BaseModel):
+    """Подтверждённая заявка по схеме `defect-request.schema.json`."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    schema_version: Literal["1.0-draft"]
+    kind: Literal["defect_inspection"]
+    request_id: NonBlank
+    source: Literal["demo", "neurodvs"]
+    vehicle_id: NonBlank
+    session_id: NonBlank
+    result_id: NonBlank
+    engine_model: NonBlank
+    model_version: NonBlank
+    summary: NonBlank
+    priority: Priority
+    checks: list[Check]
+    confirmation: Confirmation
+
+    @model_validator(mode="after")
+    def check_priority(self) -> Self:
+        require_manual_without_checks(self.priority, self.checks)
+        return self
+
+
+class DefectRequestView(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    request_id: NonBlank
+    delivery_status: Literal["local"]
+    payload: DefectRequest

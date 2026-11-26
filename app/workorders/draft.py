@@ -1,6 +1,10 @@
+from datetime import UTC, datetime
+from uuid import uuid4
+
 from app.diagnostics.models import Answer, DiagnosticResult
+from app.workorders.context import Actor
 from app.workorders.errors import invalid_priority
-from app.workorders.models import Check, Draft, Priority
+from app.workorders.models import Check, Confirmation, DefectRequest, Draft, Priority
 
 
 def sourced_checks(answer: Answer) -> list[Check]:
@@ -29,4 +33,25 @@ def build_draft(
         summary=summary,
         priority=priority or ("priority_review" if checks else "manual_assessment"),
         checks=checks,
+    )
+
+
+def confirm_draft(result: DiagnosticResult, draft: Draft, revision: int, actor: Actor) -> DefectRequest:
+    """Заявка из ревизии предпросмотра. Номер, исполнителя и время ставит сервер."""
+    return DefectRequest(
+        schema_version="1.0-draft",
+        kind="defect_inspection",
+        request_id=str(uuid4()),
+        source=result.source,
+        vehicle_id=result.vehicle_id,
+        session_id=result.session_id,
+        result_id=result.result_id,
+        engine_model=result.engine_model,
+        model_version=result.model_version,
+        **draft.model_dump(),
+        confirmation=Confirmation(
+            actor_id=actor.actor_id,
+            confirmed_at=datetime.now(UTC).replace(microsecond=0),
+            preview_revision=revision,
+        ),
     )
