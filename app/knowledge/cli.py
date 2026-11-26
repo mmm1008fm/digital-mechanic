@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 
 from app.knowledge.registry import KnowledgeStore
+from app.knowledge.rollout import activate, journal, preflight
 from app.knowledge.search import search
 
 DEFAULT_DB = Path(os.environ.get("DIGITAL_MECHANIC_KNOWLEDGE_DB", "data/knowledge.sqlite3"))
@@ -28,6 +29,17 @@ def main(argv: list[str] | None = None) -> None:
     finder.add_argument("--limit", type=int, default=5)
     finder.add_argument("--include-under-review", action="store_true", help="Для разметки, не для ответа")
     commands.add_parser("reindex", help="Перестроить поисковый индекс")
+    activator = commands.add_parser("activate", help="Активировать редакцию, прежние вывести из выдачи")
+    activator.add_argument("manifest", type=Path)
+    activator.add_argument("document_id")
+    activator.add_argument("revision")
+    activator.add_argument("--actor", required=True, help="Кто сверил редакцию")
+    activator.add_argument("--reason", required=True)
+    checker = commands.add_parser("preflight", help="Проверить редакцию перед активацией")
+    checker.add_argument("document_id")
+    checker.add_argument("revision")
+    history = commands.add_parser("journal", help="История активаций документа")
+    history.add_argument("document_id")
     args = parser.parse_args(argv)
 
     store = KnowledgeStore(args.db)
@@ -39,6 +51,15 @@ def main(argv: list[str] | None = None) -> None:
         statuses = ("approved", "under_review") if args.include_under_review else ("approved",)
         hits = search(store, args.model, args.query, args.limit, statuses=statuses)
         print(json.dumps([hit.to_dict() for hit in hits], ensure_ascii=False, indent=2))
+    elif args.command == "activate":
+        done = activate(store, args.manifest, args.document_id, args.revision, args.actor, args.reason)
+        print(f"{done.document_id}: активна {done.current}, выведены {', '.join(done.previous) or 'нет'}")
+    elif args.command == "preflight":
+        problems = preflight(store, args.document_id, args.revision)
+        print("Можно активировать" if not problems else "\n".join(problems))
+        raise SystemExit(1 if problems else 0)
+    elif args.command == "journal":
+        print(json.dumps(journal(store, args.document_id), ensure_ascii=False, indent=2))
     elif args.command == "reindex":
         print(f"Проиндексировано фрагментов: {store.reindex()}")
 
