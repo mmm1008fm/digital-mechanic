@@ -70,16 +70,16 @@ def load_cards(path: Path = CARDS_PATH) -> CardSet:
 
 
 def flat(text: str) -> str:
-    return " ".join(text.split()).replace("ё", "е")
+    return " ".join(text.split()).lower().replace("ё", "е")
 
 
 def pick(hits: list[SearchHit], require: list[str], used: set[str]) -> SearchHit | None:
     """Первый по рангу фрагмент со всеми обязательными подстроками, ещё не занятый другим утверждением."""
-    parts = [flat(part).lower() for part in require]
+    parts = [flat(part) for part in require]
     for hit in hits:
         if hit.evidence_id in used or len(hit.excerpt) > MAX_FRAGMENT:
             continue
-        text = flat(hit.excerpt).lower()
+        text = flat(hit.excerpt)
         if all(part in text for part in parts):
             return hit
     return None
@@ -90,9 +90,10 @@ def quote(excerpt: str, require: list[str]) -> str:
     text = " ".join(excerpt.split())
     if len(text) <= QUOTE_LENGTH:
         return text
-    found = flat(text).lower().find(flat(require[0]).lower()) if require else 0
+    found = flat(text).find(flat(require[0])) if require else 0
     start = text.rfind(" ", 0, max(found, 0)) + 1
     end = len(text) if len(text) - start <= QUOTE_LENGTH else text.rfind(" ", start, start + QUOTE_LENGTH)
+    end = end if end > start else start + QUOTE_LENGTH
     return f"{'… ' if start else ''}{text[start:end]}{' …' if end < len(text) else ''}"
 
 

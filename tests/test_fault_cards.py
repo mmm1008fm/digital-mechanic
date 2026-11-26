@@ -112,3 +112,13 @@ def test_oversized_fragment_and_used_fragment_are_skipped():
     assert pick([broken, good], ["зазор клапанов"], set()) is good
     assert pick([broken, good], ["зазор клапанов"], {"e2"}) is None
     assert pick([good], ["ЗАЗОР  клапанов", "двигателе"], set()) is good
+
+
+def test_capital_yo_matches_plain_e():
+    good = hit("e1", "ЁМКОСТЬ системы смазки.")
+    assert pick([good], ["емкость системы"], set()) is good
+
+
+def test_quote_without_spaces_keeps_length_limit():
+    cut = quote("а" * (QUOTE_LENGTH + 100), ["а"])
+    assert cut == "а" * QUOTE_LENGTH + " …"
