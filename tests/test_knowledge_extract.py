@@ -191,6 +191,15 @@ def test_unlabeled_parameter_table_is_split_by_parameter(manual, store, monkeypa
     assert search(store, "УЧ-ДВС-А", "зазор в клапанах")[0].excerpt == "Зазор в клапанах, мм              0,25-0,30"
 
 
+def test_rows_of_known_table_without_caption_are_not_split(manual, monkeypatch):
+    header = "Наименование соединения          Момент, Н·м"
+    first = ["Таблица 5", header, "Болты крышки                     20-25", "", "Гайки шкива      40-50", "Болты фланца     10-12", "Винты кожуха     3-5"]
+    second = [header, "Болты насоса                     8-10", "Гайки коллектора                 18-22", "Пробка слива                     25-30"]
+    fake_pages(monkeypatch, [first, second])
+    paragraphs = [fragment.text for fragment in extract_fragments(manual) if fragment.kind == "paragraph"]
+    assert paragraphs == [" ".join(line.strip() for line in first[4:]), " ".join(line.strip() for line in second)]
+
+
 def test_two_line_column_header_is_joined(manual, monkeypatch):
     table = [
         "Таблица 5",

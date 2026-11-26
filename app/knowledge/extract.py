@@ -248,7 +248,7 @@ def extract_document(path: Path, extractor: str = "pypdf") -> Extraction:
         if filled and content[filled[-1]].strip() == printed:
             content = content[: filled[-1]]
         page_fragments: list[Fragment] = []
-
+        in_table = False
         for block in _blocks(content):
             first = block[0].strip()
             start = TABLE_START.match(first)
@@ -280,13 +280,16 @@ def extract_document(path: Path, extractor: str = "pypdf") -> Extraction:
                             continued_from_page=continued_from,
                         )
                     )
+                in_table = True
                 continue
             text = " ".join(line.strip() for line in block)
             if len(block) == 1 and len(text) <= 80 and not text.endswith(".") and HEADING.match(text) and not TOC_LEADER.search(text):
                 section = text
                 page_fragments.append(Fragment("heading", pdf_page, printed, 0, text, section=section))
                 continue
-            for rows in _parameter_rows(block):
+            last = list(tables.values())[-1] if tables else None
+            in_table = in_table or bool(last and _header(block)[0] == last.headers)
+            for rows in [block] if in_table else _parameter_rows(block):
                 text = " ".join(line.strip() for line in rows)
                 page_fragments.append(Fragment("paragraph", pdf_page, printed, 0, text, section=section))
         for ordinal, fragment in enumerate(page_fragments, start=1):
