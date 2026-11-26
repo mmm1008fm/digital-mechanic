@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated
 
@@ -8,12 +9,14 @@ from app.api.errors import request_not_allowed
 from app.api.session_context import require_current
 from app.diagnostics.adapter import DiagnosticAdapter
 from app.diagnostics.answers import Composer, compose_verbatim
-from app.diagnostics.models import Answer, NonBlank
+from app.diagnostics.models import Answer, DiagnosticResult, NonBlank
 from app.diagnostics.presentation import session_state
 from app.diagnostics.questions import answer_question
 from app.knowledge.answer import cards_answer
 from app.knowledge.registry import KnowledgeStore
 from app.storage.snapshots import SnapshotStore
+
+ManualAnswerer = Callable[[KnowledgeStore, DiagnosticResult, str], Answer]
 
 BLOCKED = {
     "retry_recording": "По этой записи вопросы недоступны. Повторите запись.",
@@ -26,6 +29,23 @@ class QuestionRequest(BaseModel):
 
     result_id: NonBlank
     question: Annotated[str, StringConstraints(pattern=r"\S", max_length=1000)]
+
+
+def manual_answerer(cards_path: Path | None, compose: Composer = compose_verbatim) -> ManualAnswerer:
+    """Ответ по руководствам для маршрута вопросов и для запасного пути чата: один и тот же.
+
+    Сначала карточки проверенных фактов (B1), если они заданы и сами решают вопрос.
+    Иначе прежний ответчик без изменений.
+    """
+
+    def respond(knowledge: KnowledgeStore, result: DiagnosticResult, question: str) -> Answer:
+        if cards_path is not None:
+            by_card = cards_answer(knowledge, cards_path, result.engine_model, question)
+            if by_card is not None:
+                return Answer(result_id=result.result_id, **by_card)
+        return answer_question(knowledge, result, question, compose)
+
+    return respond
 
 
 def question_router(
@@ -43,12 +63,6 @@ def question_router(
         state = session_state(result)
         if state in BLOCKED:
             raise request_not_allowed(BLOCKED[state])
-        # Сначала карточки проверенных фактов (B1), если они заданы и сами решают вопрос.
-        # Иначе прежний ответчик без изменений.
-        if cards_path is not None:
-            by_card = cards_answer(knowledge, cards_path, result.engine_model, request.question)
-            if by_card is not None:
-                return Answer(result_id=result.result_id, **by_card)
-        return answer_question(knowledge, result, request.question, compose)
+        return manual_answerer(cards_path, compose)(knowledge, result, request.question)
 
     return router

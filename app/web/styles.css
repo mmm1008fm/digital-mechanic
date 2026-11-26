@@ -191,3 +191,8 @@ pre.json {
 .risk-box p { margin: 0 0 8px; }
 .risk-check { display: flex; gap: 8px; align-items: flex-start; font-weight: 600; }
 .risk-check input { width: 22px; height: 22px; min-height: 22px; flex: none; margin-top: 2px; }
+
+.chat-mode { margin: 0 0 6px; }
+.chat-notice { margin: 0 0 6px; }
+.chat-tools { margin: 0 0 6px; padding-left: 18px; }
+.chat-preview { margin: 6px 0; font-weight: 600; }

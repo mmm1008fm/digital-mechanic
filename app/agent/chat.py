@@ -7,6 +7,7 @@
 import asyncio
 import logging
 import time
+from collections.abc import Callable
 from typing import Literal
 
 from pydantic import BaseModel
@@ -111,6 +112,7 @@ class ChatAgent:
         usage: UsageStore,
         model: Model | None = None,
         timeout: float = DEFAULT_TIMEOUT,
+        manual_answer: Callable[[KnowledgeStore, DiagnosticResult, str], Answer] = answer_question,
     ) -> None:
         self.adapter = adapter
         self.snapshots = snapshots
@@ -120,11 +122,13 @@ class ChatAgent:
         self.usage = usage
         self.model = model
         self.timeout = timeout
+        # Ответ по руководствам без LLM: тот же, что у маршрута вопросов.
+        self.manual_answer = manual_answer
 
     def without_llm(self, result: DiagnosticResult, message: str) -> ChatReply:
         state = session_state(result)
         bad = state in BAD_RECORDING
-        answer = recording_reply(result) if bad else answer_question(self.knowledge, result, message)
+        answer = recording_reply(result) if bad else self.manual_answer(self.knowledge, result, message)
         notice = NO_LLM + (BY_BUTTON if state == "anomaly" else "")
         return ChatReply(answer=answer, state=state, tools=[], mode="fallback", notice=notice)
 
@@ -158,7 +162,7 @@ class ChatAgent:
         answer = checked_answer(session, run.output)
         notice = None
         if answer.disposition == "abstain" and session.refusal is None:
-            answer = await asyncio.to_thread(answer_question, self.knowledge, result, message)
+            answer = await asyncio.to_thread(self.manual_answer, self.knowledge, result, message)
             notice = UNVERIFIED if answer.disposition == "answer" else None
         return self.agent_reply(session, answer, notice)
 

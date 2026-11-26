@@ -59,3 +59,13 @@ def test_broken_cards_do_not_break_answers(tmp_path):
         body = ask(client, "Какой зазор клапанов?")
     # Негодный набор карточек отключается целиком: отвечает прежний ответчик, число из карточки не выдаётся.
     assert "0,26–0,31" not in json.dumps(body, ensure_ascii=False)
+
+
+def test_chat_without_llm_answers_the_same_way_as_questions(tmp_path):
+    chat = QUESTIONS.replace("/questions", "/chat")
+    with TestClient(create_app(db_path=tmp_path / "s.sqlite3")) as client:
+        for question in ["Какой зазор клапанов?", "Какой зазор впускного клапана?", "Какое давление впрыска форсунок?"]:
+            reply = client.post(chat, json={"result_id": "demo-result-002", "message": question, "history": []})
+            assert reply.status_code == 200, reply.text
+            assert reply.json()["mode"] == "fallback"
+            assert reply.json()["answer"] == ask(client, question)

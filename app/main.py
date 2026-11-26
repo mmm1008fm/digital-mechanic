@@ -17,7 +17,7 @@ from app.api.chat import chat_router
 from app.api.diagnostics import diagnostic_router
 from app.api.errors import ApiError, error_response
 from app.api.manuals import ManualNotFound, ManualUnavailable, manual_router
-from app.api.questions import question_router
+from app.api.questions import manual_answerer, question_router
 from app.api.workorders import workorder_router
 from app.diagnostics.adapter import (
     DEMO_VEHICLE,
@@ -94,6 +94,7 @@ def create_app(
         usage,
         llm or llm_from_env(),
         timeout_from_env(),
+        manual_answerer(cards_path),
     )
 
     @asynccontextmanager
