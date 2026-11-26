@@ -151,9 +151,10 @@ def test_scan_gets_fragments_when_ocr_file_appears_later(store):
     assert store.import_document(meta, scan, DEMO / "demo-scan-a--demo-1.ocr.json").outcome == "unchanged"
 
 
-def test_revision_with_slash_is_rejected_at_import(store):
-    meta = DocumentMeta("demo-manual-a", "изм. 3/2021", "Учебное руководство", ("УЧ-ДВС-А",), "approved")
-    with pytest.raises(RegistryError, match="не должно содержать"):
+@pytest.mark.parametrize(("document_id", "revision"), [("demo-manual-a", "изм. 3/2021"), ("ЗМЗ-40904.10/40905.10 РЭ", "demo-1")])
+def test_slash_in_document_or_revision_is_rejected_at_import(store, document_id, revision):
+    meta = DocumentMeta(document_id, revision, "Учебное руководство", ("УЧ-ДВС-А",), "approved")
+    with pytest.raises(RegistryError, match="иначе PDF не открыть по ссылке"):
         store.import_document(meta, MANUAL_A1)
 
 
