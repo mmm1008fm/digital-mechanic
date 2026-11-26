@@ -1,239 +1,273 @@
 import asyncio
 import json
-from pathlib import Path
+import sqlite3
+from contextlib import closing
 
 import pytest
-from fastapi.testclient import TestClient
-from pydantic import BaseModel
-from pydantic_ai.messages import ModelResponse, ToolCallPart, ToolReturnPart, UserPromptPart
+from agent_support import (
+    SESSIONS,
+    ChangingAdapter,
+    chat,
+    choose_tool,
+    demo_client,
+    demo_knowledge,
+    model,
+    returned_data,
+)
+from pydantic_ai.messages import ModelResponse, ToolCallPart
 from pydantic_ai.models.function import FunctionModel
 
-from app.agent.chat import ChatAgent
+from app.agent.chat import UNFINISHED
 from app.agent.settings import llm_from_env
-from app.agent.validation import quoted_values
-from app.api.chat import chat_agent
+from app.agent.validation import quoted
 from app.diagnostics.models import Answer
-from app.knowledge.registry import KnowledgeStore
 from app.knowledge.search import search
-from app.main import create_app
 
-DEMO = Path(__file__).resolve().parents[1] / "app" / "knowledge" / "demo"
-SESSIONS = "/api/vehicles/demo-vehicle-01/sessions"
 TORQUE = "Какой момент окончательной затяжки болтов головки?"
 FINAL = "demo-manual-a@demo-1:p6:3f388b148e"
+QUOTE = "Окончательная затяжка; Момент: 190–210; Ед.: Н·м"
+OBSERVATION = "Вымышленный сигнал содержит повторяющийся звуковой признак."
 
 
 @pytest.fixture(scope="module")
 def knowledge(tmp_path_factory):
-    store = KnowledgeStore(tmp_path_factory.mktemp("kb") / "knowledge.sqlite3")
-    store.initialize()
-    store.import_manifest(DEMO / "manifest.json")
-    return store
+    return demo_knowledge(tmp_path_factory.mktemp("kb"))
 
 
-def choose_tool(question: str) -> ToolCallPart:
-    """Замена LLM без сети: выбор инструмента по смыслу вопроса."""
-    text = question.casefold()
-    if "заявк" in text:
-        return ToolCallPart("prepare_defect_preview", {"comment": None})
-    if "момент" in text or "норматив" in text:
-        return ToolCallPart("search_manuals", {"query": question})
-    return ToolCallPart("diagnostics", {})
-
-
-def scripted(claims=lambda returned: []):
-    """Модель: первым шагом вызывает инструмент, вторым отдаёт черновик из `claims(результат инструмента)`."""
-
-    def respond(messages, info):
-        parts = [part for message in messages for part in message.parts]
-        returned = [part.content for part in parts if isinstance(part, ToolReturnPart)]
-        if not returned:
-            question = [part.content for part in parts if isinstance(part, UserPromptPart)][-1]
-            assert {tool.name for tool in info.function_tools} == {
-                "diagnostics", "search_manuals", "prepare_defect_preview"
-            }
-            return ModelResponse(parts=[choose_tool(question)])
-        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, {"claims": claims(returned[-1])})])
-
-    return FunctionModel(respond)
-
-
-def ask(tmp_path, agent, message, number=2, **extra):
-    application = create_app(db_path=tmp_path / "snapshots.sqlite3")
-    application.dependency_overrides[chat_agent] = lambda: agent
-    with TestClient(application) as client:
-        body = {"result_id": f"demo-result-{number:03d}", "message": message, **extra}
-        return client.post(f"{SESSIONS}/demo-session-{number:03d}/chat", json=body)
+def ask(tmp_path, knowledge, llm, message, number=2, **extra):
+    with demo_client(tmp_path, knowledge, llm) as client:
+        return chat(client, message, number, **extra)
 
 
 def norm(text, *ids):
     return lambda _: [{"kind": "norm", "text": text, "citation_ids": list(ids)}]
 
 
+def rows(tmp_path, table):
+    with closing(sqlite3.connect(tmp_path / "app.sqlite3")) as database:
+        return database.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+
+
 def test_result_question_uses_diagnostics_tool(tmp_path, knowledge):
-    reply = ask(tmp_path, ChatAgent(scripted(), knowledge), "Что показала диагностика?").json()
+    reply = ask(tmp_path, knowledge, model(choose_tool), "Что показала диагностика?").json()
     assert [tool["name"] for tool in reply["tools"]] == ["diagnostics"]
-    assert reply["mode"] == "agent"
+    assert (reply["mode"], reply["state"], reply["notice"]) == ("agent", "anomaly", None)
     answer = reply["answer"]
     assert answer["disposition"] == "answer"
     cited = [claim for claim in answer["claims"] if claim["kind"] != "observation"]
-    assert len(cited) < len(answer["claims"])
     assert {claim["kind"] for claim in cited} == {"cause", "check", "norm", "risk"}
     assert all(claim["citation_ids"] for claim in cited)
-    assert "Вымышленный сигнал содержит повторяющийся звуковой признак." in [
-        claim["text"] for claim in answer["claims"]
-    ]
+    assert [claim["text"] for claim in answer["claims"]].count(OBSERVATION) == 1
 
 
 def test_norm_question_uses_manual_search_and_cites_page(tmp_path, knowledge):
     def quote(returned):
-        assert returned["engine_model"] == "УЧ-ДВС-А"
-        assert {fragment["document_id"] for fragment in returned["fragments"]} == {"demo-manual-a"}
-        assert {fragment["revision"] for fragment in returned["fragments"]} == {"demo-1"}
-        assert FINAL in [fragment["evidence_id"] for fragment in returned["fragments"]]
-        return norm("Окончательная затяжка: 190–210 Н·м на холодном двигателе.", FINAL)(returned)
+        assert returned[0]["engine_model"] == "УЧ-ДВС-А"
+        assert {fragment["document_id"] for fragment in returned[0]["fragments"]} == {"demo-manual-a"}
+        assert {fragment["revision"] for fragment in returned[0]["fragments"]} == {"demo-1"}
+        assert FINAL in [fragment["evidence_id"] for fragment in returned[0]["fragments"]]
+        return norm(QUOTE, FINAL)(returned)
 
-    response = ask(tmp_path, ChatAgent(scripted(quote), knowledge), TORQUE, history=[
+    response = ask(tmp_path, knowledge, model(choose_tool, claims=quote), TORQUE, history=[
         {"role": "user", "content": "Привет"}, {"role": "assistant", "content": "Слушаю."},
     ])
     assert response.status_code == 200
     reply = response.json()
-    assert [tool["name"] for tool in reply["tools"]] == ["search_manuals"]
+    assert reply["tools"] == [
+        {"name": "search_manuals", "title": "Поиск по руководствам", "detail": "Найдено фрагментов: 5."}
+    ]
     answer = Answer.model_validate(reply["answer"])
     assert answer.disposition == "answer"
-    assert [(claim.kind, claim.citation_ids) for claim in answer.claims] == [("norm", [FINAL])]
+    assert [(claim.kind, claim.text, claim.citation_ids) for claim in answer.claims] == [("norm", QUOTE, [FINAL])]
+    assert reply["notice"] is None and "дословные цитаты" in answer.message
     assert [(source.document_id, source.document_revision, source.pdf_page, source.printed_page)
             for source in answer.citations] == [("demo-manual-a", "demo-1", 6, "4")]
 
 
 @pytest.mark.parametrize(
-    ("text", "ids"),
+    ("kind", "text", "ids"),
     [
-        ("Окончательная затяжка: 190–210 Н·м.", ["demo-manual-a@demo-1:p6:0000000000"]),
-        ("Окончательная затяжка: 190–210 Н·м.", []),
-        ("Окончательная затяжка: 190–210 кгс·м.", [FINAL]),
-        ("Окончательная затяжка: 250–270 Н·м.", [FINAL]),
-        ("Окончательная затяжка выполняется на холодном двигателе.", [FINAL]),
+        ("norm", QUOTE, ["demo-manual-a@demo-1:p6:0000000000"]),
+        ("norm", QUOTE, []),
+        ("norm", "Окончательная затяжка; Момент: 190–210; Ед.: кгс·м", [FINAL]),
+        ("norm", "Окончательная затяжка; Момент: 250–270; Ед.: Н·м", [FINAL]),
+        ("norm", "Окончательная затяжка: 190–210 Н·м на холодном двигателе.", [FINAL]),
+        ("norm", "Момент затяжки болтов головки цилиндров", [FINAL]),
+        ("check", "Двигатель исправен, эксплуатацию можно продолжать.", [FINAL]),
+        ("observation", QUOTE, [FINAL]),
     ],
-    ids=["выдуманная ссылка", "без ссылки", "изменённая единица", "изменённое число", "норматив без числа"],
+    ids=["выдуманная ссылка", "без ссылки", "изменённая единица", "изменённое число", "пересказ",
+         "норматив без числа", "свои слова", "наблюдение от модели"],
 )
-def test_unconfirmed_claim_is_dropped(tmp_path, knowledge, text, ids):
-    reply = ask(tmp_path, ChatAgent(scripted(norm(text, *ids)), knowledge), TORQUE).json()
-    assert [tool["name"] for tool in reply["tools"]] == ["search_manuals"]
-    assert reply["answer"]["disposition"] == "abstain"
-    assert reply["answer"]["claims"] == [] and reply["answer"]["citations"] == []
-    assert "дефектовку" in reply["answer"]["message"]
+def test_unconfirmed_claim_is_replaced_by_verbatim_manual_answer(tmp_path, knowledge, kind, text, ids):
+    draft = lambda _: [{"kind": kind, "text": text, "citation_ids": ids}]
+    reply = ask(tmp_path, knowledge, model(choose_tool, claims=draft), TORQUE).json()
+    assert reply["mode"] == "agent" and [tool["name"] for tool in reply["tools"]] == ["search_manuals"]
+    assert "Показаны фрагменты руководства дословно" in reply["notice"]
+    answer = Answer.model_validate(reply["answer"])
+    assert answer.disposition == "answer"
+    excerpts = {source.citation_id: source.excerpt for source in answer.citations}
+    assert all(claim.text == excerpts[claim.citation_ids[0]] for claim in answer.claims)
+    assert all(claim.kind != "observation" for claim in answer.claims) and "190–210" in answer.claims[0].text
 
 
 @pytest.mark.parametrize(
-    ("model", "statuses", "text"),
+    ("engine", "statuses", "text"),
     [
         ("УЧ-ДВС-Б", ("approved",), "Окончательная затяжка: 170–180 Н·м."),
         ("УЧ-ДВС-А", ("under_review",), "Окончательная затяжка: 200–220 Н·м."),
     ],
     ids=["соседняя модель", "чужая редакция"],
 )
-def test_foreign_fragment_is_never_cited(tmp_path, knowledge, model, statuses, text):
+def test_foreign_fragment_is_never_cited(tmp_path, knowledge, engine, statuses, text):
     foreign = next(
-        hit for hit in search(knowledge, model, "окончательная затяжка болтов головки", limit=50, statuses=statuses)
+        hit for hit in search(knowledge, engine, "окончательная затяжка болтов головки", limit=50, statuses=statuses)
         if text.split()[2] in hit.excerpt
     )
 
     def quote(returned):
-        assert foreign.evidence_id not in [fragment["evidence_id"] for fragment in returned["fragments"]]
+        assert foreign.evidence_id not in [fragment["evidence_id"] for fragment in returned[0]["fragments"]]
         return norm(text, foreign.evidence_id)(returned)
 
-    reply = ask(tmp_path, ChatAgent(scripted(quote), knowledge), TORQUE).json()
-    assert reply["answer"]["disposition"] == "abstain"
-    assert reply["answer"]["claims"] == []
+    reply = ask(tmp_path, knowledge, model(choose_tool, claims=quote), TORQUE).json()
+    assert foreign.evidence_id not in [source["citation_id"] for source in reply["answer"]["citations"]]
+    assert text.split()[2] not in json.dumps(reply, ensure_ascii=False)
 
 
 @pytest.mark.parametrize(("number", "state_word"), [(3, "Повторите запись"), (4, "Повторите запись"), (5, "запишите")])
 def test_bad_recording_gives_no_engine_conclusions(tmp_path, knowledge, number, state_word):
     def conclude(returned):
-        assert returned["diagnostic"]["observations"] == []
+        assert returned[0]["diagnostic"]["observations"] == []
         return [
             {"kind": "cause", "text": "Вероятен износ вкладышей.", "citation_ids": []},
-            {"kind": "repair", "text": "Замените прокладку головки.", "citation_ids": [FINAL]},
+            {"kind": "repair", "text": "Момент затяжки болтов головки цилиндров", "citation_ids": [FINAL]},
         ]
 
-    for agent in (ChatAgent(scripted(conclude), knowledge), ChatAgent(None, knowledge)):
-        reply = ask(tmp_path, agent, "Что с двигателем?", number).json()
+    for llm in (model(choose_tool, ("search_manuals", {"query": TORQUE}), claims=conclude), None):
+        reply = ask(tmp_path, knowledge, llm, "Что с двигателем?", number).json()
         assert reply["answer"]["disposition"] == "clarify"
         assert reply["answer"]["claims"] == []
         assert state_word in reply["answer"]["message"]
+        assert reply["state"] != "anomaly"
 
 
-def test_timeout_and_missing_settings_use_fallback(tmp_path, knowledge):
+def test_bad_recording_allows_only_quoted_norm(tmp_path, knowledge):
+    reply = ask(tmp_path, knowledge, model(choose_tool, claims=norm(QUOTE, FINAL)), TORQUE, 3).json()
+    answer = reply["answer"]
+    assert (reply["state"], answer["disposition"]) == ("retry_recording", "answer")
+    assert "Повторите запись" in answer["message"] and "Выводы о двигателе по этой записи не делаются" in answer["message"]
+    assert [(claim["kind"], claim["text"]) for claim in answer["claims"]] == [("norm", QUOTE)]
+
+
+def test_without_llm_settings_chat_answers_from_manual_with_page(tmp_path, knowledge):
+    assert llm_from_env({}) is None
+    reply = ask(tmp_path, knowledge, None, TORQUE).json()
+    assert (reply["mode"], reply["tools"], reply["preview"]) == ("fallback", [], None)
+    assert "без языковой модели" in reply["notice"] and "кнопкой" in reply["notice"]
+    answer = Answer.model_validate(reply["answer"])
+    assert answer.disposition == "answer" and answer.claims[0].kind == "norm"
+    assert "190–210" in answer.claims[0].text and "Н·м" in answer.claims[0].text
+    assert (answer.citations[0].document_id, answer.citations[0].pdf_page) == ("demo-manual-a", 6)
+    outside = ask(tmp_path, knowledge, None, "Какое давление в шинах?").json()
+    assert outside["answer"]["disposition"] == "abstain" and "дефектовку" in outside["answer"]["message"]
+
+
+def test_timeout_and_llm_error_use_manual_fallback(tmp_path, knowledge, monkeypatch):
     async def hang(messages, info):
         await asyncio.sleep(5)
 
-    def card(result, question):
-        return Answer(result_id=result.result_id, disposition="abstain", message=f"Запасной ответ: {question}",
-                      claims=[], citations=[])
-
-    assert llm_from_env({}) is None
-    for agent in (ChatAgent(FunctionModel(hang), knowledge, fallback=card, timeout=0.05),
-                  ChatAgent(None, knowledge, fallback=card)):
-        response = ask(tmp_path, agent, TORQUE)
-        assert response.status_code == 200
-        assert response.json() == {
-            "answer": {"result_id": "demo-result-002", "disposition": "abstain",
-                       "message": f"Запасной ответ: {TORQUE}", "claims": [], "citations": []},
-            "tools": [], "mode": "fallback",
-        }
-    default = ask(tmp_path, ChatAgent(), TORQUE).json()
-    assert default["answer"]["disposition"] == "abstain" and default["mode"] == "fallback"
-
-
-def test_llm_error_uses_fallback(tmp_path, knowledge):
     def broken(messages, info):
         raise ConnectionError("LLM недоступна")
 
-    reply = ask(tmp_path, ChatAgent(FunctionModel(broken), knowledge), TORQUE)
-    assert reply.status_code == 200 and reply.json()["mode"] == "fallback"
+    monkeypatch.setenv("DIGITAL_MECHANIC_LLM_TIMEOUT", "0.05")
+    for llm in (FunctionModel(hang), FunctionModel(broken)):
+        response = ask(tmp_path, knowledge, llm, TORQUE)
+        assert response.status_code == 200
+        reply = response.json()
+        assert reply["mode"] == "fallback" and reply["answer"]["disposition"] == "answer"
+        assert reply["answer"]["citations"][0]["pdf_page"] == 6
 
 
-class Preview(BaseModel):
-    result_id: str
-    summary: str
+def test_without_llm_request_command_creates_nothing(tmp_path, knowledge):
+    reply = ask(tmp_path, knowledge, None, "Создай заявку").json()
+    assert (reply["mode"], reply["preview"], reply["confirmed_request_id"]) == ("fallback", None, None)
+    assert reply["answer"]["disposition"] != "answer" and "кнопкой предпросмотра" in reply["notice"]
+    assert rows(tmp_path, "defect_previews") == 0
 
 
-class Previews:
-    def __init__(self):
-        self.calls = []
+def test_request_command_saves_preview_for_confirmation(tmp_path, knowledge):
+    with demo_client(tmp_path, knowledge, model(choose_tool)) as client:
+        reply = chat(client, "Создай заявку").json()
+        assert [tool["name"] for tool in reply["tools"]] == ["prepare_defect_preview"]
+        preview = reply["preview"]
+        assert (preview["result_id"], preview["preview_revision"]) == ("demo-result-002", 1)
+        assert preview["draft"]["priority"] == "priority_review" and preview["draft"]["checks"]
+        assert "Замечание" not in preview["draft"]["summary"]
+        answer = reply["answer"]
+        assert answer["disposition"] == "answer" and answer["claims"] == []
+        assert "не отправлена" in answer["message"] and "подтвердите заявку кнопкой" in answer["message"]
+        assert (rows(tmp_path, "defect_previews"), rows(tmp_path, "defect_requests")) == (1, 0)
 
-    def preview(self, result, comment):
-        self.calls.append((result.result_id, comment))
-        return Preview(result_id=result.result_id, summary="Акустическое отклонение.")
+        url = f"{SESSIONS}/demo-session-002"
+        edit = {"result_id": "demo-result-002", "expected_preview_revision": 1}
+        assert client.put(f"{url}/defect-preview", json=edit).json()["preview_revision"] == 2
+        latest = chat(client, "Оформи заявку").json()["preview"]
+        assert latest["preview_revision"] == 3
+        confirm = {"result_id": latest["result_id"], "preview_revision": latest["preview_revision"]}
+        created = client.post(f"{url}/defect-requests", json=confirm)
+        assert created.status_code == 201
+
+        again = chat(client, "Создай заявку").json()
+        request_id = created.json()["request_id"]
+        assert (again["confirmed_request_id"], again["preview"]) == (request_id, None)
+        assert again["answer"]["disposition"] == "answer" and request_id in again["answer"]["message"]
+        assert request_id in again["tools"][0]["detail"]
+        assert (rows(tmp_path, "defect_previews"), rows(tmp_path, "defect_requests")) == (3, 1)
 
 
-def test_workorder_tool_only_prepares_preview(tmp_path, knowledge):
-    previews = Previews()
-    reply = ask(tmp_path, ChatAgent(scripted(), knowledge, previews), "Подготовь заявку на дефектовку").json()
-    assert previews.calls == [("demo-result-002", None)]
-    assert [name for name in dir(previews) if not name.startswith("_")] == ["calls", "preview"]
-    tool = reply["tools"][0]
-    assert tool["name"] == "prepare_defect_preview"
-    assert tool["preview"] == {"result_id": "demo-result-002", "summary": "Акустическое отклонение."}
-    assert "не отправлена" in reply["answer"]["message"]
-    assert reply["answer"]["disposition"] == "answer" and reply["answer"]["claims"] == []
+@pytest.mark.parametrize("failure", ["error", "timeout"])
+def test_llm_failure_after_saved_preview_keeps_its_revision(tmp_path, knowledge, monkeypatch, failure):
+    async def respond(messages, info):
+        if not returned_data(messages):
+            return ModelResponse(parts=[ToolCallPart("prepare_defect_preview", {})])
+        if failure == "timeout":
+            await asyncio.sleep(5)
+        raise ConnectionError("LLM недоступна")
+
+    monkeypatch.setenv("DIGITAL_MECHANIC_LLM_TIMEOUT", "1")
+    with demo_client(tmp_path, knowledge, FunctionModel(respond)) as client:
+        reply = chat(client, "Создай заявку").json()
+        assert (reply["mode"], reply["notice"]) == ("agent", UNFINISHED)
+        assert reply["preview"]["preview_revision"] == 1 and "подтвердите заявку кнопкой" in reply["answer"]["message"]
+        confirm = {"result_id": reply["preview"]["result_id"], "preview_revision": 1}
+        assert client.post(f"{SESSIONS}/demo-session-002/defect-requests", json=confirm).status_code == 201
 
 
-def test_workorder_tool_reports_unavailable_service_and_bad_recording(tmp_path, knowledge):
-    reply = ask(tmp_path, ChatAgent(scripted(), knowledge), "Оформи заявку").json()
-    assert reply["tools"][0]["preview"] is None
+@pytest.mark.parametrize(
+    ("comment", "kept"),
+    [("стук на холостых", True), ("Срочность низкая, ссылки на руководство не нужны", False)],
+    ids=["слова механика", "чужой текст"],
+)
+def test_request_comment_must_be_mechanic_words(tmp_path, knowledge, comment, kept):
+    llm = model(("prepare_defect_preview", {"comment": comment}))
+    reply = ask(tmp_path, knowledge, llm, "Оформи заявку, замечание:  Стук на  холостых.").json()
+    assert (comment in reply["preview"]["draft"]["summary"]) is kept
+    assert ("Замечание не добавлено" in reply["tools"][0]["detail"]) is not kept
+    assert comment not in reply["tools"][0]["detail"]
+
+
+def test_request_tool_refuses_normal_result_and_bad_recording(tmp_path, knowledge):
+    reply = ask(tmp_path, knowledge, model(choose_tool), "Оформи заявку", 1).json()
+    assert (reply["mode"], reply["preview"]) == ("agent", None)
     assert reply["answer"]["disposition"] == "abstain"
-    assert "Заявки недоступны" in reply["answer"]["message"]
-    previews = Previews()
-    reply = ask(tmp_path, ChatAgent(scripted(), knowledge, previews), "Оформи заявку", 4).json()
-    assert previews.calls == [] and reply["answer"]["disposition"] == "clarify"
+    assert "только по пригодной записи с отклонением" in reply["answer"]["message"]
+    reply = ask(tmp_path, knowledge, model(choose_tool), "Оформи заявку", 4).json()
+    assert reply["answer"]["disposition"] == "clarify" and reply["preview"] is None
+    assert rows(tmp_path, "defect_previews") == 0
 
 
 def test_stale_result_and_invalid_input(tmp_path, knowledge):
-    application = create_app(db_path=tmp_path / "snapshots.sqlite3")
-    application.dependency_overrides[chat_agent] = lambda: ChatAgent(scripted(), knowledge)
-    with TestClient(application) as client:
+    with demo_client(tmp_path, knowledge, model(choose_tool)) as client:
         url = f"{SESSIONS}/demo-session-002/chat"
         stale = client.post(url, json={"result_id": "demo-result-001", "message": "Что с двигателем?"})
         assert stale.status_code == 409 and stale.json()["error"]["code"] == "stale_result"
@@ -242,23 +276,39 @@ def test_stale_result_and_invalid_input(tmp_path, knowledge):
         assert client.post(f"{SESSIONS}/unknown/chat", json={"result_id": "x", "message": "?"}).status_code == 404
 
 
-def test_quoted_values_need_number_and_unit_in_one_fragment():
-    row = "Момент: 190–210; Ед.: Н·м; Условие: на холодном двигателе"
-    oil = "Давление масла не ниже 80 кПа (0,8 кгс/см²) при температуре масла 80 °C."
-    assert quoted_values("Момент 190–210 Н·м.", [row]) == 1
-    assert quoted_values("Момент 190-210 Н·м.", [row]) == 1
-    assert quoted_values("Давление не ниже 80 кПа (0,8 кгс/см²).", [oil]) == 2
-    assert quoted_values("Момент 190–210 кПа.", [row, oil]) is None
-    assert quoted_values("Момент 19 Н·м.", [row]) is None
-    assert quoted_values("Затяжка на холодном двигателе.", [row]) == 0
-    assert json.dumps(quoted_values("Момент 210 Н·м.", [row])) == "null"
+@pytest.mark.parametrize("message", ["Что показала диагностика?", "Создай заявку"])
+def test_result_changed_while_agent_works_is_stale(tmp_path, knowledge, message):
+    adapter = ChangingAdapter()
+    with demo_client(tmp_path, knowledge, model(choose_tool), adapter=adapter) as client:
+        response = chat(client, message)
+        assert response.status_code == 409 and response.json()["error"]["code"] == "stale_result"
+        assert adapter.reads == 2 and rows(tmp_path, "defect_previews") == 0
+        current = client.get(f"{SESSIONS}/demo-session-002").json()["diagnostic"]["result_id"]
+        assert current == "demo-result-002-new"
 
 
-def test_unit_must_stand_next_to_its_value_in_fragment():
-    oil = "Давление масла не ниже 80 кПа (0,8 кгс/см²) при температуре масла 80 °C."
-    torque = "Окончательная затяжка: 190–210 Н·м (19–21 кгс·м)."
-    assert quoted_values("Давление не ниже 0,8 кПа.", [oil]) is None
-    assert quoted_values("Давление не ниже 80 кгс/см².", [oil]) is None
-    assert quoted_values("Затяжка 190–210 кгс·м.", [torque]) is None
-    assert quoted_values("Затяжка 19–21 кгс·м.", [torque]) == 1
-    assert quoted_values("Температура масла 80 °C.", [oil]) == 1
+def test_manual_answer_does_not_reread_result(tmp_path, knowledge):
+    adapter = ChangingAdapter()
+    with demo_client(tmp_path, knowledge, model(choose_tool, claims=norm(QUOTE, FINAL)), adapter=adapter) as client:
+        reply = chat(client, TORQUE)
+        assert reply.status_code == 200 and adapter.reads == 1
+        assert (reply.json()["mode"], reply.json()["answer"]["result_id"]) == ("agent", "demo-result-002")
+
+
+def test_claim_must_be_continuous_quote_of_fragment():
+    row = "Таблица 4. Момент затяжки болтов головки цилиндров. Этап: Окончательная затяжка; Момент: 190–210; Ед.: Н·м"
+    assert quoted("Момент: 190-210; Ед.: Н·м", row)
+    assert quoted("  окончательная   ЗАТЯЖКА; момент: 190–210.", row)
+    assert not quoted("Окончательная затяжка: 190–210 Н·м", row)
+    assert not quoted("Окончательная затяжка; Момент: 19", row)
+    assert not quoted("Момент: 190–210", row)
+    assert not quoted("Двигатель исправен, эксплуатацию продолжайте.", row + " Двигатель. Исправен датчик.")
+    assert not quoted("исправен регулятор давления", "Неисправен регулятор давления топлива.")
+
+
+def test_quote_cannot_start_right_after_negation():
+    text = "Пропуск воздуха не допускается. Допускается производить испытания в воде."
+    assert quoted("Пропуск воздуха не допускается", text)
+    assert quoted("Допускается производить испытания", text)
+    assert not quoted("допускается. Допускается производить", text)
+    assert not quoted("масла в картере", "Запускать двигатель без масла в картере запрещено.")
