@@ -10,7 +10,7 @@ def invalid_priority() -> ApiError:
 
 
 def already_confirmed() -> ApiError:
-    return ApiError(409, "already_confirmed", "Заявка по этому результату уже подтверждена другой ревизией.")
+    return ApiError(409, "already_confirmed", "Заявка по этому результату уже подтверждена.")
 
 
 def request_not_found() -> ApiError:
