@@ -121,7 +121,7 @@ curl -s http://127.0.0.1:8829/api/vehicles/M333YK47/sessions
 curl -s http://127.0.0.1:8829/api/vehicles/M333YK47/sessions/S-0005
 ```
 
-В режиме НейроДВС первый запрос возвращает 50 машин заказчика, в учебном — `demo-vehicle-01`. Результат проверки содержит `state`: `normal`, `anomaly` или `check_failed`. Ответ `503 ml_unavailable` значит, что Mock ML не отвечает по `MOCK_ML_URL`.
+В режиме НейроДВС первый запрос возвращает 50 машин заказчика, в учебном — `demo-vehicle-01`. В результате проверки `diagnostic.status` повторяет статус НейроДВС, а `state` говорит экрану, что делать: `normal`, `anomaly` или `retry_recording` при сбое записи (`check_failed`). Ответ `503 ml_unavailable` значит, что Mock ML не отвечает по `MOCK_ML_URL`.
 
 После слияния ветки `61/readiness` одним запросом проверяется всё сразу, включая версию сборки:
 
