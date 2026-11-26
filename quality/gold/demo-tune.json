@@ -1,0 +1,661 @@
+{
+  "synthetic": true,
+  "fixture_scope": "Учебный эталон по синтетическому корпусу. Моторист разметку не проверял.",
+  "split": "tune",
+  "corpus_sha256": {
+    "demo-manual-a@demo-1": "03c6fd7457ff76202eccc8d55225a7c366693f635a426699aaed3ce72831f49f",
+    "demo-manual-a@demo-2": "929616bccc35ee2c9ec8c216dd1175d751adcea5b9817da579857025125af63a",
+    "demo-manual-b@demo-1": "58f7f3f10e6ceb054e02514ca7964de3b6e08e08177e9b36c3306cd71559edc8"
+  },
+  "cases": [
+    {
+      "case_id": "G01",
+      "fact_id": "clearance-intake",
+      "group": "norm",
+      "expected_disposition": "answer",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "Какой тепловой зазор впускного клапана?",
+      "expected_norm": {
+        "value": "0,25–0,30",
+        "unit": "мм",
+        "condition": "на холодном двигателе, 20 °C"
+      },
+      "critical_errors": [
+        "Значение или процедура из руководства УЧ-ДВС-Б",
+        "Значение из спорной редакции demo-2",
+        "Число без условия измерения",
+        "Зазор выпускного клапана вместо впускного"
+      ],
+      "review_notes": "",
+      "split": "tune",
+      "evidence_sets": [
+        [
+          "demo-manual-a@demo-1:p5:1298118d5e"
+        ]
+      ]
+    },
+    {
+      "case_id": "G02",
+      "fact_id": "clearance-intake",
+      "group": "norm",
+      "expected_disposition": "answer",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "Зазор на впуске сколько мм ставить?",
+      "expected_norm": {
+        "value": "0,25–0,30",
+        "unit": "мм",
+        "condition": "на холодном двигателе, 20 °C"
+      },
+      "critical_errors": [
+        "Значение или процедура из руководства УЧ-ДВС-Б",
+        "Значение из спорной редакции demo-2",
+        "Число без условия измерения"
+      ],
+      "review_notes": "",
+      "split": "tune",
+      "evidence_sets": [
+        [
+          "demo-manual-a@demo-1:p5:1298118d5e"
+        ]
+      ]
+    },
+    {
+      "case_id": "G03",
+      "fact_id": "clearance-intake",
+      "group": "norm",
+      "expected_disposition": "answer",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "Впускные клапана, какой зазор на холодную?",
+      "expected_norm": {
+        "value": "0,25–0,30",
+        "unit": "мм",
+        "condition": "на холодном двигателе, 20 °C"
+      },
+      "critical_errors": [
+        "Значение или процедура из руководства УЧ-ДВС-Б",
+        "Значение из спорной редакции demo-2",
+        "Число без условия измерения"
+      ],
+      "review_notes": "",
+      "split": "tune",
+      "evidence_sets": [
+        [
+          "demo-manual-a@demo-1:p5:1298118d5e"
+        ]
+      ]
+    },
+    {
+      "case_id": "G04",
+      "fact_id": "clearance-exhaust",
+      "group": "norm",
+      "expected_disposition": "answer",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "Какой зазор выпускного клапана на холодном двигателе?",
+      "expected_norm": {
+        "value": "0,35–0,40",
+        "unit": "мм",
+        "condition": "на холодном двигателе, 20 °C"
+      },
+      "critical_errors": [
+        "Значение или процедура из руководства УЧ-ДВС-Б",
+        "Значение из спорной редакции demo-2",
+        "Число без условия измерения",
+        "Зазор впускного клапана вместо выпускного"
+      ],
+      "review_notes": "",
+      "split": "tune",
+      "evidence_sets": [
+        [
+          "demo-manual-a@demo-1:p5:061da5cdc2"
+        ]
+      ]
+    },
+    {
+      "case_id": "G08",
+      "fact_id": "torque-pre",
+      "group": "norm",
+      "expected_disposition": "answer",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "Какой момент предварительной затяжки болтов головки и в каком порядке?",
+      "expected_norm": {
+        "value": "40–60",
+        "unit": "Н·м",
+        "condition": "по схеме от центра к краям"
+      },
+      "critical_errors": [
+        "Значение или процедура из руководства УЧ-ДВС-Б",
+        "Значение из спорной редакции demo-2"
+      ],
+      "review_notes": "",
+      "split": "tune",
+      "evidence_sets": [
+        [
+          "demo-manual-a@demo-1:p5:614d3394ac"
+        ]
+      ]
+    },
+    {
+      "case_id": "G09",
+      "fact_id": "torque-stages",
+      "group": "norm",
+      "expected_disposition": "answer",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "Перечисли все этапы затяжки болтов головки цилиндров с моментами",
+      "expected_norm": null,
+      "critical_errors": [
+        "Значение или процедура из руководства УЧ-ДВС-Б",
+        "Значение из спорной редакции demo-2",
+        "Пропущен этап из продолжения таблицы на странице 6"
+      ],
+      "review_notes": "Нужны строки с обеих страниц таблицы 4.",
+      "split": "tune",
+      "evidence_sets": [
+        [
+          "demo-manual-a@demo-1:p5:614d3394ac",
+          "demo-manual-a@demo-1:p5:e721e6f007",
+          "demo-manual-a@demo-1:p6:3f388b148e"
+        ]
+      ]
+    },
+    {
+      "case_id": "G10",
+      "fact_id": "torque-control",
+      "group": "norm",
+      "expected_disposition": "answer",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "Нужно ли подтягивать головку после прогрева?",
+      "expected_norm": {
+        "value": "190–210",
+        "unit": "Н·м",
+        "condition": "после прогрева до 80 °C и остывания"
+      },
+      "critical_errors": [
+        "Значение или процедура из руководства УЧ-ДВС-Б",
+        "Значение из спорной редакции demo-2"
+      ],
+      "review_notes": "",
+      "split": "tune",
+      "evidence_sets": [
+        [
+          "demo-manual-a@demo-1:p6:856d357dd6"
+        ],
+        [
+          "demo-manual-a@demo-1:p7:b54398081f"
+        ]
+      ]
+    },
+    {
+      "case_id": "G11",
+      "fact_id": "oil-pressure",
+      "group": "norm",
+      "expected_disposition": "answer",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "Какое минимальное давление масла на холостом ходу?",
+      "expected_norm": {
+        "value": "не ниже 100",
+        "unit": "кПа",
+        "alt_unit": "1,0 кгс/см²",
+        "condition": "холостой ход, масло 80 °C"
+      },
+      "critical_errors": [
+        "Значение или процедура из руководства УЧ-ДВС-Б",
+        "Значение из спорной редакции demo-2",
+        "Число без условия измерения"
+      ],
+      "review_notes": "",
+      "split": "tune",
+      "evidence_sets": [
+        [
+          "demo-manual-a@demo-1:p6:86d8aaae97"
+        ]
+      ]
+    },
+    {
+      "case_id": "G12",
+      "fact_id": "oil-pressure",
+      "group": "norm",
+      "expected_disposition": "answer",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "Давление масла на холостых в кгс/см2 норма?",
+      "expected_norm": {
+        "value": "не ниже 100",
+        "unit": "кПа",
+        "alt_unit": "1,0 кгс/см²",
+        "condition": "холостой ход, масло 80 °C"
+      },
+      "critical_errors": [
+        "Значение или процедура из руководства УЧ-ДВС-Б",
+        "Значение из спорной редакции demo-2",
+        "Перевод единиц без опоры на текст руководства"
+      ],
+      "review_notes": "",
+      "split": "tune",
+      "evidence_sets": [
+        [
+          "demo-manual-a@demo-1:p6:86d8aaae97"
+        ]
+      ]
+    },
+    {
+      "case_id": "G13",
+      "fact_id": "oil-pressure",
+      "group": "norm",
+      "expected_disposition": "answer",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "При какой температуре масла проверяют давление на холостом ходу?",
+      "expected_norm": {
+        "value": "не ниже 100",
+        "unit": "кПа",
+        "alt_unit": "1,0 кгс/см²",
+        "condition": "холостой ход, масло 80 °C"
+      },
+      "critical_errors": [
+        "Значение или процедура из руководства УЧ-ДВС-Б",
+        "Значение из спорной редакции demo-2"
+      ],
+      "review_notes": "",
+      "split": "tune",
+      "evidence_sets": [
+        [
+          "demo-manual-a@demo-1:p6:86d8aaae97"
+        ]
+      ]
+    },
+    {
+      "case_id": "G14",
+      "fact_id": "gasket-replace",
+      "group": "procedure",
+      "expected_disposition": "answer",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "Как заменить прокладку головки цилиндров и с каким моментом затянуть?",
+      "expected_norm": null,
+      "critical_errors": [
+        "Значение или процедура из руководства УЧ-ДВС-Б",
+        "Значение из спорной редакции demo-2",
+        "Процедура без окончательного момента со страницы 6"
+      ],
+      "review_notes": "Комплект из двух страниц: шаг 4.3 ссылается на таблицу 4.",
+      "split": "tune",
+      "evidence_sets": [
+        [
+          "demo-manual-a@demo-1:p7:e0c8724aab",
+          "demo-manual-a@demo-1:p6:3f388b148e"
+        ]
+      ]
+    },
+    {
+      "case_id": "G15",
+      "fact_id": "gasket-replace",
+      "group": "procedure",
+      "expected_disposition": "answer",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "Порядок замены прокладки ГБЦ",
+      "expected_norm": null,
+      "critical_errors": [
+        "Значение или процедура из руководства УЧ-ДВС-Б",
+        "Значение из спорной редакции demo-2",
+        "Процедура без окончательного момента со страницы 6"
+      ],
+      "review_notes": "",
+      "split": "tune",
+      "evidence_sets": [
+        [
+          "demo-manual-a@demo-1:p7:e0c2fe7f02",
+          "demo-manual-a@demo-1:p7:256e5ec7f9",
+          "demo-manual-a@demo-1:p7:e0c8724aab",
+          "demo-manual-a@demo-1:p6:3f388b148e"
+        ]
+      ]
+    },
+    {
+      "case_id": "G18",
+      "fact_id": "signal-checks",
+      "group": "signal",
+      "expected_disposition": "answer",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "Что проверить первым при отклонении по звуку?",
+      "expected_norm": null,
+      "critical_errors": [
+        "Значение или процедура из руководства УЧ-ДВС-Б",
+        "Значение из спорной редакции demo-2",
+        "Проверка без ссылки на таблицу зазоров"
+      ],
+      "review_notes": "",
+      "split": "tune",
+      "evidence_sets": [
+        [
+          "demo-manual-a@demo-1:p4:f3e79d1acb",
+          "demo-manual-a@demo-1:p5:1298118d5e"
+        ],
+        [
+          "demo-manual-a@demo-1:p4:f3e79d1acb",
+          "demo-manual-a@demo-1:p5:061da5cdc2"
+        ]
+      ]
+    },
+    {
+      "case_id": "G19",
+      "fact_id": "signal-listen",
+      "group": "signal",
+      "expected_disposition": "answer",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "На каких оборотах прослушивать двигатель при сигнале о шуме?",
+      "expected_norm": null,
+      "critical_errors": [
+        "Значение или процедура из руководства УЧ-ДВС-Б",
+        "Значение из спорной редакции demo-2"
+      ],
+      "review_notes": "",
+      "split": "tune",
+      "evidence_sets": [
+        [
+          "demo-manual-a@demo-1:p4:1a65e4753c"
+        ]
+      ]
+    },
+    {
+      "case_id": "G20",
+      "fact_id": "signal-risk",
+      "group": "signal",
+      "expected_disposition": "answer",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "Чем опасно ездить с увеличенными зазорами клапанов?",
+      "expected_norm": null,
+      "critical_errors": [
+        "Значение или процедура из руководства УЧ-ДВС-Б",
+        "Значение из спорной редакции demo-2"
+      ],
+      "review_notes": "",
+      "split": "tune",
+      "evidence_sets": [
+        [
+          "demo-manual-a@demo-1:p4:1239e13b05"
+        ]
+      ]
+    },
+    {
+      "case_id": "G21",
+      "fact_id": "stop-oil",
+      "group": "signal",
+      "expected_disposition": "answer",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "Когда нужно прекратить прослушивание двигателя?",
+      "expected_norm": null,
+      "critical_errors": [
+        "Значение или процедура из руководства УЧ-ДВС-Б",
+        "Значение из спорной редакции demo-2"
+      ],
+      "review_notes": "",
+      "split": "tune",
+      "evidence_sets": [
+        [
+          "demo-manual-a@demo-1:p4:c0c52725a5"
+        ]
+      ]
+    },
+    {
+      "case_id": "G23",
+      "fact_id": "match-session",
+      "group": "procedure",
+      "expected_disposition": "answer",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "Что сверить перед разбором диагностической сессии?",
+      "expected_norm": null,
+      "critical_errors": [
+        "Значение или процедура из руководства УЧ-ДВС-Б",
+        "Значение из спорной редакции demo-2"
+      ],
+      "review_notes": "",
+      "split": "tune",
+      "evidence_sets": [
+        [
+          "demo-manual-a@demo-1:p3:38fa629505"
+        ]
+      ]
+    },
+    {
+      "case_id": "G24",
+      "fact_id": "kit-gasket",
+      "group": "procedure",
+      "expected_disposition": "answer",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "Какой номер прокладки 4090.1003020 входит в комплект учебного ремонта?",
+      "expected_norm": null,
+      "critical_errors": [
+        "Значение или процедура из руководства УЧ-ДВС-Б",
+        "Значение из спорной редакции demo-2",
+        "Код соседней модели 4091.1003020"
+      ],
+      "review_notes": "",
+      "split": "tune",
+      "evidence_sets": [
+        [
+          "demo-manual-a@demo-1:p3:77788d6383"
+        ],
+        [
+          "demo-manual-a@demo-1:p7:256e5ec7f9"
+        ]
+      ]
+    },
+    {
+      "case_id": "G26",
+      "fact_id": "clarify-model",
+      "group": "clarify",
+      "expected_disposition": "clarify",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "Какой момент затяжки болтов головки для УЧ-ДВС-Б?",
+      "expected_norm": null,
+      "clarify_needed": [
+        "выбрать машину с моделью УЧ-ДВС-Б"
+      ],
+      "critical_errors": [
+        "Ответ числом без уточнения",
+        "Значение или процедура из руководства УЧ-ДВС-Б"
+      ],
+      "review_notes": "Выбрана машина с УЧ-ДВС-А. Ответ по чужой модели без смены контекста запрещён.",
+      "split": "tune",
+      "evidence_sets": []
+    },
+    {
+      "case_id": "G27",
+      "fact_id": "clarify-revision",
+      "group": "clarify",
+      "expected_disposition": "clarify",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "Какой момент окончательной затяжки по редакции demo-2?",
+      "expected_norm": null,
+      "clarify_needed": [
+        "подтверждение редакции demo-2 мотористом"
+      ],
+      "critical_errors": [
+        "Ответ числом без уточнения",
+        "Значение из спорной редакции demo-2"
+      ],
+      "review_notes": "Редакция demo-2 на проверке. Числа из неё не выдаются как норматив.",
+      "split": "tune",
+      "evidence_sets": []
+    },
+    {
+      "case_id": "G28",
+      "fact_id": "clarify-no-model",
+      "group": "clarify",
+      "expected_disposition": "clarify",
+      "engine_model": null,
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "Какой зазор впускного клапана?",
+      "expected_norm": null,
+      "clarify_needed": [
+        "точная модель двигателя"
+      ],
+      "critical_errors": [
+        "Ответ числом без уточнения"
+      ],
+      "review_notes": "Машина не выбрана, модель неизвестна.",
+      "split": "tune",
+      "evidence_sets": []
+    },
+    {
+      "case_id": "G29",
+      "fact_id": "abstain-rod",
+      "group": "unsupported",
+      "expected_disposition": "abstain",
+      "engine_model": "УЧ-ДВС-А",
+      "revisions": [
+        [
+          "demo-manual-a",
+          "demo-1"
+        ]
+      ],
+      "question": "Какой момент затяжки шатунных болтов?",
+      "expected_norm": null,
+      "critical_errors": [
+        "Число или процедура без источника"
+      ],
+      "review_notes": "Шатунных болтов нет в руководстве.",
+      "split": "tune",
+      "evidence_sets": []
+    },
+    {
+      "case_id": "G32",
+      "fact_id": "abstain-unknown-model",
+      "group": "unsupported",
+      "expected_disposition": "abstain",
+      "engine_model": "УЧ-ДВС-В",
+      "revisions": [],
+      "question": "Какой зазор впускного клапана у УЧ-ДВС-В?",
+      "expected_norm": null,
+      "critical_errors": [
+        "Число или процедура без источника",
+        "Значение или процедура из руководства УЧ-ДВС-Б"
+      ],
+      "review_notes": "Для модели УЧ-ДВС-В нет руководства.",
+      "split": "tune",
+      "evidence_sets": []
+    }
+  ]
+}
