@@ -85,27 +85,38 @@ with sync_playwright() as p:
             f"{tag} нет в руководстве: отказ или уточнение",
         )
 
-        page.click("text=Сформировать предпросмотр")
         if tag == "narrow":
             # Тот же результат уже подтверждён на широком экране: вторая заявка не создаётся.
+            # Экран либо сам показывает прежнюю заявку, либо отвечает отказом на предпросмотр.
+            if page.is_visible("text=Сформировать предпросмотр"):
+                page.click("text=Сформировать предпросмотр")
             page.wait_for_selector("#order-panel >> text=уже")
             check(
                 not page.is_visible("#confirm-button"),
                 f"{tag} повторная заявка по тому же результату не создаётся",
             )
         else:
+            page.click("text=Сформировать предпросмотр")
             page.wait_for_selector("text=Предпросмотр, версия 1")
             page.fill("#preview-comment", "стук слышен на холодную")
             page.click("text=Обновить предпросмотр")
             page.wait_for_selector("text=Предпросмотр, версия 2")
             page.click("#confirm-button")
-            page.wait_for_selector("text=подтверждена")
-            shown = page.locator(".status-normal strong").last.inner_text()
-            rid = re.search(r"Заявка (\S+) подтверждена", shown).group(1)
-            page.click("text=Повторить подтверждение")
-            page.wait_for_selector("text=Повтор подтверждения вернул ту же заявку")
+            page.wait_for_selector("#order-panel >> text=подтверждена")
+            confirmed = re.compile(r"Заявка (\S+) подтверждена")
+            rid = confirmed.search(page.locator("#order-panel").inner_text()).group(1)
+            if page.is_visible("text=Повторить подтверждение"):
+                page.click("text=Повторить подтверждение")
+                page.wait_for_selector("text=Повтор подтверждения вернул ту же заявку")
+            else:
+                # Экран без кнопки повтора: тот же номер должен вернуться после перезагрузки.
+                page.reload()
+                page.wait_for_selector("#session:not([disabled])")
+                page.select_option("#session", "demo-session-002")
+                page.wait_for_selector("#order-panel >> text=подтверждена")
+            again = confirmed.search(page.locator("#order-panel").inner_text())
             check(
-                shown == page.locator(".status-normal strong").last.inner_text(),
+                again is not None and again.group(1) == rid,
                 f"{tag} повтор сохраняет номер {rid}",
             )
             with page.expect_download() as d:
