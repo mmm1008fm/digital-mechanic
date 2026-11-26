@@ -129,9 +129,20 @@ function pdfLink(citation) {
   return `/api/manuals/${document_id}/${revision}/pdf#page=${citation.pdf_page}`;
 }
 
-function renderCitation(citation) {
+const sameText = (left, right) => (left || "").replace(/\s+/g, " ").trim() === (right || "").replace(/\s+/g, " ").trim();
+
+// `shown` — текст утверждения над цитатой. Если он дословно совпадает с выдержкой, выдержка не повторяется:
+// утверждение уже и есть цитата, остаются документ, редакция и страница.
+function renderCitation(citation, shown) {
   const node = $("citation-template").content.firstElementChild.cloneNode(true);
-  node.querySelector(".excerpt").textContent = citation.excerpt;
+  const excerpt = node.querySelector(".excerpt");
+  if (typeof shown === "string" && sameText(shown, citation.excerpt)) {
+    excerpt.remove();
+    node.classList.add("citation-verbatim");
+    node.querySelector(".citation-meta").prepend(el("span", { class: "verbatim-mark" }, "дословно из руководства"));
+  } else {
+    excerpt.textContent = citation.excerpt;
+  }
   node.querySelector(".doc").textContent = `${citation.document_id}, редакция ${citation.document_revision}`;
   const link = node.querySelector(".page-link");
   link.href = pdfLink(citation);
@@ -176,7 +187,7 @@ function renderAnswer(answer, question) {
       { class: "claim" },
       el("div", { class: "claim-head" }, badge(kindLabel, kindCss), el("p", { class: "claim-text" }, claim.text)),
       cited.length
-        ? el("ul", { class: "citations" }, cited.map(renderCitation))
+        ? el("ul", { class: "citations" }, cited.map((item) => renderCitation(item, claim.text)))
         : el("p", { class: "hint" }, "Источник не указан. Утверждение не подтверждено руководством."),
     );
   });
@@ -203,6 +214,9 @@ function resetContext() {
   state.asking = false;
   state.orderBusy = false;
   state.history = [];
+  $("hints").hidden = true;
+  $("hints").replaceChildren();
+  stopVoice();
   const askButton = $("ask-form").querySelector("button");
   if (askButton) askButton.disabled = false;
   const note = $("demo-note");
@@ -348,6 +362,7 @@ function renderSession() {
       parts.push(el("p", { class: "hint" }, "Заключение по руководству пока не сформировано. Задайте вопрос ниже."));
     }
     $("ask-panel").hidden = false;
+    loadHints();
   }
   $("result-body").replaceChildren(...parts.filter(Boolean));
   // Сервер помнит ревизию предпросмотра и подтверждённую заявку по снимку:
@@ -406,6 +421,91 @@ async function ask(event) {
       button.disabled = false;
     }
   }
+}
+
+// ---------- Подсказки и голосовой ввод ----------
+
+// Готовые вопросы по руководству этой машины: одно нажатие вместо набора текста в ремзоне.
+async function loadHints() {
+  const generation = state.generation;
+  const params = new URLSearchParams({ engine_model: state.view.diagnostic.engine_model });
+  const cited = new Set();
+  for (const claim of (state.view.assessment && state.view.assessment.claims) || []) {
+    for (const id of claim.citation_ids || []) cited.add(id);
+  }
+  for (const id of [...cited].slice(0, 20)) params.append("near", id);
+  try {
+    const { body } = await api(`/api/manuals/suggestions?${params}`);
+    if (generation !== state.generation) return;
+    const items = (body && body.items) || [];
+    $("hints").replaceChildren(
+      ...items.map((text) => el("button", { class: "hint-chip", type: "button", onclick: () => askText(text) }, text)),
+    );
+    $("hints").hidden = items.length === 0;
+  } catch (error) {
+    // Подсказки необязательны: без них экран работает как раньше.
+    if (generation === state.generation) $("hints").hidden = true;
+  }
+}
+
+function askText(text) {
+  if (state.asking) return;
+  $("question").value = text;
+  $("ask-form").requestSubmit();
+}
+
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+let recognition = null;
+
+function voiceStatus(text) {
+  $("voice-status").textContent = text || "";
+  $("voice-status").hidden = !text;
+}
+
+function stopVoice() {
+  if (recognition) recognition.abort();
+  recognition = null;
+  $("voice-button").setAttribute("aria-pressed", "false");
+  voiceStatus("");
+}
+
+// Диктовка вопроса: распознаёт браузер, на сервер уходит только готовый текст вопроса.
+function toggleVoice() {
+  if (recognition) {
+    stopVoice();
+    return;
+  }
+  const generation = state.generation;
+  recognition = new Recognition();
+  recognition.lang = "ru-RU";
+  recognition.interimResults = true;
+  recognition.maxAlternatives = 1;
+  $("voice-button").setAttribute("aria-pressed", "true");
+  voiceStatus("Слушаю. Скажите вопрос, например: какой зазор впускного клапана.");
+  recognition.onresult = (event) => {
+    if (generation !== state.generation) return;
+    const result = event.results[event.results.length - 1];
+    $("question").value = result[0].transcript.trim();
+    if (result.isFinal) {
+      stopVoice();
+      // Текст остаётся в поле и уходит как обычный вопрос: механик видит, что распознано.
+      if ($("question").value) $("ask-form").requestSubmit();
+    }
+  };
+  recognition.onerror = (event) => {
+    recognition = null;
+    $("voice-button").setAttribute("aria-pressed", "false");
+    voiceStatus(event.error === "not-allowed"
+      ? "Браузер не дал доступ к микрофону. Наберите вопрос текстом."
+      : "Не удалось распознать речь. Повторите или наберите вопрос текстом.");
+  };
+  recognition.onend = () => {
+    if (!recognition) return;
+    recognition = null;
+    $("voice-button").setAttribute("aria-pressed", "false");
+    voiceStatus("");
+  };
+  recognition.start();
 }
 
 const HISTORY_LIMIT = 20;
@@ -514,7 +614,7 @@ function renderPreview() {
   const draft = state.preview.draft;
   const checks = (draft.checks || []).map((check) =>
     el("li", { class: "claim" }, el("p", { class: "claim-text" }, check.instruction),
-      el("ul", { class: "citations" }, (check.citations || []).map(renderCitation))));
+      el("ul", { class: "citations" }, (check.citations || []).map((item) => renderCitation(item, check.instruction)))));
   const comment = el("textarea", { id: "preview-comment", rows: "2", maxlength: "500", placeholder: "Замечание механика (необязательно)" });
   // Замечание остаётся в поле: следующая правка предпросмотра не должна молча его стереть.
   comment.value = state.previewComment || "";
@@ -724,6 +824,45 @@ function retryControls(request) {
   return null;
 }
 
+// Лист дефектовки на бумаге: механик идёт к машине с проверками и страницами, записывает, что нашёл.
+function printSheet(request) {
+  const payload = request.payload;
+  const when = payload.confirmation && payload.confirmation.confirmed_at
+    ? new Date(payload.confirmation.confirmed_at).toLocaleString("ru-RU")
+    : "";
+  const checks = (payload.checks || []).map((check, index) =>
+    el("li", { class: "sheet-check" },
+      el("p", { class: "sheet-instruction" }, `${index + 1}. ${check.instruction}`),
+      el("ul", {}, (check.citations || []).map((item) =>
+        el("li", {}, `${item.document_id}, редакция ${item.document_revision}, стр. ${item.pdf_page}`
+          + (item.printed_page ? ` (печатная ${item.printed_page})` : "")))),
+      el("p", { class: "sheet-line" }, "Что обнаружено: ____________________________________________"),
+      el("p", { class: "sheet-line" }, "Измерено: ______________   В норме: да / нет")));
+  const ticket = request.ticket_id || request.external_id || null;
+  $("sheet").replaceChildren(
+    el("h1", {}, "Лист дефектовки"),
+    el("p", { class: "sheet-note" }, payload.source === "demo" ? "Учебные данные. " : "",
+      "Сформирован по подтверждённой заявке. Выводы о неисправности делает механик после проверок."),
+    el("table", { class: "sheet-facts" },
+      el("tr", {}, el("th", {}, "Заявка"), el("td", {}, payload.request_id)),
+      ticket ? el("tr", {}, el("th", {}, "Номер в ТОиР"), el("td", {}, ticket)) : null,
+      el("tr", {}, el("th", {}, "Машина"), el("td", {}, payload.vehicle_id)),
+      el("tr", {}, el("th", {}, "Двигатель"), el("td", {}, payload.engine_model)),
+      el("tr", {}, el("th", {}, "Сеанс диагностики"), el("td", {}, `${payload.session_id}, результат ${payload.result_id}`)),
+      el("tr", {}, el("th", {}, "Приоритет"), el("td", {}, PRIORITIES[payload.priority] || payload.priority)),
+      el("tr", {}, el("th", {}, "Подтвердил"), el("td", {}, `${(payload.confirmation && payload.confirmation.actor_id) || ""} ${when}`))),
+    el("h2", {}, "Что услышала диагностика"),
+    el("p", {}, payload.summary),
+    el("h2", {}, "Проверки по руководству"),
+    checks.length ? el("ol", { class: "sheet-checks" }, checks)
+      : el("p", {}, "Проверок с источником в руководстве нет. Нужна ручная оценка моториста."),
+    el("p", { class: "sheet-sign" }, "Вывод механика: ____________________________________________________________"),
+    el("p", { class: "sheet-sign" }, "Дата: ____________   Подпись: ____________________"),
+  );
+  $("sheet").hidden = false;
+  window.print();
+}
+
 function renderConfirmed() {
   const request = state.request;
   const json = JSON.stringify(request.payload, null, 2);
@@ -750,6 +889,7 @@ function renderConfirmed() {
     retryControls(request),
     el("div", { class: "actions" },
       el("button", { class: "button", type: "button", onclick: download }, "Скачать JSON"),
+      el("button", { class: "button", type: "button", id: "print-sheet", onclick: () => printSheet(request) }, "Печать листа дефектовки"),
       // Повтор подтверждения безопасен: сервер возвращает ту же заявку и в ТОиР не отправляет.
       state.preview ? el("button", { class: "button", type: "button", onclick: confirmRequest, id: "confirm-button" }, "Повторить подтверждение") : null,
       status === "queued" ? el("button", { class: "button", type: "button", id: "refresh-delivery", onclick: refreshDelivery }, "Обновить статус") : null),
@@ -764,6 +904,10 @@ document.addEventListener("DOMContentLoaded", () => {
   $("vehicle").addEventListener("change", (event) => selectVehicle(event.target.value));
   $("session").addEventListener("change", (event) => selectSession(event.target.value));
   $("ask-form").addEventListener("submit", ask);
+  if (Recognition) {
+    $("voice-button").hidden = false;
+    $("voice-button").addEventListener("click", toggleVoice);
+  }
   if (window.CONTRACT_DEMO) $("mode-badge").hidden = false;
   loadVehicles();
 });

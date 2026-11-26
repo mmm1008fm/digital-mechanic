@@ -140,7 +140,7 @@ def create_app(
     application.include_router(question_router(adapter, store, knowledge, cards_path=cards_path))
     application.include_router(workorder_router(adapter, store, workorders, assessor, knowledge, toir))
     application.include_router(chat_router(agent))
-    application.include_router(manual_router(knowledge))
+    application.include_router(manual_router(knowledge, cards_path))
     application.mount("/", StaticFiles(directory=WEB_ROOT, html=True), name="web")
     return application
 
