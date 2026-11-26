@@ -82,4 +82,6 @@ def test_corpus_hashes_match_current_pdfs():
         for entry in manifest["documents"]
     }
     for split in SPLITS:
-        assert load(split)["corpus_sha256"] == current
+        frozen = load(split)["corpus_sha256"]
+        # В корпус могут добавляться документы. Документы эталона меняться не должны.
+        assert {key: current.get(key) for key in frozen} == frozen
