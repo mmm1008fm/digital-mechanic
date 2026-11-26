@@ -7,6 +7,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.api.chat import chat_router
 from app.api.diagnostics import diagnostic_router
 from app.api.errors import ApiError, error_response
 from app.api.questions import question_router
@@ -85,6 +86,7 @@ def create_app(
     application.include_router(diagnostic_router(adapter, store, assessor))
     application.include_router(question_router(adapter, store, knowledge))
     application.include_router(workorder_router(adapter, store, workorders, assessor))
+    application.include_router(chat_router(adapter, store, assessor))
     return application
 
 
