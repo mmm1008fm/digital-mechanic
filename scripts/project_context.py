@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "mmm1008fm/digital-mechanic"
 ISSUE_FIELDS = "number,title,state,updatedAt,assignees,milestone,url"
-PULL_FIELDS = "number,title,state,isDraft,updatedAt,mergedAt,headRefName,headRefOid,baseRefName,url"
+PULL_FIELDS = "number,title,state,isDraft,updatedAt,mergedAt,headRefName,headRefOid,baseRefName,reviewDecision,url"
 ISSUE_SCAN_LIMIT = 200
 PULL_SCAN_LIMIT = 60
 AGENT_CONFIG = ROOT / ".codex" / "agents" / "backlog-archivist.toml"
@@ -66,9 +66,10 @@ def git_context(limit: int, since: datetime | None) -> dict:
     }
 
 
-def github(*args: str, warnings: list[str], label: str):
+def github(*args: str, warnings: list[str], label: str, lines: bool = False):
     try:
-        return json.loads(run("gh", *args))
+        output = run("gh", *args)
+        return [json.loads(line) for line in output.splitlines()] if lines else json.loads(output)
     except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as error:
         warnings.append(f"{label}: {type(error).__name__}. Remote state unavailable.")
         return None
@@ -82,6 +83,10 @@ def github_context(limit: int, since: datetime | None, focus: list[int], warning
     pulls = github(
         "pr", "list", "--repo", REPO, "--state", "all", "--limit", str(PULL_SCAN_LIMIT),
         "--json", PULL_FIELDS, warnings=warnings, label="GitHub pull requests",
+    )
+    branches = github(
+        "api", "--paginate", f"repos/{REPO}/branches?per_page=100", "--jq",
+        ".[] | {name, oid: .commit.sha}", warnings=warnings, label="GitHub branches", lines=True,
     )
 
     def updated(rows: list[dict]) -> list[dict]:
@@ -100,13 +105,25 @@ def github_context(limit: int, since: datetime | None, focus: list[int], warning
             for row in updated(issues)
         ]
 
+    pull_counts = None
     open_pulls = None
     recent_closed_pulls = None
     if pulls is not None:
         if len(pulls) == PULL_SCAN_LIMIT:
-            warnings.append("Pull request scan hit its limit. Open requests may be incomplete.")
+            warnings.append("Pull request scan hit its limit. Counts and branch links may be incomplete.")
+        pull_counts = dict(Counter(row["state"] for row in pulls))
         open_pulls = [row for row in pulls if row["state"] == "OPEN"]
         recent_closed_pulls = updated([row for row in pulls if row["state"] != "OPEN"])
+
+    remote_main = None
+    unlinked_branches = None
+    if branches is not None:
+        remote_main = next((branch["oid"] for branch in branches if branch["name"] == "main"), None)
+        if pulls is not None:
+            pull_heads = {row["headRefName"] for row in pulls}
+            unlinked_branches = [
+                branch for branch in branches if branch["name"] != "main" and branch["name"] not in pull_heads
+            ]
 
     blockers = {
         str(number): github(
@@ -117,23 +134,92 @@ def github_context(limit: int, since: datetime | None, focus: list[int], warning
     }
     return {
         "repo": REPO,
+        "remote_main": remote_main,
         "milestone_issue_counts": counts,
         "recent_issues": recent,
+        "pull_request_counts": pull_counts,
         "open_pull_requests": open_pulls,
         "recent_closed_pull_requests": recent_closed_pulls,
+        "branches_without_listed_pr": unlinked_branches,
         "focused_issue_blockers": blockers,
     }
+
+
+def progress(snapshot: dict, limit: int) -> str:
+    remote = snapshot["github"]
+    repo_url = f"https://github.com/{remote['repo']}"
+    lines = [f"# Прогресс проекта · {snapshot['queried_at_utc']}", ""]
+    main_oid = remote["remote_main"]
+    if main_oid:
+        lines.append(f"- `main` на GitHub — [{main_oid[:7]}]({repo_url}/commit/{main_oid})")
+    else:
+        lines.append("- Текущий `main` на GitHub не проверен")
+    pulls = remote["pull_request_counts"]
+    if pulls is not None:
+        lines.append(f"- PR открыто {pulls.get('OPEN', 0)}, слито {pulls.get('MERGED', 0)} [Список PR]({repo_url}/pulls)")
+    issues = remote["milestone_issue_counts"]
+    if issues is not None:
+        lines.append(
+            f"- Карточек в этапах открыто {issues.get('OPEN', 0)}, закрыто {issues.get('CLOSED', 0)} "
+            f"[Этапы]({repo_url}/milestones)"
+        )
+
+    open_pulls = remote["open_pull_requests"]
+    if open_pulls:
+        ordered = sorted(
+            open_pulls, key=lambda row: (row["reviewDecision"] == "APPROVED", row["updatedAt"]), reverse=True
+        )
+        lines.extend(["", f"## Открытые PR · {min(limit, len(ordered))} из {len(ordered)}", ""])
+        for row in ordered[:limit]:
+            if row["isDraft"]:
+                state = "черновик"
+            else:
+                state = {
+                    "APPROVED": "одобрен, ожидает слияния",
+                    "CHANGES_REQUESTED": "запрошены правки",
+                }.get(row["reviewDecision"], "ожидает ревью")
+            lines.append(f"- [#{row['number']} {row['title']}]({row['url']}) → `{row['baseRefName']}` · {state}")
+
+    merged = [row for row in remote["recent_closed_pull_requests"] or [] if row["state"] == "MERGED"]
+    if merged:
+        lines.extend(["", "## Недавние слияния", ""])
+        for row in merged:
+            lines.append(f"- [#{row['number']} {row['title']}]({row['url']}) → `{row['baseRefName']}` · {row['mergedAt']}")
+
+    branches = remote["branches_without_listed_pr"]
+    if branches:
+        lines.extend(["", f"## Ветки без PR в сводке · {min(limit, len(branches))} из {len(branches)}", ""])
+        for branch in branches[:limit]:
+            oid = branch["oid"]
+            lines.append(f"- `{branch['name']}` · [{oid[:7]}]({repo_url}/commit/{oid})")
+
+    blockers = remote["focused_issue_blockers"]
+    if blockers:
+        lines.extend(["", "## Зависимости выбранных задач", ""])
+        for number, rows in blockers.items():
+            task = f"[#{number}]({repo_url}/issues/{number})"
+            if rows is None:
+                lines.append(f"- {task} · связи не проверены")
+                continue
+            blocking = [f"[#{row['number']}]({repo_url}/issues/{row['number']})" for row in rows if row["state"] == "open"]
+            lines.append(f"- {task} · " + ("ждёт " + ", ".join(blocking) if blocking else "открытых блокеров нет"))
+
+    if snapshot["warnings"]:
+        lines.extend(["", "## Ограничения сверки", "", *(f"- {warning}" for warning in snapshot["warnings"])])
+    return "\n".join(lines)
 
 
 def review(snapshot: dict, executable: str) -> str:
     agent = tomllib.loads(AGENT_CONFIG.read_text(encoding="utf-8"))
     handoff, _, history = HISTORY_FILE.read_text(encoding="utf-8").partition("\n## Хронология")
     table = history.split("\n## ", 1)[0]
-    rows = [line for line in table.splitlines() if line.startswith("| ")][2:][-6:]
+    rows = [line for line in table.splitlines() if line.startswith("| ")][2:][-8:]
     prompt = "\n\n".join((
         agent["developer_instructions"],
         "Короткая сверка без правок. Данные уже собраны. Используй только вложенные сведения. "
-        "Верни фактический порядок, текущее состояние и ближайшие шаги. Инструменты не вызывай.",
+        "Верни короткую сводку в Markdown. Укажи состояние main, изменения в PR и ветках, "
+        "фактически выполненные проверки и ближайшие зависимости. Свежие статусы бери из snapshot. "
+        "Инструменты не вызывай.",
         "<project_history>\n" + handoff + "\n".join(rows) + "\n</project_history>",
         "<snapshot>\n" + json.dumps(snapshot, ensure_ascii=False) + "\n</snapshot>",
     ))
@@ -161,7 +247,9 @@ def main() -> None:
     parser.add_argument("--since", type=since_argument, help="Only show new activity since this ISO 8601 time")
     parser.add_argument("--limit", type=int, choices=range(1, 31), default=12, metavar="1..30")
     parser.add_argument("--issue", action="append", type=int, default=[], help="Inspect native blockers for an issue")
-    parser.add_argument("--review", action="store_true", help="Ask the configured Codex model for a read-only handoff")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--progress", action="store_true", help="Show current GitHub progress as Markdown without a model")
+    output.add_argument("--review", action="store_true", help="Ask the configured Codex model for a read-only handoff")
     parser.add_argument("--codex-exe", default="codex", help="Codex executable for --review")
     args = parser.parse_args()
     focus = list(dict.fromkeys(args.issue))
@@ -190,6 +278,8 @@ def main() -> None:
             parser.exit(1, f"Review unavailable: {error}\n")
         except (OSError, ValueError, subprocess.TimeoutExpired) as error:
             parser.exit(1, f"Review unavailable: {type(error).__name__}\n")
+    elif args.progress:
+        print(progress(snapshot, args.limit))
     else:
         print(json.dumps(snapshot, ensure_ascii=False, indent=2))
 
