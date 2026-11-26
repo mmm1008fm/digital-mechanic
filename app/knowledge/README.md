@@ -55,3 +55,14 @@ uv run python -m app.knowledge.demo.b0_probe
 Комплект подтверждения — список `evidence_id`, нужных одновременно. У вопроса может быть несколько альтернативных комплектов (`evidence_sets` в эталоне). `is_supported(cited, sets)` истинно, только если цитаты покрывают хотя бы один комплект целиком. `recall_at_k` считает `AnyEvidence@k` и `CompleteEvidence@k`.
 
 При смене правил идентификаторов растёт `SCHEMA_VERSION`, и локальная база пересоздаётся. После этого повторите импорт.
+
+## Открытие страницы PDF
+
+Сервер при запуске импортирует руководства из манифеста (`DIGITAL_MECHANIC_MANUALS`, по умолчанию учебный корпус). Повторный запуск ничего не дублирует.
+
+| Маршрут | Ответ |
+| --- | --- |
+| `GET /api/manuals/{document_id}/{revision}/pdf` | PDF редакции из реестра, `inline`, заголовок `X-Content-SHA256` |
+| `GET /api/manuals/{document_id}/{revision}/pages/{pdf_page}` | `{document_id, revision, title, status, pdf_page, printed_page, url}`, где `url` оканчивается на `#page=N` |
+
+Маршрут открывает только файлы из реестра. Неизвестная редакция или страница даёт `404 not_found`. Если файл пропал или его хеш не совпадает с реестром, ответ `410 manual_unavailable`.
