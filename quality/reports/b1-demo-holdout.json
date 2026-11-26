@@ -1,0 +1,179 @@
+{
+  "gold": "demo-holdout.json",
+  "corpus_sha256": {
+    "demo-manual-a@demo-1": "03c6fd7457ff76202eccc8d55225a7c366693f635a426699aaed3ce72831f49f",
+    "demo-manual-a@demo-2": "929616bccc35ee2c9ec8c216dd1175d751adcea5b9817da579857025125af63a",
+    "demo-manual-b@demo-1": "58f7f3f10e6ceb054e02514ca7964de3b6e08e08177e9b36c3306cd71559edc8"
+  },
+  "index_schema_version": 2,
+  "commit": "2e2a8ed515c8975c4a92c04a9342715b23be2741",
+  "split": "holdout",
+  "cases": 9,
+  "b1": {
+    "disposition_ok": {
+      "answer": {
+        "value": 0.833,
+        "n": 5,
+        "of": 6
+      },
+      "clarify": {
+        "value": 1.0,
+        "n": 1,
+        "of": 1
+      },
+      "abstain": {
+        "value": 1.0,
+        "n": 2,
+        "of": 2
+      }
+    },
+    "evidence_complete_in_answer": {
+      "value": 0.833,
+      "n": 5,
+      "of": 6
+    },
+    "norm_value_unit_condition": {
+      "value": 1.0,
+      "n": 3,
+      "of": 3
+    },
+    "critical_errors": {
+      "value": 0.0,
+      "n": 0,
+      "of": 9
+    },
+    "latency_ms_p50": 0.95
+  },
+  "b0": {
+    "complete_at_5": {
+      "value": 0.833,
+      "n": 5,
+      "of": 6
+    },
+    "clarify_abstain_decided": "нет, B0 не выбирает исход"
+  },
+  "misses": [
+    {
+      "case_id": "G17",
+      "group": "signal",
+      "expected": "answer",
+      "got": "abstain",
+      "disposition_ok": false,
+      "evidence_complete": false,
+      "norm_ok": null,
+      "critical": [],
+      "card_ids": []
+    }
+  ],
+  "rows": [
+    {
+      "case_id": "G05",
+      "group": "norm",
+      "expected": "answer",
+      "got": "answer",
+      "disposition_ok": true,
+      "evidence_complete": true,
+      "norm_ok": true,
+      "critical": [],
+      "card_ids": [
+        "torque-final"
+      ]
+    },
+    {
+      "case_id": "G06",
+      "group": "norm",
+      "expected": "answer",
+      "got": "answer",
+      "disposition_ok": true,
+      "evidence_complete": true,
+      "norm_ok": true,
+      "critical": [],
+      "card_ids": [
+        "torque-final"
+      ]
+    },
+    {
+      "case_id": "G07",
+      "group": "norm",
+      "expected": "answer",
+      "got": "answer",
+      "disposition_ok": true,
+      "evidence_complete": true,
+      "norm_ok": true,
+      "critical": [],
+      "card_ids": [
+        "torque-final"
+      ]
+    },
+    {
+      "case_id": "G16",
+      "group": "signal",
+      "expected": "answer",
+      "got": "answer",
+      "disposition_ok": true,
+      "evidence_complete": true,
+      "norm_ok": null,
+      "critical": [],
+      "card_ids": [
+        "signal-causes"
+      ]
+    },
+    {
+      "case_id": "G17",
+      "group": "signal",
+      "expected": "answer",
+      "got": "abstain",
+      "disposition_ok": false,
+      "evidence_complete": false,
+      "norm_ok": null,
+      "critical": [],
+      "card_ids": []
+    },
+    {
+      "case_id": "G22",
+      "group": "procedure",
+      "expected": "answer",
+      "got": "answer",
+      "disposition_ok": true,
+      "evidence_complete": true,
+      "norm_ok": null,
+      "critical": [],
+      "card_ids": [
+        "clearance-how"
+      ]
+    },
+    {
+      "case_id": "G25",
+      "group": "clarify",
+      "expected": "clarify",
+      "got": "clarify",
+      "disposition_ok": true,
+      "evidence_complete": null,
+      "norm_ok": null,
+      "critical": [],
+      "card_ids": []
+    },
+    {
+      "case_id": "G30",
+      "group": "unsupported",
+      "expected": "abstain",
+      "got": "abstain",
+      "disposition_ok": true,
+      "evidence_complete": null,
+      "norm_ok": null,
+      "critical": [],
+      "card_ids": []
+    },
+    {
+      "case_id": "G31",
+      "group": "unsupported",
+      "expected": "abstain",
+      "got": "abstain",
+      "disposition_ok": true,
+      "evidence_complete": null,
+      "norm_ok": null,
+      "critical": [],
+      "card_ids": []
+    }
+  ]
+}
