@@ -184,9 +184,9 @@ def extract_document(path: Path, extractor: str = "pypdf") -> Extraction:
     for pdf_page, lines in enumerate(pages, start=1):
         printed = _printed_label(lines)
         content = [line for line in lines if _norm(line) not in running]
-        if printed is not None:
-            last = max(index for index, line in enumerate(content) if line.strip())
-            content = content[:last]
+        filled = [index for index, line in enumerate(content) if line.strip()]
+        if filled and content[filled[-1]].strip() == printed:
+            content = content[: filled[-1]]
         page_fragments: list[Fragment] = []
 
         for block in _blocks(content):

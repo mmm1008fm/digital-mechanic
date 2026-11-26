@@ -67,6 +67,9 @@ def no_pdftotext(monkeypatch):
     monkeypatch.setattr(extract.shutil, "which", lambda program: None)
 
 
+def fake_pages(monkeypatch, pages):
+    monkeypatch.setattr(extract, "read_pages", lambda path, extractor="pypdf": (pages, []))
+
 
 @needs_pdftotext
 def test_page_without_pypdf_text_is_read_by_pdftotext(manual):
@@ -134,6 +137,12 @@ def test_page_count_is_number_of_pdf_pages(manual, store, no_pdftotext):
     assert store.document("synthetic-manual", "r1").page_count == 4
     assert len(page_lines(manual)) == 4
 
+
+def test_page_left_empty_by_running_line_does_not_break(manual, monkeypatch):
+    fake_pages(monkeypatch, [["7"], ["7"], ["Проверьте уровень масла.", "7"], []])
+    extraction = extract_document(manual)
+    assert [(fragment.pdf_page, fragment.text) for fragment in extraction.fragments] == [(3, "Проверьте уровень масла.")]
+    assert extraction.empty_pages == [1, 2, 4]
 
 
 
