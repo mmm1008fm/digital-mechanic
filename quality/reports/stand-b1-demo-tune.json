@@ -1,7 +1,7 @@
 {
-  "answerer": "stand: карточки B1, затем B0 и дословные выдержки",
+  "answerer": "stand: ответчик по руководству, при отказе карточки B1",
   "gold": "tune",
-  "commit": "c794cbc47a8746514ee41a0ee9bac8027f60e188",
+  "commit": "45f9d8c007b275ba4de5085d53e1be172127c387",
   "cases": 22,
   "skipped_no_vehicle": [
     "G28"

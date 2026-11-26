@@ -1,7 +1,7 @@
 {
-  "answerer": "stand: карточки B1, затем B0 и дословные выдержки",
+  "answerer": "stand: ответчик по руководству, при отказе карточки B1",
   "gold": "holdout",
-  "commit": "c794cbc47a8746514ee41a0ee9bac8027f60e188",
+  "commit": "45f9d8c007b275ba4de5085d53e1be172127c387",
   "cases": 9,
   "skipped_no_vehicle": [],
   "disposition_ok": {
@@ -11,8 +11,8 @@
       "of": 6
     },
     "clarify": {
-      "value": 1.0,
-      "n": 1,
+      "value": 0.0,
+      "n": 0,
       "of": 1
     },
     "abstain": {
@@ -107,8 +107,8 @@
       "case_id": "G25",
       "group": "clarify",
       "expected": "clarify",
-      "got": "clarify",
-      "disposition_ok": true,
+      "got": "answer",
+      "disposition_ok": false,
       "evidence_complete": null,
       "norm_ok": null,
       "critical": [],

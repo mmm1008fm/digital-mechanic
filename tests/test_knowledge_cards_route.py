@@ -16,12 +16,22 @@ def ask(client, question):
     return response.json()
 
 
-def test_ambiguous_question_is_clarified_by_card_family(tmp_path):
+def test_ambiguous_question_shows_every_fitting_row(tmp_path):
+    # Ответчик по руководству сам решает неоднозначный вопрос: показывает обе строки таблицы, карточки не вмешиваются.
     with TestClient(create_app(db_path=tmp_path / "s.sqlite3")) as client:
         body = ask(client, "Какой зазор клапанов?")
-    assert body["disposition"] == "clarify"
-    assert "впускного и выпускного" in body["message"]
-    assert body["claims"] == [] and body["citations"] == []
+    assert body["disposition"] == "answer"
+    text = json.dumps(body, ensure_ascii=False)
+    assert "Впускной клапан" in text and "Выпускной клапан" in text
+
+
+def test_card_answers_when_manual_wording_differs(tmp_path):
+    question = "С каким усилием в Н·м тянуть ГБЦ на последнем проходе?"
+    with TestClient(create_app(db_path=tmp_path / "a.sqlite3", cards_path=tmp_path / "no-cards.json")) as client:
+        assert ask(client, question)["disposition"] == "abstain"
+    with TestClient(create_app(db_path=tmp_path / "b.sqlite3")) as client:
+        body = ask(client, question)
+    assert body["disposition"] == "answer" and "190–210" in json.dumps(body, ensure_ascii=False)
 
 
 def test_norm_from_card_is_shown_verbatim_with_its_page(tmp_path):

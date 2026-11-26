@@ -148,8 +148,8 @@ def quality_router(store: KnowledgeStore, answer: ManualAnswerer, with_cards: bo
         return {
             "available": True,
             "scope": SCOPE,
-            "answerer": "Карточки проверенных фактов, затем дословные выдержки из поиска" if with_cards
-            else "Дословные выдержки из поиска, без карточек",
+            "answerer": "Короткие дословные выдержки из руководства, при отказе карточки проверенных фактов" if with_cards
+            else "Короткие дословные выдержки из руководства, без карточек",
             "splits": parts,
         }
 

@@ -1,15 +1,15 @@
 {
-  "answerer": "stand (B0 и дословные выдержки, без карточек)",
+  "answerer": "stand: ответчик по руководству, без карточек",
   "gold": "tune",
-  "commit": "6e9c5c05961b51611fd37365c239c4cc10244e9d",
+  "commit": "45f9d8c007b275ba4de5085d53e1be172127c387",
   "cases": 22,
   "skipped_no_vehicle": [
     "G28"
   ],
   "disposition_ok": {
     "answer": {
-      "value": 0.333,
-      "n": 6,
+      "value": 0.389,
+      "n": 7,
       "of": 18
     },
     "clarify": {
@@ -24,13 +24,13 @@
     }
   },
   "evidence_complete_in_answer": {
-    "value": 0.333,
-    "n": 6,
+    "value": 0.389,
+    "n": 7,
     "of": 18
   },
   "norm_value_unit_condition": {
-    "value": 0.556,
-    "n": 5,
+    "value": 0.667,
+    "n": 6,
     "of": 9
   },
   "critical_errors": {
@@ -142,10 +142,10 @@
       "case_id": "G13",
       "group": "norm",
       "expected": "answer",
-      "got": "abstain",
-      "disposition_ok": false,
-      "evidence_complete": false,
-      "norm_ok": null,
+      "got": "answer",
+      "disposition_ok": true,
+      "evidence_complete": true,
+      "norm_ok": true,
       "critical": [],
       "card_ids": []
     },

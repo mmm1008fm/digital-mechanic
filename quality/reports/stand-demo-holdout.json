@@ -1,7 +1,7 @@
 {
-  "answerer": "stand (B0 и дословные выдержки, без карточек)",
+  "answerer": "stand: ответчик по руководству, без карточек",
   "gold": "holdout",
-  "commit": "6e9c5c05961b51611fd37365c239c4cc10244e9d",
+  "commit": "45f9d8c007b275ba4de5085d53e1be172127c387",
   "cases": 9,
   "skipped_no_vehicle": [],
   "disposition_ok": {
