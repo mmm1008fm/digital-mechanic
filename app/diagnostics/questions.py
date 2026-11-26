@@ -1,64 +1,148 @@
 """Ответ на вопрос механика по руководствам модели двигателя из текущего снимка.
 
-Детерминированный ответ даётся, только если найденные фрагменты покрывают все
-значимые слова вопроса. Иначе отказ: лучше передать вопрос мотористу, чем
-ответить про соседнюю деталь. Уточнение нужно, если вопрос назван про другую
-модель из базы или неподтверждённую редакцию, а также если для модели допустимы
-несколько редакций одного руководства.
+Детерминированный ответ даётся, только если найденная выдержка вместе со своей
+подписью покрывает все значимые слова вопроса. Иначе отказ: лучше передать
+вопрос мотористу, чем ответить про соседнюю деталь. В ответ идёт короткая
+выдержка вокруг совпавших слов, а не страница целиком.
+
+Вопрос без названного узла («почему это опасно», «можно ли доехать», «что
+проверить») относится к отклонению сессии: предмет берётся из карточки кода
+отклонения. Описание от ML в поиск и в ответ не попадает. Уточнение нужно,
+если вопрос назван про другую модель из базы или неподтверждённую редакцию,
+а также если для модели допустимы несколько редакций одного руководства.
 """
 
 import re
 import sqlite3
+from dataclasses import dataclass
+from itertools import pairwise
 
 from app.diagnostics.answers import (
     Composer,
     Draft,
+    Evidence,
     abstain,
     clarify,
     compose_verbatim,
     revision_conflict,
-    to_evidence,
 )
-from app.diagnostics.models import Answer, ClaimKind, DiagnosticResult
+from app.diagnostics.assessment import CardSet, load_cards
+from app.diagnostics.excerpts import (
+    REFERENCE,
+    Asked,
+    Excerpt,
+    clean,
+    excerpt,
+    marks,
+    similar,
+    tightness,
+)
+from app.diagnostics.models import Answer, Citation, ClaimKind, DiagnosticResult
 from app.knowledge.registry import STATUSES, KnowledgeStore
 from app.knowledge.search import Applicability, SearchHit, applicable_revisions, search
-from app.knowledge.text import is_exact, terms
+from app.knowledge.text import terms
 
-SEARCH_DEPTH = 5
-# Фрагменты со счётом не хуже этой доли лучшего идут в ответ вместе с ним.
-SCORE_BAND = 0.75
+SEARCH_DEPTH = 30
 MAX_EVIDENCE = 3
-# Основы слов вопроса, которые не несут предмета и не требуют опоры во фрагменте.
-QUESTION_WORDS = {
-    terms(word)[0]
-    for word in ("подскажи", "скажи", "назови", "перечисли", "ставить", "норма", "норматив", "значение", "нужен")
-}
-KIND_RULES: list[tuple[ClaimKind, re.Pattern[str]]] = [
-    ("cause", re.compile(r"причин", re.IGNORECASE)),
-    ("risk", re.compile(r"риск|опасн|остановите", re.IGNORECASE)),
-    ("check", re.compile(r"провер|измер|прослуш|сверь", re.IGNORECASE)),
-    ("repair", re.compile(r"сним|установ|замен|затян|очист|подтяж", re.IGNORECASE)),
+MAX_PARTS = 6  # строк одной таблицы или шагов одного раздела в ответе
+Intent = str | None  # risk | cause | check | repair
+
+
+def stems(words: str) -> frozenset[str]:
+    return frozenset(terms(words))
+
+
+# Слова без предмета: опоры в выдержке не требуют.
+GENERIC = stems(
+    "подскажи скажи назови перечисли ставить норма норматив значение величина нужен должен должна должно должны "
+    "двигатель мотор машина автомобиль работа работать рабочий правильно такой вместо"
+)
+# Слова намерения: задают тип ответа, предмет берётся из остальных слов или из отклонения сессии.
+INTENT_WORDS = stems(
+    "причина почему опасно опасность риск грозит последствия проверить проверять сначала делать начать "
+    "ехать ездить доехать перегнать дальше продолжать движение двигаться эксплуатировать эксплуатация "
+    "устранить исправить починить ремонт ремонтировать отклонение неисправность поломка случай"
+)
+INTENT_PHRASES = re.compile(
+    r"своим ходом|в первую очередь|(?:на|до|в)\s+(?:баз[уы]|гараж[а]?|парк[а]?|сто)\b|в ч[её]м дело|из-за чего",
+    re.IGNORECASE,
+)
+INTENTS: list[tuple[str, re.Pattern[str]]] = [
+    (
+        "risk",
+        re.compile(
+            r"\bможно\b|\bнельзя\b|опасн|\bриск|гроз[ия]т|последств|допуска|допустимо\b|разреш|запрещ", re.IGNORECASE
+        ),
+    ),
+    ("cause", re.compile(r"причин|\bпочему\b|из-за чего|отчего|в ч[её]м дело", re.IGNORECASE)),
+    ("check", re.compile(r"\bчто\s+(?:\w+\s+)?(?:провер|смотреть|делать)|с чего начать", re.IGNORECASE)),
+    ("repair", re.compile(r"устранить|исправить|починить|отремонтировать|\bчто\s+(?:менять|заменить)", re.IGNORECASE)),
 ]
+QUANTITY = re.compile(r"\b(?:как(?:ой|ая|ое|ие|ого|им|ом|ую|ими)|каков\w*|сколько)\b(?!\s+образом)", re.IGNORECASE)
+PROCEDURE = re.compile(r"^\s*как\b|каким образом|порядок|последовательност", re.IGNORECASE)
+# Запрет, допуск или последствие: без них выдержка не отвечает на «можно ли» и «чем опасно».
+VERDICT = re.compile(
+    r"не допуска|запреща|нельзя|недопустим|не разреша|не рекомендуется|допускается|разрешается|опасн|привед[её]т|"
+    r"приводит|во избежание|из строя|категорически|немедленно|останов|\bриск",
+    re.IGNORECASE,
+)
+# Слова механика и слова руководств об одном и том же.
+SYNONYMS = [
+    stems(words)
+    for words in (
+        "затягивать затянуть затяжка",
+        "заправка заправочный емкость объем вместимость",
+        "горит горящий гореть загорается загорание светится",
+        "низкое низкий ниже пониженное падает упало недостаточное",
+        "высокое высокий повышенное",
+        "перегревается перегрев",
+        "дымит дымление дымность дым",
+        "стучит стук",
+        "регулировать отрегулировать регулировка",
+        "менять заменить замена",
+        "тосол антифриз охлаждающая",
+    )
+]
+# Действие механика к словам руководства, но не обратно: «залить воду» не ответ на «какая ёмкость».
+ONE_WAY = [(stems("заливать залить заправлять"), stems("заправочный емкость объем вместимость"))]
+SHORTHAND = [
+    (re.compile(r"\bГБЦ\b", re.IGNORECASE), "головки цилиндров"),
+    (re.compile(r"\bОЖ\b"), "охлаждающей жидкости"),
+    (re.compile(r"\bколенвал(\w*)", re.IGNORECASE), "коленчатого вала"),
+    (re.compile(r"\bраспредвал(\w*)", re.IGNORECASE), "распределительного вала"),
+    (re.compile(r"\bпомп[аыуе]\b", re.IGNORECASE), "водяного насоса"),
+]
+# Так руководства формулируют норматив: на вопрос «какой» такая выдержка отвечает скорее, чем упоминание по ходу дела.
+NORMATIVE = re.compile(
+    r"должн|в пределах|не менее|не более|не ниже|не выше|составля|равн|номинальн|моментом", re.IGNORECASE
+)
+POINTER = re.compile(r"см\.\s*«[^»]*»")  # отсылка к другому месту руководства сама на вопрос не отвечает
+CONDITION = re.compile(r"\bпри\s+(?:[^\W\d]+\s+){0,2}[^\W\d]+", re.IGNORECASE)
+SEQUENCE = re.compile(r"\d(?:\s?[-–]\s?\d){2,}")
+NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+CONTEXT_KINDS: dict[str, tuple[ClaimKind, ...]] = {
+    "risk": ("risk",),
+    "cause": ("cause",),
+    "check": ("check", "norm"),
+    "repair": ("repair",),
+}
+CONTEXT_SUBJECT = {"risk": "рисков и ограничений", "cause": "причин", "check": "проверок", "repair": "способов ремонта"}
+# Порядок ответа по ТЗ: гипотезы, проверки с допусками, возможный ремонт, ограничения.
+KIND_ORDER: list[ClaimKind] = ["cause", "check", "norm", "repair", "risk"]
 NOT_FOUND = (
     "В подтверждённых руководствах для модели {model} не нашлось ответа на этот вопрос. "
     "Посмотрите доступные материалы или передайте вопрос мотористу на дефектовку."
 )
+DEFECTION = "Рекомендуется дефектовка: передайте машину мотористу."
 
 
-def claim_kind(hit: SearchHit) -> ClaimKind:
-    """Строка таблицы и фрагмент с единицей измерения — норматив, его текст идёт дословно."""
-    if hit.kind == "table_row":
-        return "norm"
-    ruled = next((kind for kind, pattern in KIND_RULES if pattern.search(hit.excerpt)), None)
-    if ruled:
-        return ruled
-    return "norm" if any(term.startswith("zu") for term in terms(hit.excerpt)) else "check"
-
-
-def covers(term: str, known: set[str]) -> bool:
-    if is_exact(term) or len(term) < 5:
-        return term in known
-    return any(word.startswith(term[:-1]) for word in known)
+@dataclass(frozen=True)
+class Found:
+    kind: ClaimKind
+    hit: SearchHit
+    excerpt: Excerpt
+    score: tuple = ()  # чем меньше, тем лучше выдержка отвечает на вопрос
+    ordinal: int = 0
 
 
 def mentioned(name: str, question: str) -> bool:
@@ -91,11 +175,211 @@ def unapproved_revisions(store: KnowledgeStore, applicability: Applicability, qu
     ]
 
 
+def intent_of(question: str) -> Intent:
+    return next((name for name, pattern in INTENTS if pattern.search(question)), None)
+
+
+def subject(question: str, model: str) -> tuple[Asked, str]:
+    """Значимые слова вопроса с синонимами и поисковый запрос с теми же синонимами."""
+    text = re.sub(re.escape(model), " ", question, flags=re.IGNORECASE)
+    for pattern, full in SHORTHAND:
+        text = pattern.sub(full, text)
+    asked: Asked = []
+    for term in dict.fromkeys(terms(INTENT_PHRASES.sub(" ", text))):
+        if term in GENERIC or term in INTENT_WORDS:
+            continue
+        same = [group for group in SYNONYMS if any(similar(term, word) for word in group)]
+        same += [to for since, to in ONE_WAY if any(similar(term, word) for word in since)]
+        group = frozenset({term}).union(*same)
+        if group not in asked:
+            asked.append(group)
+    extra = " ".join(sorted({word for group in asked for word in group if len(group) > 1}))
+    return asked, f"{text} {extra}"
+
+
+def pages(store: KnowledgeStore, hits: list[SearchHit]) -> list[tuple[SearchHit, sqlite3.Row, list[sqlite3.Row]]]:
+    """Фрагмент каждой находки вместе с остальными фрагментами его страницы."""
+    rows = store.evidence([hit.evidence_id for hit in hits])
+    cache: dict[tuple[str, str, int], list[sqlite3.Row]] = {}
+    with store.connect() as database:
+        for hit in hits:
+            key = (hit.document_id, hit.revision, hit.pdf_page)
+            if key not in cache:
+                cache[key] = database.execute(
+                    "SELECT * FROM fragments WHERE document_id = ? AND revision = ? AND pdf_page = ? ORDER BY ordinal",
+                    key,
+                ).fetchall()
+    return [(hit, rows[hit.evidence_id], cache[hit.document_id, hit.revision, hit.pdf_page]) for hit in hits]
+
+
+def claim_kind(intent: Intent, quantity: bool, procedure: bool, hit: SearchHit, found: Excerpt) -> ClaimKind:
+    """Тип задаёт вопрос, а не случайное слово фрагмента. Строка таблицы и число с единицей — норматив."""
+    if intent in ("risk", "cause"):
+        return intent
+    if quantity or found.valued or hit.kind == "table_row":
+        return "norm"
+    if intent == "repair" or (procedure and intent != "check"):
+        return "repair"
+    return "check"
+
+
+def foreign(model: str, text: str) -> bool:
+    """Текст назван для других модификаций той же марки, а модель сессии в нём не названа."""
+    brand, code = re.match(r"([^\W\d]*)[-\s]*(.*)", model).groups()
+    if not brand or not code:
+        return False
+    named = [
+        name for found in re.findall(rf"{brand}\s?-\s?(\d[\w./-]*)", text, re.IGNORECASE) for name in found.split("/")
+    ]
+    if re.search(rf"{brand}-\s", text, re.IGNORECASE):
+        # Шапка таблицы по модификациям: марка и коды разнесены по строкам, «УМ-  УМ-  …  71201-40  71221».
+        named += re.findall(rf"(?<![\d.,]){code[:2]}\d+[\w-]*", text)
+    names = [name.rstrip(".,-").casefold() for name in named]
+    code = code.casefold()
+    return bool(names) and not any(code.startswith(name) or name.startswith(f"{code}-") for name in names)
+
+
+def page_head(page: list[sqlite3.Row]) -> str:
+    return " ".join(" ".join(row["text"].split())[:200] for row in page[:2])
+
+
+def numbers(text: str) -> set[str]:
+    """Значения для сверки страниц. Целые до 10 («±2°», «1 раз», «в два приёма») совпадают случайно и не в счёт."""
+    return {
+        found.replace(",", ".").rstrip("0").rstrip(".") if "," in found or "." in found else found
+        for found in NUMBER.findall(REFERENCE.sub(" ", text))
+        if not found.isdigit() or int(found) >= 10
+    }
+
+
+def tight(found: Excerpt) -> bool:
+    """Чем меньше слов вопроса в выдержке, тем плотнее они должны стоять."""
+    if found.own <= 2:
+        return found.spread <= 1 and not found.joined  # «(масс). 4. Для двигателей» не «масса двигателя»
+    return found.spread <= (found.own + 1 if found.joined else 2 * found.own)
+
+
+def conditional(asked: Asked, text: str) -> bool:
+    """Слова вопроса стоят только в условии: «расход топлива при номинальной мощности» не значение мощности."""
+    return not tightness(marks(asked, CONDITION.sub(" ", NUMBER.sub(" ", text))))[0]
+
+
+def phrases(question: list[str], text: str) -> int:
+    """Сколько пар соседних слов вопроса стоят рядом и в выдержке."""
+    pairs = set(pairwise(terms(POINTER.sub(" ", text))))
+    return sum(any(similar(a, c) and similar(b, d) for c, d in pairs) for a, b in pairwise(question))
+
+
+def manual_evidence(store: KnowledgeStore, model: str, question: str, asked: Asked, query: str) -> list[Found]:
+    """Выдержки, каждая из которых сама покрывает вопрос: лучшая, части того же ответа и согласные с ней по числам."""
+    intent = intent_of(question)
+    quantity = intent not in ("risk", "cause") and QUANTITY.search(question) is not None
+    procedure = PROCEDURE.search(question) is not None
+    condition = CONDITION.search(question) is not None
+    accept = VERDICT.search if intent == "risk" else None
+    tail = "open" if intent == "cause" else "steps" if procedure and not quantity else None
+    words = terms(question)
+    hints = [frozenset({term}) for term in dict.fromkeys(words) if term in GENERIC]
+    if quantity and len(asked) == 1:
+        # «Какая масса двигателя?»: одно слово без «двигателя» отвечало бы массой стартера, «Какой зазор?» — любым зазором.
+        asked = [*asked, *hints]
+        if len(asked) == 1:
+            return []
+    found, seen = [], set()
+    for hit, row, page in pages(store, search(store, model, query, SEARCH_DEPTH)):
+        part = excerpt(row, page, asked, accept, tail=tail)
+        if part is None or not tight(part) or foreign(model, part.text) or foreign(model, page_head(page)):
+            continue
+        if part.text in seen:
+            continue  # строки одной группы таблицы дают одну и ту же выдержку
+        seen.add(part.text)
+        if tail and part.bare:
+            continue  # заголовок без шагов под ним на «как» и «почему» не отвечает
+        if quantity and not (part.valued or (part.numeric and (hit.kind == "table_row" or SEQUENCE.search(part.text)))):
+            continue
+        if quantity and not condition and conditional(asked, part.core):
+            continue
+        score = (
+            -part.own,
+            part.spread,
+            not (quantity and NORMATIVE.search(part.text)),
+            -phrases(words, part.core),
+            not (tail and part.lead),
+            -tightness(marks(hints, part.core))[0],
+            part.noise,
+            hit.rank,
+        )
+        found.append(Found(claim_kind(intent, quantity, procedure, hit, part), hit, part, score, row["ordinal"]))
+    found.sort(key=lambda item: item.score)
+    if not found:
+        return []
+    # Строки одной таблицы или шаги одного раздела, покрывшие вопрос наравне с лучшей выдержкой, — части одного ответа:
+    # выбрать из них одну значило бы ответить наугад. На «сколько» и «какой» идут только равные лучшей строке.
+    parts = [item for item in found if item.excerpt.group]
+    same = [
+        item
+        for item in parts
+        if (item.hit.document_id, item.excerpt.group) == (parts[0].hit.document_id, parts[0].excerpt.group)
+        and (not quantity or item.score[:2] == found[0].score[:2])
+    ]
+    same.sort(key=lambda item: (item.hit.pdf_page, item.ordinal))
+    chosen = found[:1] if found[0] not in same else same[:MAX_PARTS]
+    if not quantity:
+        return chosen if found[0] in same else [*chosen, *same[:MAX_PARTS]]
+    if len(chosen) > 1:
+        return chosen
+    value = numbers(chosen[0].excerpt.text)
+    for item in found[1:]:
+        shared = value & numbers(item.excerpt.text)
+        agree = shared == value if len(value) <= 2 else len(shared) >= 2
+        if value and agree and all(item.hit.pdf_page != other.hit.pdf_page for other in chosen):
+            chosen.append(item)
+    return chosen[:MAX_EVIDENCE]
+
+
+def card_evidence(
+    store: KnowledgeStore, model: str, cards: CardSet, code: str, kinds: tuple[ClaimKind, ...]
+) -> list[Found]:
+    """Выдержки по запросам карточки отклонения: по одной на утверждение нужного типа."""
+    found = []
+    for claim in cards.cards[code].claims:
+        if claim.kind not in kinds:
+            continue
+        need = [clean(part).casefold() for part in claim.require]
+        asked = [frozenset({term}) for term in dict.fromkeys(terms(claim.query))]
+
+        def accept(text: str, need: list[str] = need) -> bool:
+            return all(part in text.casefold() for part in need)
+
+        for hit, row, page in pages(store, search(store, model, claim.query, SEARCH_DEPTH)):
+            part = excerpt(row, page, asked, accept, strict=False, tail=None if claim.kind == "norm" else "open")
+            if part is not None:
+                found.append(Found(claim.kind, hit, part))
+                break
+    return found
+
+
+def to_evidence(store: KnowledgeStore, found: list[Found]) -> list[Evidence]:
+    """Цитаты по контракту MVP с короткой выдержкой вместо текста страницы. Повтор фрагмента отбрасывается."""
+    unique = list({item.hit.evidence_id: item for item in found}.values())
+    unique.sort(key=lambda item: KIND_ORDER.index(item.kind))
+    records = store.citations([item.hit.evidence_id for item in unique])
+    return [
+        Evidence(item.kind, Citation.model_validate(record | {"excerpt": item.excerpt.text}))
+        for item, record in zip(unique, records, strict=True)
+    ]
+
+
 def answer_question(
-    store: KnowledgeStore, result: DiagnosticResult, question: str, compose: Composer = compose_verbatim
+    store: KnowledgeStore,
+    result: DiagnosticResult,
+    question: str,
+    compose: Composer = compose_verbatim,
+    cards: CardSet | None = None,
 ) -> Answer:
     model = result.engine_model
     not_found = NOT_FOUND.format(model=model)
+    observations: list[str] = []
     try:
         known, unknown_models = other_models(store, model, question)
         if known:
@@ -118,27 +402,43 @@ def answer_question(
                 f"Редакция {', '.join(revisions)} не подтверждена для модели {model}. "
                 "Уточните у моториста, можно ли ею пользоваться, или спросите без указания редакции.",
             )
-        asked = [
-            term
-            for term in terms(re.sub(re.escape(model), " ", question, flags=re.IGNORECASE))
-            if term not in QUESTION_WORDS
-        ]
-        if not asked:
+        asked, query = subject(question, model)
+        intent = intent_of(question)
+        code = result.anomaly_code
+        if not asked and (intent is None or code is None):
             return clarify(result.result_id, "Уточните, о какой детали, узле или параметре вопрос.")
         if not applicability.revisions:
             return abstain(result.result_id, not_found)
-        hits = search(store, model, question, SEARCH_DEPTH)
-        if not hits:
-            return abstain(result.result_id, not_found)
-        chosen = [hit for hit in hits if hit.score <= hits[0].score * SCORE_BAND][:MAX_EVIDENCE] or hits[:1]
-        conflict = revision_conflict(applicability, chosen)
+        if asked:
+            found = manual_evidence(store, model, question, asked, query)
+            message = f"Ответ по руководству для модели {model}. Сверьте значения со страницей источника."
+            if not found:
+                return abstain(result.result_id, not_found)
+        else:
+            cards = load_cards() if cards is None else cards
+            if code not in cards.cards:
+                return abstain(
+                    result.result_id,
+                    f"Данных недостаточно: для отклонения {code} нет проверенной карточки причин и проверок, "
+                    f"а узел в вопросе не назван. {DEFECTION}",
+                )
+            found = card_evidence(store, model, cards, code, CONTEXT_KINDS[intent])
+            if not found:
+                return abstain(
+                    result.result_id,
+                    f"Данных недостаточно: в руководствах модели {model} не нашлось {CONTEXT_SUBJECT[intent]} "
+                    f"по отклонению {code}. {DEFECTION}",
+                )
+            title = getattr(cards.cards[code], "title", None)
+            observations = [f"Вопрос отнесён к отклонению сессии: {code}{f' «{title}»' if title else ''}."]
+            message = (
+                f"Ответ по отклонению {code} и руководству для модели {model}. Прямого ответа на вопрос в руководстве "
+                "может не быть: ниже то, что оно говорит об этом отклонении. Решение принимает механик после проверок."
+            )
+        conflict = revision_conflict(applicability, (item.hit for item in found))
         if conflict:
             return clarify(result.result_id, conflict)
-        covered = {term for hit in chosen for term in terms(" ".join(filter(None, (hit.section, hit.excerpt))))}
-        if not all(covers(term, covered) for term in asked):
-            return abstain(result.result_id, not_found)
-        evidence = to_evidence(store, [(claim_kind(hit), hit) for hit in chosen])
+        evidence = to_evidence(store, found)
     except sqlite3.Error:
         return abstain(result.result_id, "База руководств недоступна. Передайте вопрос мотористу на дефектовку.")
-    message = f"Ответ по руководству для модели {model}. Сверьте значения со страницей источника."
-    return compose(Draft(result.result_id, message, [], evidence, question))
+    return compose(Draft(result.result_id, message, observations, evidence, question))
