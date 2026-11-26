@@ -27,3 +27,20 @@ uv run --locked uvicorn app.main:app
 ```console
 uv run --locked python -m pytest
 ```
+
+## Предпросмотр дефектовки
+
+Для пригодного отклонения (`state=anomaly`) сервер готовит черновик заявки. Предпросмотр заявку не создаёт.
+
+```http
+PUT /api/vehicles/demo-vehicle-01/sessions/demo-session-002/defect-preview
+{"result_id": "demo-result-002", "expected_preview_revision": null, "comment": "Стук на холостых", "priority": "routine"}
+```
+
+Ответ — `{result_id, preview_revision, draft: {summary, priority, checks}}`. Поля `comment` и `priority` можно опустить. Каждый запрос задаёт черновик целиком и сохраняет новую ревизию в таблице `defect_previews` той же базы.
+
+- Первый предпросмотр создаётся с `expected_preview_revision=null`. При правке передаётся текущая ревизия, сервер возвращает следующую. Любое несовпадение даёт `409 stale_preview`.
+- `checks` собираются из утверждений `kind=check` заключения вместе с полными цитатами. Проверки без источника в черновик не попадают.
+- По умолчанию `priority=priority_review`. Без проверок с источником сервер ставит `manual_assessment` и `checks=[]`, другой приоритет даёт `422 invalid_input`.
+- Замечание механика добавляется к `summary` и хранится в ревизии.
+- Старый или чужой `result_id` даёт `409 stale_result`. Норма, сбой проверки и запись плохого или неизвестного качества дают `409 request_not_allowed`.

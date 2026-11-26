@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.diagnostics import diagnostic_router
 from app.api.errors import ApiError, error_response
+from app.api.workorders import workorder_router
 from app.diagnostics.adapter import (
     DemoAdapter,
     DiagnosticAdapter,
@@ -19,6 +20,7 @@ from app.diagnostics.adapter import (
 )
 from app.diagnostics.assessment import Assessor, abstaining_assessor
 from app.storage.snapshots import SnapshotStore
+from app.storage.workorders import WorkorderStore
 
 
 DIAGNOSTIC_ERRORS = {
@@ -40,10 +42,12 @@ def create_app(
     if db_path is None:
         db_path = Path(os.environ.get("DIGITAL_MECHANIC_DB", "data/digital-mechanic.sqlite3"))
     store = SnapshotStore(db_path)
+    workorders = WorkorderStore(db_path)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         store.initialize()
+        workorders.initialize()
         yield
 
     application = FastAPI(title="Цифровой механик", lifespan=lifespan)
@@ -64,6 +68,7 @@ def create_app(
         return error_response(422, "invalid_input", "Проверьте входные поля запроса.")
 
     application.include_router(diagnostic_router(adapter, store, assessor))
+    application.include_router(workorder_router(adapter, store, workorders, assessor))
     return application
 
 
