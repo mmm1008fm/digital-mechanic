@@ -9,6 +9,7 @@ from app.diagnostics.adapter import DiagnosticNotFound, DiagnosticUnavailable, I
 from app.diagnostics.models import DiagnosticResult
 from app.diagnostics.neurodvs import NeuroDvsAdapter
 from app.diagnostics.presentation import MESSAGES, QUALITY_WARNING
+from app.diagnostics.screening import HIDDEN
 from app.main import create_app
 from app.storage.snapshots import SnapshotStore
 
@@ -193,7 +194,7 @@ def test_failed_recording_keeps_reason_apart(client, service):
     service.responses["T-4"] = diagnosis("T-4", "check_failed", description=reason)
     view = client.get(f"/api/vehicles/{VEHICLE}/sessions/T-4").json()
     assert (view["state"], view["diagnostic"]["status"]) == ("retry_recording", "check_failed")
-    assert view["diagnostic"]["failure_reason"] == reason
+    assert view["diagnostic"]["failure_reason"] == HIDDEN
     assert view["message"] == MESSAGES["retry_recording"]
     assert (view["assessment"], view["can_preview"], view["diagnostic"]["observations"]) == (None, False, [])
     assert all(view["diagnostic"][field] is None for field in ("anomaly_code", "anomaly_title", "anomaly_score"))
