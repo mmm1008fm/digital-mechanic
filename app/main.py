@@ -7,7 +7,12 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic_ai.models import Model
 
+from app.agent.chat import ChatAgent
+from app.agent.settings import llm_from_env, timeout_from_env
+from app.agent.usage import UsageStore
+from app.agent.workorders import StoredPreviews
 from app.api.chat import chat_router
 from app.api.diagnostics import diagnostic_router
 from app.api.errors import ApiError, error_response
@@ -25,6 +30,7 @@ from app.diagnostics.adapter import (
 )
 from app.diagnostics.assessment import Assessor, manual_assessor
 from app.diagnostics.neurodvs import NeuroDvsAdapter
+from app.diagnostics.screening import ScreenedAdapter
 from app.knowledge.registry import STATUSES, KnowledgeStore
 from app.knowledge.search import applicable_revisions
 from app.storage.snapshots import SnapshotStore
@@ -47,9 +53,13 @@ def create_app(
     assessor: Assessor | None = None,
     knowledge: KnowledgeStore | None = None,
     manuals_manifest: Path | None = None,
+    llm: Model | None = None,
 ) -> FastAPI:
+    """`llm` подменяет модель агента в тестах. Без него модель берётся из окружения."""
     if adapter is None:
         adapter = NeuroDvsAdapter.from_environment() if os.environ.get("MOCK_ML_URL") else DemoAdapter()
+    demo = isinstance(adapter, DemoAdapter)
+    adapter = ScreenedAdapter(adapter)
     if db_path is None:
         db_path = Path(os.environ.get("DIGITAL_MECHANIC_DB", "data/digital-mechanic.sqlite3"))
     if knowledge is None:
@@ -62,17 +72,27 @@ def create_app(
         assessor = manual_assessor(knowledge)
     store = SnapshotStore(db_path)
     workorders = WorkorderStore(db_path)
+    usage = UsageStore(db_path)
+    agent = ChatAgent(
+        adapter,
+        store,
+        assessor,
+        knowledge,
+        StoredPreviews(workorders, assessor),
+        usage,
+        llm or llm_from_env(),
+        timeout_from_env(),
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         store.initialize()
         workorders.initialize()
+        usage.initialize()
         knowledge.initialize()
         if manuals_manifest is not None:
             knowledge.import_manifest(manuals_manifest)
-        elif isinstance(adapter, DemoAdapter) and not applicable_revisions(
-            knowledge, DEMO_VEHICLE.engine_model, STATUSES
-        ).revisions:
+        elif demo and not applicable_revisions(knowledge, DEMO_VEHICLE.engine_model, STATUSES).revisions:
             knowledge.import_manifest(DEMO_MANIFEST)
         yield
 
@@ -104,7 +124,7 @@ def create_app(
     application.include_router(diagnostic_router(adapter, store, assessor))
     application.include_router(question_router(adapter, store, knowledge))
     application.include_router(workorder_router(adapter, store, workorders, assessor))
-    application.include_router(chat_router(adapter, store, assessor))
+    application.include_router(chat_router(agent))
     application.include_router(manual_router(knowledge))
     application.mount("/", StaticFiles(directory=WEB_ROOT, html=True), name="web")
     return application
