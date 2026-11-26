@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from collections import Counter
 from dataclasses import dataclass, field
@@ -36,6 +37,9 @@ class Fragment:
     headers: list[str] = field(default_factory=list)
     cells: list[str] = field(default_factory=list)
     continued_from_page: int | None = None
+    source: str = "text"  # text | ocr
+    flags: list[str] = field(default_factory=list)
+    raw_lines: list[str] = field(default_factory=list, repr=False)
 
     @property
     def codes(self) -> list[str]:
@@ -55,6 +59,35 @@ class _Table:
     caption: str
     headers: list[str]
     start_page: int
+
+
+SUSPECT_DIGIT = re.compile(r"(?<=[0-9])[OoОоlIЗзSsБб]|[OoОоlIЗзSsБб](?=[0-9])")
+DECIMAL_POINT = re.compile(r"(?<![0-9.])[0-9]+\.[0-9]{1,3}(?![0-9.])")
+MIN_CONFIDENCE = 0.9
+
+
+def ocr_flags(fragment: Fragment, confidence: float) -> list[str]:
+    """Признаки, по которым число из OCR нельзя выдавать без сверки."""
+    flags = []
+    if confidence < MIN_CONFIDENCE:
+        flags.append(f"низкая уверенность OCR {confidence:.2f}")
+    values = fragment.cells or [fragment.text]
+    if any(SUSPECT_DIGIT.search(value) for value in values):
+        flags.append("буква рядом с цифрой")
+    if any(DECIMAL_POINT.search(PART_CODE.sub(" ", value)) for value in values):
+        flags.append("точка вместо запятой в числе")
+    return flags
+
+
+def load_ocr(path: Path | None) -> dict[int, list[tuple[str, float]]]:
+    """Файл результата OCR: {pages: [{pdf_page, lines: [{text, confidence}]}]}."""
+    if path is None:
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return {
+        page["pdf_page"]: [(line["text"], float(line.get("confidence", 1.0))) for line in page["lines"]]
+        for page in data["pages"]
+    }
 
 
 def page_lines(path: Path) -> list[list[str]]:
@@ -102,8 +135,14 @@ def _columns(line: str) -> list[str]:
     return [part.strip() for part in COLUMN_GAP.split(line.strip()) if part.strip()]
 
 
-def extract_fragments(path: Path) -> list[Fragment]:
+def extract_fragments(path: Path, ocr_path: Path | None = None) -> list[Fragment]:
     pages = page_lines(path)
+    ocr = load_ocr(ocr_path)
+    confidence: dict[int, dict[str, float]] = {}
+    for number, recognized in ocr.items():
+        if 1 <= number <= len(pages) and not any(line.strip() for line in pages[number - 1]):
+            pages[number - 1] = [text for text, _ in recognized]
+            confidence[number] = {_norm(text): value for text, value in recognized}
     running = _running_lines(pages)
     fragments: list[Fragment] = []
     tables: dict[str, _Table] = {}
@@ -145,16 +184,23 @@ def extract_fragments(path: Path) -> list[Fragment]:
                             headers=table.headers,
                             cells=cells,
                             continued_from_page=continued_from,
+                            raw_lines=[row],
                         )
                     )
                 continue
             text = " ".join(line.strip() for line in block)
             if len(block) == 1 and len(text) <= 80 and not text.endswith(".") and HEADING.match(text) and not TOC_LEADER.search(text):
                 section = text
-                page_fragments.append(Fragment("heading", pdf_page, printed, 0, text, section=section))
+                page_fragments.append(Fragment("heading", pdf_page, printed, 0, text, section=section, raw_lines=block))
             else:
-                page_fragments.append(Fragment("paragraph", pdf_page, printed, 0, text, section=section))
+                page_fragments.append(
+                    Fragment("paragraph", pdf_page, printed, 0, text, section=section, raw_lines=block)
+                )
         for ordinal, fragment in enumerate(page_fragments, start=1):
             fragment.ordinal = ordinal
+            if pdf_page in confidence:
+                fragment.source = "ocr"
+                score = min((confidence[pdf_page].get(_norm(line), 1.0) for line in fragment.raw_lines), default=1.0)
+                fragment.flags = ocr_flags(fragment, score)
         fragments.extend(page_fragments)
     return fragments

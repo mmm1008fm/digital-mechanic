@@ -21,12 +21,12 @@ from pathlib import Path
 from pypdf import PdfReader
 
 from app.knowledge.evidence import citation, stable_evidence_id
-from app.knowledge.extract import Fragment, extract_fragments
+from app.knowledge.extract import PART_CODE, Fragment, extract_fragments
 from app.knowledge.text import terms
 
 STATUSES = {"approved", "under_review", "withdrawn"}
 # Версия схемы и правил evidence_id. При росте локальная база пересобирается импортом.
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (
@@ -63,6 +63,10 @@ CREATE TABLE IF NOT EXISTS fragments (
     text TEXT NOT NULL,
     search_text TEXT NOT NULL,
     codes TEXT NOT NULL,
+    source TEXT NOT NULL,
+    review_flags TEXT NOT NULL,
+    verified INTEGER NOT NULL,
+    verified_by TEXT,
     FOREIGN KEY (document_id, revision) REFERENCES documents (document_id, revision) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS fragments_document ON fragments (document_id, revision, pdf_page, ordinal);
@@ -192,7 +196,7 @@ class KnowledgeStore:
             database.executescript(SCHEMA)
             database.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
-    def import_document(self, meta: DocumentMeta, pdf_path: Path) -> ImportResult:
+    def import_document(self, meta: DocumentMeta, pdf_path: Path, ocr_path: Path | None = None) -> ImportResult:
         digest = sha256_of(pdf_path)
         with self.connect() as database:
             database.execute("BEGIN IMMEDIATE")
@@ -219,7 +223,7 @@ class KnowledgeStore:
                     f"Файл уже зарегистрирован как {owner['document_id']}@{owner['revision']}"
                 )
             stored = self._store_original(pdf_path, digest)
-            fragments = extract_fragments(stored)
+            fragments = extract_fragments(stored, ocr_path)
             page_count = len(PdfReader(stored).pages)
             database.execute(
                 "INSERT INTO documents VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -227,7 +231,7 @@ class KnowledgeStore:
             )
             self._update_meta(database, meta)
             database.executemany(
-                "INSERT INTO fragments VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO fragments VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 [
                     (
                         evidence_id,
@@ -245,6 +249,10 @@ class KnowledgeStore:
                         fragment.text,
                         fragment.search_text(),
                         json.dumps(fragment.codes),
+                        fragment.source,
+                        json.dumps(fragment.flags, ensure_ascii=False),
+                        0 if fragment.flags else 1,
+                        None,
                     )
                     for evidence_id, fragment in zip(evidence_ids_for(meta, fragments), fragments, strict=True)
                 ],
@@ -301,7 +309,8 @@ class KnowledgeStore:
                 engine_models=tuple(entry["engine_models"]),
                 status=entry["status"],
             )
-            results.append(self.import_document(meta, (manifest_path.parent / entry["file"]).resolve()))
+            ocr = (manifest_path.parent / entry["ocr"]).resolve() if entry.get("ocr") else None
+            results.append(self.import_document(meta, (manifest_path.parent / entry["file"]).resolve(), ocr))
         return results
 
     def document(self, document_id: str, revision: str) -> DocumentRecord | None:
@@ -346,3 +355,40 @@ class KnowledgeStore:
         if unknown:
             raise RegistryError(f"Неизвестные evidence_id: {', '.join(unknown)}")
         return [citation(rows[evidence_id]) for evidence_id in evidence_ids]
+
+    def review_queue(self) -> list[sqlite3.Row]:
+        """Фрагменты, которые нельзя выдавать до сверки по оригиналу."""
+        with self.connect() as database:
+            return database.execute(
+                "SELECT * FROM fragments WHERE verified = 0 ORDER BY document_id, revision, pdf_page, ordinal"
+            ).fetchall()
+
+    def verify(self, evidence_id: str, actor: str, corrected: list[str] | str | None = None) -> None:
+        """Моторист сверил фрагмент с оригиналом. `corrected` — исправленные ячейки или текст.
+
+        `evidence_id` не меняется: он описывает место в документе, а исправленный
+        текст становится тем, что видит поиск и цитата.
+        """
+        with self.connect() as database:
+            row = database.execute("SELECT * FROM fragments WHERE evidence_id = ?", (evidence_id,)).fetchone()
+            if row is None:
+                raise RegistryError(f"Неизвестный evidence_id {evidence_id}")
+            text, cells, search_text = row["text"], json.loads(row["cells"]), row["search_text"]
+            if corrected is not None:
+                if row["kind"] == "table_row":
+                    if not isinstance(corrected, list) or len(corrected) != len(cells):
+                        raise RegistryError("Для строки таблицы передайте все ячейки")
+                    cells, text = corrected, " ".join(corrected)
+                    pairs = "; ".join(
+                        f"{head}: {cell}" for head, cell in zip(json.loads(row["headers"]), cells, strict=False)
+                    )
+                    search_text = f"{row['table_caption']}. {pairs}"
+                else:
+                    text = search_text = corrected if isinstance(corrected, str) else " ".join(corrected)
+            database.execute(
+                "UPDATE fragments SET text = ?, cells = ?, search_text = ?, codes = ?, verified = 1, verified_by = ? "
+                "WHERE evidence_id = ?",
+                (text, json.dumps(cells, ensure_ascii=False), search_text,
+                 json.dumps(sorted(set(PART_CODE.findall(text)))), actor, evidence_id),
+            )
+            self._index(database, row["document_id"], row["revision"])
