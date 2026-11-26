@@ -14,9 +14,10 @@ from app.storage.workorders import WorkorderStore
 from app.workorders.context import current_actor
 from app.workorders.delivery import RULES
 from app.workorders.toir import ToirClient
-from test_defect_preview import error_code, put, sourced_assessor
+from test_defect_preview import SESSIONS, error_code, put, sourced_assessor
 from test_defect_requests import confirm
 
+SESSION = f"{SESSIONS}/demo-session-002"
 MANUAL = "Руководство по ремонту двигателя УЧ-ДВС-А"
 TICKET = {
     "vehicle_id": "demo-vehicle-01",
@@ -277,3 +278,21 @@ def test_retry_rejects_unknown_fields(path):
         response = client.post(f"/api/defect-requests/{body['request_id']}/delivery", json={"force": True})
         assert response.status_code == 422
 
+
+def test_session_reports_preview_revision_and_request(path):
+    def state(client, session=SESSION):
+        view = client.get(session).json()
+        return view["preview_revision"], view["defect_request_id"]
+
+    with app(path) as client:
+        assert state(client) == (None, None)
+        put(client, None)
+        assert state(client) == (1, None)
+        assert put(client, 1, comment="Стук на холостых.").json()["preview_revision"] == 2
+        assert state(client) == (2, None)
+        request_id = confirm(client, 2).json()["request_id"]
+    with app(path) as reloaded:
+        assert state(reloaded) == (2, request_id)
+        assert state(reloaded, f"{SESSIONS}/demo-session-001") == (None, None)
+        assert error_code(put(reloaded, 2)) == "already_confirmed"
+        assert confirm(reloaded, 2).json()["request_id"] == request_id

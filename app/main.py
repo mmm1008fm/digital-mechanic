@@ -107,7 +107,7 @@ def create_app(
     async def handle_manual_unavailable(_: Request, __: ManualUnavailable) -> JSONResponse:
         return error_response(410, "manual_unavailable", "Файл руководства недоступен или не совпадает с реестром.")
 
-    application.include_router(diagnostic_router(adapter, store, assessor))
+    application.include_router(diagnostic_router(adapter, store, assessor, workorders))
     application.include_router(question_router(adapter, store, knowledge))
     application.include_router(workorder_router(adapter, store, workorders, assessor, knowledge, toir))
     application.include_router(chat_router(adapter, store, assessor))

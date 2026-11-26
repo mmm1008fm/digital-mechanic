@@ -89,6 +89,15 @@ class WorkorderStore:
             )
         return Preview(result_id=result_id, preview_revision=revision, draft=draft)
 
+    def preview_state(self, actor: Actor, result_id: str) -> tuple[int | None, str | None]:
+        """Последняя ревизия предпросмотра и номер подтверждённой заявки по снимку."""
+        with closing(sqlite3.connect(self.path)) as database:
+            request = database.execute(
+                "SELECT request_id FROM defect_requests WHERE fleet_id = ? AND result_id = ?",
+                (actor.fleet_id, result_id),
+            ).fetchone()
+            return latest_revision(database, result_id), request and request[0]
+
     def confirm(
         self, actor: Actor, current: DiagnosticResult, result_id: str, revision: int, transfer: bool
     ) -> tuple[DefectRequest, Delivery, bool]:
