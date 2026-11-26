@@ -1,4 +1,4 @@
-from app.api.errors import ApiError
+from app.api.errors import ApiError, request_not_allowed
 
 
 def stale_preview() -> ApiError:
@@ -7,3 +7,15 @@ def stale_preview() -> ApiError:
 
 def invalid_priority() -> ApiError:
     return ApiError(422, "invalid_input", "Без проверок с источником доступна только ручная оценка.")
+
+
+def already_confirmed() -> ApiError:
+    return ApiError(409, "already_confirmed", "Заявка по этому результату уже подтверждена.")
+
+
+def request_not_found() -> ApiError:
+    return ApiError(404, "not_found", "Заявка не найдена.")
+
+
+def not_anomaly() -> ApiError:
+    return request_not_allowed("Заявку можно готовить только по пригодной записи с отклонением.")
