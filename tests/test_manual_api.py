@@ -89,6 +89,24 @@ def test_changed_or_missing_stored_copy_is_reported(tmp_path):
         assert client.get("/api/manuals/demo-manual-b/demo-1/pdf").status_code == 410
 
 
+def test_old_citation_opens_old_revision_after_replacement(tmp_path):
+    corpus = tmp_path / "corpus"
+    shutil.copytree(DEMO, corpus, ignore=shutil.ignore_patterns("*.py", "__pycache__"))
+    with TestClient(create_app(db_path=tmp_path / "s.sqlite3", manuals_manifest=corpus / "manifest.json")) as client:
+        old = client.get("/api/manuals/demo-manual-a/demo-1/pdf").content
+    manifest = json.loads((corpus / "manifest.json").read_text(encoding="utf-8"))
+    for entry in manifest["documents"]:
+        if entry["document_id"] == "demo-manual-a":
+            entry["status"] = "approved" if entry["revision"] == "demo-2" else "withdrawn"
+    (corpus / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
+    with TestClient(create_app(db_path=tmp_path / "s.sqlite3", manuals_manifest=corpus / "manifest.json")) as client:
+        response = client.get("/api/manuals/demo-manual-a/demo-1/pdf")
+        assert response.status_code == 200
+        assert response.content == old
+        assert response.headers["x-manual-status"] == "withdrawn"
+        assert client.get("/api/manuals/demo-manual-a/demo-1/pages/6").json()["status"] == "withdrawn"
+
+
 def test_document_id_with_slash_space_and_cyrillic(tmp_path):
     corpus = tmp_path / "corpus"
     shutil.copytree(DEMO, corpus, ignore=shutil.ignore_patterns("*.py", "__pycache__"))
