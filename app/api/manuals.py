@@ -1,4 +1,5 @@
 from pathlib import Path
+from urllib.parse import quote
 
 from fastapi import APIRouter
 from fastapi.responses import FileResponse
@@ -26,7 +27,8 @@ class PageLink(BaseModel):
 
 
 def pdf_url(document_id: str, revision: str, pdf_page: int) -> str:
-    return f"/api/manuals/{document_id}/{revision}/pdf#page={pdf_page}"
+    """Обозначение документа может содержать «/», пробелы и кириллицу (например, «ЗМЗ-40904.10/40905.10 РЭ»)."""
+    return f"/api/manuals/{quote(document_id, safe='/')}/{quote(revision, safe='')}/pdf#page={pdf_page}"
 
 
 def manual_router(store: KnowledgeStore) -> APIRouter:
@@ -41,19 +43,19 @@ def manual_router(store: KnowledgeStore) -> APIRouter:
             raise ManualUnavailable
         return record, path
 
-    @router.get("/{document_id}/{revision}/pdf", response_class=FileResponse)
+    @router.get("/{document_id:path}/{revision}/pdf", response_class=FileResponse)
     def get_pdf(document_id: str, revision: str) -> FileResponse:
         """PDF зарегистрированной редакции. Открывается только файл из реестра с совпадающим хешем."""
         record, path = registered_file(document_id, revision)
         return FileResponse(
             path,
             media_type="application/pdf",
-            filename=f"{document_id}--{revision}.pdf",
+            filename=f"{document_id}--{revision}.pdf".replace("/", "_"),
             content_disposition_type="inline",
             headers={"X-Content-SHA256": record.sha256},
         )
 
-    @router.get("/{document_id}/{revision}/pages/{pdf_page}")
+    @router.get("/{document_id:path}/{revision}/pages/{pdf_page}")
     def get_page(document_id: str, revision: str, pdf_page: int) -> PageLink:
         """Ссылка на физическую страницу и её печатная метка."""
         record, _ = registered_file(document_id, revision)

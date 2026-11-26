@@ -1,4 +1,5 @@
 import io
+import json
 import shutil
 from pathlib import Path
 
@@ -66,3 +67,22 @@ def test_changed_or_missing_file_is_reported(tmp_path):
         assert response.json()["error"]["code"] == "manual_unavailable"
         (corpus / "demo-manual-b--demo-1.pdf").unlink()
         assert client.get("/api/manuals/demo-manual-b/demo-1/pdf").status_code == 410
+
+
+def test_document_id_with_slash_space_and_cyrillic(tmp_path):
+    corpus = tmp_path / "corpus"
+    shutil.copytree(DEMO, corpus, ignore=shutil.ignore_patterns("*.py", "__pycache__"))
+    manifest = json.loads((corpus / "manifest.json").read_text(encoding="utf-8"))
+    entry = next(item for item in manifest["documents"] if item["document_id"] == "demo-manual-b")
+    entry["document_id"] = "ЗМЗ-40904.10/40905.10 РЭ"
+    (corpus / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
+    with TestClient(create_app(db_path=tmp_path / "s.sqlite3", manuals_manifest=corpus / "manifest.json")) as client:
+        link = client.get("/api/manuals/ЗМЗ-40904.10/40905.10 РЭ/demo-1/pages/2").json()
+        assert link["url"] == "/api/manuals/%D0%97%D0%9C%D0%97-40904.10/40905.10%20%D0%A0%D0%AD/demo-1/pdf#page=2"
+        assert link["document_id"] == "ЗМЗ-40904.10/40905.10 РЭ"
+        response = client.get(link["url"].split("#")[0])
+        assert response.status_code == 200
+        assert response.headers["content-type"] == "application/pdf"
+        encoded = "/api/manuals/%D0%97%D0%9C%D0%97-40904.10%2F40905.10%20%D0%A0%D0%AD/demo-1/pdf"
+        assert client.get(encoded).status_code == 200
+        assert client.get("/api/manuals/ЗМЗ-40904.10/demo-1/pdf").status_code == 404
