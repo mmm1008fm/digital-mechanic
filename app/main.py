@@ -17,6 +17,7 @@ from app.api.chat import chat_router
 from app.api.diagnostics import diagnostic_router
 from app.api.errors import ApiError, error_response
 from app.api.manuals import ManualNotFound, ManualUnavailable, manual_router
+from app.api.quality import quality_router
 from app.api.questions import manual_answerer, question_router
 from app.api.workorders import workorder_router
 from app.diagnostics.adapter import (
@@ -141,6 +142,7 @@ def create_app(
     application.include_router(workorder_router(adapter, store, workorders, assessor, knowledge, toir))
     application.include_router(chat_router(agent))
     application.include_router(manual_router(knowledge, cards_path))
+    application.include_router(quality_router(knowledge, manual_answerer(cards_path), cards_path is not None))
     application.mount("/", StaticFiles(directory=WEB_ROOT, html=True), name="web")
     return application
 
