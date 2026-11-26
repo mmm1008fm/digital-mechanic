@@ -16,10 +16,13 @@ from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.knowledge.evidence import citation, stable_evidence_id
 from app.knowledge.extract import Fragment, extract_fragments
 from app.knowledge.text import terms
 
 STATUSES = {"approved", "under_review", "withdrawn"}
+# Версия схемы и правил evidence_id. При росте локальная база пересобирается импортом.
+SCHEMA_VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (
@@ -129,8 +132,17 @@ def sha256_of(path: Path) -> str:
     return digest.hexdigest()
 
 
-def evidence_id_for(meta: DocumentMeta, fragment: Fragment) -> str:
-    return f"{meta.document_id}@{meta.revision}#p{fragment.pdf_page}.{fragment.ordinal}"
+def evidence_ids_for(meta: DocumentMeta, fragments: list[Fragment]) -> list[str]:
+    seen: dict[tuple[int, str, str], int] = {}
+    result = []
+    for fragment in fragments:
+        content = fragment.search_text()
+        key = (fragment.pdf_page, fragment.kind, content)
+        seen[key] = seen.get(key, 0) + 1
+        result.append(
+            stable_evidence_id(meta.document_id, meta.revision, fragment.pdf_page, fragment.kind, content, seen[key])
+        )
+    return result
 
 
 class KnowledgeStore:
@@ -148,7 +160,14 @@ class KnowledgeStore:
     def initialize(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.connect() as database:
+            version = database.execute("PRAGMA user_version").fetchone()[0]
+            if version != SCHEMA_VERSION:
+                database.executescript(
+                    "DROP TABLE IF EXISTS fragment_index; DROP TABLE IF EXISTS fragments;"
+                    "DROP TABLE IF EXISTS document_models; DROP TABLE IF EXISTS documents;"
+                )
             database.executescript(SCHEMA)
+            database.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
     def import_document(self, meta: DocumentMeta, pdf_path: Path) -> ImportResult:
         digest = sha256_of(pdf_path)
@@ -187,7 +206,7 @@ class KnowledgeStore:
                 "INSERT INTO fragments VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 [
                     (
-                        evidence_id_for(meta, fragment),
+                        evidence_id,
                         meta.document_id,
                         meta.revision,
                         fragment.pdf_page,
@@ -203,7 +222,7 @@ class KnowledgeStore:
                         fragment.search_text(),
                         json.dumps(fragment.codes),
                     )
-                    for fragment in fragments
+                    for evidence_id, fragment in zip(evidence_ids_for(meta, fragments), fragments, strict=True)
                 ],
             )
             self._index(database, meta.document_id, meta.revision)
@@ -285,3 +304,21 @@ class KnowledgeStore:
                 "SELECT * FROM fragments WHERE document_id = ? AND revision = ? ORDER BY pdf_page, ordinal",
                 (document_id, revision),
             ).fetchall()
+
+    def evidence(self, evidence_ids: list[str]) -> dict[str, sqlite3.Row]:
+        if not evidence_ids:
+            return {}
+        with self.connect() as database:
+            rows = database.execute(
+                f"SELECT * FROM fragments WHERE evidence_id IN ({','.join('?' * len(evidence_ids))})",
+                evidence_ids,
+            ).fetchall()
+        return {row["evidence_id"]: row for row in rows}
+
+    def citations(self, evidence_ids: list[str]) -> list[dict]:
+        """Цитаты в порядке запроса. Неизвестный идентификатор — ошибка, а не пропуск."""
+        rows = self.evidence(evidence_ids)
+        unknown = [evidence_id for evidence_id in evidence_ids if evidence_id not in rows]
+        if unknown:
+            raise RegistryError(f"Неизвестные evidence_id: {', '.join(unknown)}")
+        return [citation(rows[evidence_id]) for evidence_id in evidence_ids]
