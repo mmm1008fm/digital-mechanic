@@ -9,7 +9,7 @@ from app.knowledge.evidence import (
     recall_at_k,
     stable_evidence_id,
 )
-from app.knowledge.extract import extract_fragments
+from app.knowledge.extract import Fragment, extract_fragments
 from app.knowledge.registry import (
     DocumentMeta,
     KnowledgeStore,
@@ -79,6 +79,17 @@ def test_duplicate_text_on_one_page_gets_distinct_ids():
     second = stable_evidence_id("d", "r", 1, "paragraph", "Повтор.", 2)
     assert first != second
     assert stable_evidence_id("d", "r", 1, "paragraph", "  повтор. ") == first
+
+
+def test_fragments_equal_after_normalization_get_distinct_ids():
+    fragments = [
+        Fragment("paragraph", 3, None, 0, "Ёмкость  бака."),
+        Fragment("paragraph", 3, None, 1, "емкость бака."),
+        Fragment("paragraph", 3, None, 2, "Ёмкость  бака."),
+    ]
+    ids = evidence_ids_for(META_A1, fragments)
+    assert len(set(ids)) == 3
+    assert ids[0] == stable_evidence_id("demo-manual-a", "demo-1", 3, "paragraph", "Ёмкость бака.")
 
 
 def test_one_of_two_required_pages_is_not_enough(store):
