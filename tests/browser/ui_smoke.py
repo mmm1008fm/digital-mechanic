@@ -29,6 +29,8 @@ with sync_playwright() as p:
         page.select_option("#session", "demo-session-001")
         page.wait_for_selector(".status-normal")
         check(page.is_visible("#ask-panel") and not page.is_visible("#order-panel"), f"{tag} real normal: вопросы есть, заявки нет")
+        check(page.is_visible("text=Рекомендация: продолжайте эксплуатацию"), f"{tag} real normal: рекомендация")
+        check(page.is_visible("#demo-note"), f"{tag} real demo: пометка учебных данных")
         page.select_option("#session", "demo-session-003")
         page.wait_for_selector(".status-retry")
         check(not page.is_visible("#ask-panel"), f"{tag} real check_failed: вопросов нет")

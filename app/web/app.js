@@ -260,6 +260,7 @@ function renderSession() {
   $("fact-result").textContent = diagnostic.result_id;
   $("fact-ml").textContent = diagnostic.model_version;
   $("context-facts").hidden = false;
+  $("demo-note").hidden = diagnostic.source !== "demo";
 
   const parts = [statusBox(meta.css, meta.icon, meta.title, view.message)];
   if (view.state === "retry_recording") {
@@ -279,8 +280,14 @@ function renderSession() {
       el("div", { id: "retry-instruction" }),
     );
   } else {
+    if (view.state === "normal") {
+      parts.push(el("p", {}, "Рекомендация: продолжайте эксплуатацию, следующая диагностика по графику ТО. "
+        + "Если механик слышит посторонний шум, запишите двигатель повторно."));
+    }
     if (view.state === "anomaly") {
+      const title = diagnostic.anomaly_title || view.anomaly_title || null;
       parts.push(
+        title ? el("p", { class: "anomaly-title" }, el("strong", {}, title)) : null,
         el("div", { class: "metrics" },
           diagnostic.anomaly_code ? badge(`Код: ${diagnostic.anomaly_code}`, "badge-warn") : null,
           el("span", {}, `Оценка отклонения ${percent(diagnostic.anomaly_score)}`),
