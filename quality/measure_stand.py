@@ -16,8 +16,7 @@ import tempfile
 from pathlib import Path
 
 from app.diagnostics.adapter import DemoAdapter
-from app.diagnostics.questions import answer_question
-from app.knowledge.answer import cards_answer
+from app.api.questions import manual_answerer
 from app.knowledge.registry import KnowledgeStore
 from quality.measure_b0 import DEMO_MANIFEST, git_commit, share
 from quality.measure_b1 import check_case
@@ -26,21 +25,21 @@ from quality.measure_b1 import check_case
 def measure_stand(store: KnowledgeStore, gold: dict, cards_path: Path | None = None) -> dict:
     base = DemoAdapter().get_result("demo-vehicle-01", "demo-session-002")
     rows, skipped = [], []
+    respond = manual_answerer(cards_path)
     for case in gold["cases"]:
         if case["engine_model"] is None:
             skipped.append(case["case_id"])
             continue
         result = base.model_copy(update={"engine_model": case["engine_model"]})
-        # Тот же порядок, что в маршруте вопросов: сначала карточки, если заданы, затем ответчик стенда.
-        by_card = cards_answer(store, cards_path, case["engine_model"], case["question"]) if cards_path else None
-        response = by_card or answer_question(store, result, case["question"]).model_dump()
+        # Та же функция, что в маршруте вопросов и в запасном пути чата.
+        response = respond(store, result, case["question"]).model_dump()
         rows.append(check_case(case, response))
     answers = [row for row in rows if row["expected"] == "answer"]
     # Знаменатель как в measure_b1: все вопросы с ожидаемым нормативом, а не только те, на которые дан ответ.
     with_norm = {case["case_id"] for case in gold["cases"] if case.get("expected_norm")}
     norms = [row for row in rows if row["case_id"] in with_norm]
     return {
-        "answerer": "stand: карточки B1, затем B0 и дословные выдержки" if cards_path else "stand (B0 и дословные выдержки, без карточек)",
+        "answerer": "stand: ответчик по руководству, при отказе карточки B1" if cards_path else "stand: ответчик по руководству, без карточек",
         "gold": gold["split"],
         "commit": git_commit(),
         "cases": len(rows),

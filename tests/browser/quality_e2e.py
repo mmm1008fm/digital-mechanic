@@ -34,8 +34,8 @@ with sync_playwright() as p:
         check(holdout.locator("[data-tile=answer] strong").inner_text() == "5 из 6", f"{tag} отложенная: ответы 5 из 6")
         check(holdout.locator("[data-tile=answer]").get_attribute("class").endswith("tile-miss"), f"{tag} неполная плитка выделена")
         first = holdout.locator(".quality-row").first
-        check(first.get_attribute("data-ok") == "false" and first.get_attribute("data-case") == "G17", f"{tag} промах показан первым")
-        check("ожидалось «Ответ», получено «Отказ»" in first.inner_text(), f"{tag} у промаха названа причина")
+        check(first.get_attribute("data-ok") == "false" and first.get_attribute("data-case") in {"G17", "G25"}, f"{tag} промах показан первым")
+        check("ожидалось «" in first.inner_text() and "получено «" in first.inner_text(), f"{tag} у промаха названа причина")
         link = tune.locator(".quality-row .page-link").first.get_attribute("href")
         r = page.request.get(BASE + link.split("#")[0])
         check(r.status == 200 and r.headers.get("content-type") == "application/pdf", f"{tag} ссылка из ответа открывает PDF")

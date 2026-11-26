@@ -34,16 +34,21 @@ class QuestionRequest(BaseModel):
 def manual_answerer(cards_path: Path | None, compose: Composer = compose_verbatim) -> ManualAnswerer:
     """Ответ по руководствам для маршрута вопросов и для запасного пути чата: один и тот же.
 
-    Сначала карточки проверенных фактов (B1), если они заданы и сами решают вопрос.
-    Иначе прежний ответчик без изменений.
+    Сначала ответчик по руководству: он знает сессию, отклонение и отвечает короткой
+    дословной выдержкой. Если он отказал, вопрос получают карточки проверенных фактов (B1):
+    они знают формулировки, которых нет в тексте руководства («ГБЦ», «на последнем проходе»).
+    Уточнение ответчика карточки не перебивают.
     """
 
     def respond(knowledge: KnowledgeStore, result: DiagnosticResult, question: str) -> Answer:
-        if cards_path is not None:
-            by_card = cards_answer(knowledge, cards_path, result.engine_model, question)
-            if by_card is not None:
-                return Answer(result_id=result.result_id, **by_card)
-        return answer_question(knowledge, result, question, compose)
+        answer = answer_question(knowledge, result, question, compose)
+        if answer.disposition != "abstain" or cards_path is None:
+            return answer
+        by_card = cards_answer(knowledge, cards_path, result.engine_model, question)
+        # Отказ карточки («условие вне норматива») ничего не добавляет к отказу ответчика.
+        if by_card is None or by_card["disposition"] == "abstain":
+            return answer
+        return Answer(result_id=result.result_id, **by_card)
 
     return respond
 
