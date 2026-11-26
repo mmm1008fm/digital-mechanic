@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.diagnostics.adapter import DemoAdapter
+from app.diagnostics.assessment import abstaining_assessor
 from app.diagnostics.models import Answer, Citation, Claim
 from app.main import create_app
 
@@ -44,6 +45,11 @@ def sourced_assessor(result):
         ],
         citations=CITATIONS,
     )
+
+
+@pytest.fixture(autouse=True)
+def knowledge_db(tmp_path, monkeypatch):
+    monkeypatch.setenv("DIGITAL_MECHANIC_KNOWLEDGE_DB", str(tmp_path / "knowledge.sqlite3"))
 
 
 @pytest.fixture
@@ -119,7 +125,7 @@ def test_parallel_first_previews_create_one_revision(client, path):
 
 
 def test_without_sources_only_manual_assessment(path):
-    with TestClient(create_app(db_path=path)) as client:
+    with TestClient(create_app(db_path=path, assessor=abstaining_assessor)) as client:
         response = put(client, None)
         assert response.status_code == 200
         assert response.json()["draft"]["checks"] == []
@@ -130,6 +136,14 @@ def test_without_sources_only_manual_assessment(path):
             assert response.status_code == 422
             assert error_code(response) == "invalid_input"
     assert len(stored(path)) == 2
+
+
+def test_demo_assessment_gives_sourced_checks(path):
+    with TestClient(create_app(db_path=path)) as client:
+        draft = put(client, None).json()["draft"]
+    assert draft["priority"] == "priority_review"
+    assert draft["checks"]
+    assert all(check["citations"] for check in draft["checks"])
 
 
 @pytest.mark.parametrize("number", [1, 3, 4, 5])

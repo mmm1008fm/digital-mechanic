@@ -11,6 +11,7 @@ from app.api.diagnostics import diagnostic_router
 from app.api.errors import ApiError, error_response
 from app.api.workorders import workorder_router
 from app.diagnostics.adapter import (
+    DEMO_VEHICLE,
     DemoAdapter,
     DiagnosticAdapter,
     DiagnosticError,
@@ -18,10 +19,14 @@ from app.diagnostics.adapter import (
     DiagnosticUnavailable,
     InvalidDiagnosticResult,
 )
-from app.diagnostics.assessment import Assessor, abstaining_assessor
+from app.diagnostics.assessment import Assessor, manual_assessor
+from app.knowledge.registry import STATUSES, KnowledgeStore
+from app.knowledge.search import applicable_revisions
 from app.storage.snapshots import SnapshotStore
 from app.storage.workorders import WorkorderStore
 
+
+DEMO_MANIFEST = Path(__file__).parent / "knowledge" / "demo" / "manifest.json"
 
 DIAGNOSTIC_ERRORS = {
     DiagnosticNotFound: (404, "not_found", "Машина или сессия не найдена.", False),
@@ -34,13 +39,16 @@ def create_app(
     adapter: DiagnosticAdapter | None = None,
     db_path: Path | None = None,
     assessor: Assessor | None = None,
+    knowledge: KnowledgeStore | None = None,
 ) -> FastAPI:
     if adapter is None:
         adapter = DemoAdapter()
-    if assessor is None:
-        assessor = abstaining_assessor
     if db_path is None:
         db_path = Path(os.environ.get("DIGITAL_MECHANIC_DB", "data/digital-mechanic.sqlite3"))
+    if knowledge is None:
+        knowledge = KnowledgeStore(Path(os.environ.get("DIGITAL_MECHANIC_KNOWLEDGE_DB", "data/knowledge.sqlite3")))
+    if assessor is None:
+        assessor = manual_assessor(knowledge)
     store = SnapshotStore(db_path)
     workorders = WorkorderStore(db_path)
 
@@ -48,6 +56,11 @@ def create_app(
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         store.initialize()
         workorders.initialize()
+        knowledge.initialize()
+        if isinstance(adapter, DemoAdapter) and not applicable_revisions(
+            knowledge, DEMO_VEHICLE.engine_model, STATUSES
+        ).revisions:
+            knowledge.import_manifest(DEMO_MANIFEST)
         yield
 
     application = FastAPI(title="Цифровой механик", lifespan=lifespan)
