@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
+from app.diagnostics.assessment import abstaining_assessor
 from app.main import create_app
 from test_defect_preview import RESULT, SESSIONS, SwitchingAdapter, error_code, put, sourced_assessor
 
@@ -16,6 +17,11 @@ SCHEMA_FIELDS = [
     "schema_version", "kind", "request_id", "source", "vehicle_id", "session_id",
     "result_id", "engine_model", "model_version", "summary", "priority", "checks", "confirmation",
 ]
+
+
+@pytest.fixture(autouse=True)
+def knowledge_db(tmp_path, monkeypatch):
+    monkeypatch.setenv("DIGITAL_MECHANIC_KNOWLEDGE_DB", str(tmp_path / "knowledge.sqlite3"))
 
 
 @pytest.fixture
@@ -140,11 +146,22 @@ def test_no_request_without_usable_anomaly(client, path, number):
 
 
 def test_manual_assessment_request_without_sources(path):
-    with TestClient(create_app(db_path=path)) as client:
+    with TestClient(create_app(db_path=path, assessor=abstaining_assessor)) as client:
         put(client, None)
         payload = confirm(client, 1).json()["payload"]
     assert payload["checks"] == []
     assert payload["priority"] == "manual_assessment"
+
+
+@pytest.mark.parametrize(
+    "extra", [{"actor_id": "someone"}, {"confirmed_at": "2020-01-01T00:00:00Z"}, {"request_id": "chosen"}]
+)
+def test_client_cannot_set_server_fields(client, path, extra):
+    put(client, None)
+    response = client.post(REQUESTS, json={"result_id": RESULT, "preview_revision": 1, **extra})
+    assert response.status_code == 422
+    assert error_code(response) == "invalid_input"
+    assert stored(path) == []
 
 
 def test_unknown_request_and_session(client):
