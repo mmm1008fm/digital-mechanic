@@ -89,6 +89,8 @@ def load_cards(store: KnowledgeStore, path: Path) -> CardSet:
             ]
             if len(found) != 1:
                 raise CardError(f"{raw['card_id']}: место {locator} найдено {len(found)} раз")
+            if not found[0]["verified"]:
+                raise CardError(f"{raw['card_id']}: место {locator} не сверено после OCR")
             evidence_ids.append(found[0]["evidence_id"])
             texts.append(normalize_units(found[0]["search_text"]))
         norm = raw.get("norm")

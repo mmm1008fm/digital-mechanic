@@ -104,6 +104,29 @@ def test_cards_for_unapproved_revision_are_rejected(store, tmp_path):
         load_cards(store, broken)
 
 
+def test_card_on_unverified_scan_fragment_is_rejected(store, tmp_path):
+    unverified = next(row for row in store.fragments("demo-scan-a", "demo-1") if not row["verified"])
+    data = {
+        "document_id": "demo-scan-a",
+        "revision": "demo-1",
+        "engine_model": MODEL,
+        "families": {},
+        "cards": [
+            {
+                "card_id": "scan-unverified",
+                "kind": "check",
+                "keys": [["охлажд"]],
+                "text": unverified["text"],
+                "evidence": [{"pdf_page": unverified["pdf_page"], "starts_with": unverified["text"]}],
+            }
+        ],
+    }
+    path = tmp_path / "cards.json"
+    path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    with pytest.raises(CardError, match="не сверено"):
+        load_cards(store, path)
+
+
 def test_checker_flags_norm_without_condition():
     case = {"case_id": "X", "group": "norm", "expected_disposition": "answer", "revisions": [["d", "r"]],
             "evidence_sets": [["e1"]],
