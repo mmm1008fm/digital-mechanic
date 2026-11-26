@@ -6,6 +6,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.diagnostics import diagnostic_router
 from app.api.manuals import ManualNotFound, ManualUnavailable, manual_router
@@ -20,6 +21,7 @@ from app.diagnostics.adapter import (
 from app.knowledge.registry import KnowledgeStore
 from app.storage.snapshots import SnapshotStore
 
+WEB_ROOT = Path(__file__).resolve().parent / "web"
 DEMO_MANUALS = Path(__file__).resolve().parent / "knowledge" / "demo" / "manifest.json"
 
 
@@ -81,6 +83,7 @@ def create_app(
 
     application.include_router(diagnostic_router(adapter, store))
     application.include_router(manual_router(knowledge))
+    application.mount("/", StaticFiles(directory=WEB_ROOT, html=True), name="web")
     return application
 
 

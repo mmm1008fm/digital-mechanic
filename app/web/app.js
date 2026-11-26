@@ -1,0 +1,488 @@
+"use strict";
+
+// Экран механика. Работает только через HTTP API из docs/research/mvp.md.
+// Каждая смена машины или сеанса увеличивает `generation`: ответы на старые
+// запросы отбрасываются и не появляются в новом контексте.
+
+const KIND_LABELS = {
+  cause: ["Вероятная причина", "badge-warn"],
+  check: ["Проверка", "badge-info"],
+  risk: ["Риск", "badge-bad"],
+  repair: ["Ремонт", "badge-muted"],
+  norm: ["Норматив", "badge-ok"],
+};
+const DISPOSITION_LABELS = {
+  answer: ["Ответ по руководству", "badge-ok"],
+  clarify: ["Нужно уточнение", "badge-info"],
+  abstain: ["Нет подтверждённого источника", "badge-muted"],
+};
+const PRIORITIES = {
+  routine: "Плановая",
+  priority_review: "Приоритетная проверка",
+  manual_assessment: "Ручная оценка",
+};
+const STATES = {
+  normal: { css: "status-normal", icon: "✓", title: "Отклонений не обнаружено" },
+  anomaly: { css: "status-anomaly", icon: "!", title: "Акустическое отклонение" },
+  retry_recording: { css: "status-retry", icon: "↻", title: "Нужна повторная запись" },
+  review_recording: { css: "status-review", icon: "?", title: "Качество записи не подтверждено" },
+};
+
+const state = {
+  generation: 0,
+  vehicles: [],
+  vehicle: null,
+  sessionId: null,
+  view: null,
+  preview: null,
+  // Последняя ревизия предпросмотра на сервере. Отмена в UI её не удаляет.
+  previewRevision: null,
+  request: null,
+};
+
+const $ = (id) => document.getElementById(id);
+
+class ApiError extends Error {
+  constructor(status, body) {
+    const error = (body && body.error) || {};
+    super(error.message || `Ошибка сервера ${status}`);
+    this.status = status;
+    this.code = error.code || "http_error";
+    this.retryable = Boolean(error.retryable);
+  }
+}
+
+class NetworkError extends Error {}
+
+async function api(path, options = {}) {
+  let response;
+  try {
+    response = await fetch(path, {
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      ...options,
+    });
+  } catch (error) {
+    throw new NetworkError("Нет связи с сервером. Проверьте сеть и повторите.");
+  }
+  let body = null;
+  try {
+    body = await response.json();
+  } catch (error) {
+    body = null;
+  }
+  if (!response.ok) throw new ApiError(response.status, body);
+  return { status: response.status, body };
+}
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (value === null || value === undefined || value === false) continue;
+    if (key === "class") node.className = value;
+    else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else node.setAttribute(key, value === true ? "" : value);
+  }
+  for (const child of children.flat()) {
+    if (child === null || child === undefined || child === false) continue;
+    node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  }
+  return node;
+}
+
+function badge(text, css) {
+  return el("span", { class: `badge ${css}` }, text);
+}
+
+function statusBox(css, icon, title, message, ...extra) {
+  return el(
+    "div",
+    { class: `status ${css}`, role: css.includes("error") ? "alert" : null },
+    el("span", { class: "status-icon", "aria-hidden": "true" }, icon),
+    el("div", {}, el("strong", {}, title), message ? el("p", {}, message) : null, ...extra),
+  );
+}
+
+function errorBox(error, retry) {
+  const network = error instanceof NetworkError;
+  const unavailable = error instanceof ApiError && error.status === 503;
+  const title = network ? "Сетевая ошибка" : unavailable ? "Сервис диагностики недоступен" : "Не удалось выполнить запрос";
+  const actions = retry && (network || unavailable || error.retryable)
+    ? el("div", { class: "actions" }, el("button", { class: "button", type: "button", onclick: retry }, "Повторить загрузку"))
+    : null;
+  return statusBox("status-error", "×", title, error.message, actions);
+}
+
+function pdfLink(citation) {
+  const document_id = encodeURIComponent(citation.document_id);
+  const revision = encodeURIComponent(citation.document_revision);
+  return `/api/manuals/${document_id}/${revision}/pdf#page=${citation.pdf_page}`;
+}
+
+function renderCitation(citation) {
+  const node = $("citation-template").content.firstElementChild.cloneNode(true);
+  node.querySelector(".excerpt").textContent = citation.excerpt;
+  node.querySelector(".doc").textContent = `${citation.document_id}, редакция ${citation.document_revision}`;
+  const link = node.querySelector(".page-link");
+  link.href = pdfLink(citation);
+  link.textContent = `Открыть PDF, стр. ${citation.pdf_page}`;
+  node.querySelector(".printed").textContent = citation.printed_page
+    ? `печатная стр. ${citation.printed_page}`
+    : "без печатного номера";
+  return node;
+}
+
+function renderAnswer(answer, question) {
+  const [label, css] = DISPOSITION_LABELS[answer.disposition] || [answer.disposition, "badge-muted"];
+  const byId = new Map((answer.citations || []).map((item) => [item.citation_id, item]));
+  const claims = (answer.claims || []).map((claim) => {
+    const [kindLabel, kindCss] = KIND_LABELS[claim.kind] || [claim.kind, "badge-muted"];
+    const cited = (claim.citation_ids || []).map((id) => byId.get(id)).filter(Boolean);
+    return el(
+      "li",
+      { class: "claim" },
+      el("div", { class: "claim-head" }, badge(kindLabel, kindCss), el("p", { class: "claim-text" }, claim.text)),
+      cited.length
+        ? el("ul", { class: "citations" }, cited.map(renderCitation))
+        : el("p", { class: "hint" }, "Источник не указан. Утверждение не подтверждено руководством."),
+    );
+  });
+  return el(
+    "article",
+    { class: "answer", "data-disposition": answer.disposition },
+    question ? el("p", { class: "answer-question" }, question) : null,
+    badge(label, css),
+    answer.message ? el("p", { class: "answer-message" }, answer.message) : null,
+    claims.length ? el("ul", { class: "claims" }, claims) : null,
+  );
+}
+
+// ---------- Контекст: машина и сеанс ----------
+
+function resetContext() {
+  state.generation += 1;
+  state.view = null;
+  state.preview = null;
+  state.previewRevision = null;
+  state.request = null;
+  $("answers").replaceChildren();
+  $("question").value = "";
+  $("ask-panel").hidden = true;
+  $("order-panel").hidden = true;
+  $("order-body").replaceChildren();
+  $("context-facts").hidden = true;
+  return state.generation;
+}
+
+async function loadVehicles() {
+  const select = $("vehicle");
+  try {
+    const { body } = await api("/api/vehicles");
+    state.vehicles = body.items;
+    select.replaceChildren(
+      el("option", { value: "" }, "Выберите машину"),
+      ...body.items.map((item) => el("option", { value: item.vehicle_id }, `${item.label} · ${item.engine_model}`)),
+    );
+    select.disabled = false;
+    if (body.items.length === 1) {
+      select.value = body.items[0].vehicle_id;
+      await selectVehicle(body.items[0].vehicle_id);
+    }
+  } catch (error) {
+    select.replaceChildren(el("option", {}, "Не загрузилось"));
+    $("result-body").replaceChildren(errorBox(error, loadVehicles));
+  }
+}
+
+async function selectVehicle(vehicleId) {
+  const generation = resetContext();
+  state.vehicle = state.vehicles.find((item) => item.vehicle_id === vehicleId) || null;
+  state.sessionId = null;
+  const select = $("session");
+  select.disabled = true;
+  if (!state.vehicle) {
+    select.replaceChildren(el("option", {}, "Сначала выберите машину"));
+    $("result-body").replaceChildren(el("div", { class: "empty" }, "Выберите машину и сеанс."));
+    return;
+  }
+  select.replaceChildren(el("option", {}, "Загрузка…"));
+  $("result-body").replaceChildren(el("p", { class: "spinner" }, "Загружаем сеансы…"));
+  try {
+    const { body } = await api(`/api/vehicles/${encodeURIComponent(vehicleId)}/sessions`);
+    if (generation !== state.generation) return;
+    select.replaceChildren(
+      el("option", { value: "" }, "Выберите сеанс"),
+      ...body.items.map((item) => el("option", { value: item.session_id }, item.label)),
+    );
+    select.disabled = false;
+    $("result-body").replaceChildren(el("div", { class: "empty" }, "Выберите сеанс диагностики."));
+  } catch (error) {
+    if (generation !== state.generation) return;
+    select.replaceChildren(el("option", {}, "Не загрузилось"));
+    $("result-body").replaceChildren(errorBox(error, () => selectVehicle(vehicleId)));
+  }
+}
+
+function sessionPath() {
+  return `/api/vehicles/${encodeURIComponent(state.vehicle.vehicle_id)}/sessions/${encodeURIComponent(state.sessionId)}`;
+}
+
+async function selectSession(sessionId) {
+  const generation = resetContext();
+  state.sessionId = sessionId || null;
+  if (!state.sessionId) {
+    $("result-body").replaceChildren(el("div", { class: "empty" }, "Выберите сеанс диагностики."));
+    return;
+  }
+  $("result-body").replaceChildren(el("p", { class: "spinner" }, "Загружаем результат диагностики…"));
+  try {
+    const { body } = await api(sessionPath());
+    if (generation !== state.generation) return;
+    state.view = body;
+    renderSession();
+  } catch (error) {
+    if (generation !== state.generation) return;
+    $("result-body").replaceChildren(errorBox(error, () => selectSession(sessionId)));
+  }
+}
+
+// ---------- Заключение ----------
+
+function percent(value) {
+  return value === null || value === undefined ? "—" : `${Math.round(value * 100)}%`;
+}
+
+function renderSession() {
+  const view = state.view;
+  const diagnostic = view.diagnostic;
+  const meta = STATES[view.state] || STATES.review_recording;
+  $("fact-model").textContent = diagnostic.engine_model;
+  $("fact-result").textContent = diagnostic.result_id;
+  $("fact-ml").textContent = diagnostic.model_version;
+  $("context-facts").hidden = false;
+
+  const parts = [statusBox(meta.css, meta.icon, meta.title, view.message)];
+  if (view.state === "retry_recording") {
+    const reason = diagnostic.failure_code || diagnostic.audio_quality.reason_code;
+    parts.push(
+      el("p", {}, "Заключение о двигателе по этой записи не делается. Вопросы и заявка недоступны."),
+      reason ? el("p", { class: "hint" }, `Код причины: ${reason}`) : null,
+      el("div", { class: "actions" },
+        el("button", { class: "button primary", type: "button", onclick: showRetryInstruction }, "Повторить запись")),
+      el("div", { id: "retry-instruction" }),
+    );
+  } else if (view.state === "review_recording") {
+    parts.push(
+      el("p", {}, "Сначала проверьте качество записи вручную или запишите двигатель повторно. Заключение и заявка недоступны."),
+      el("div", { class: "actions" },
+        el("button", { class: "button", type: "button", onclick: showRetryInstruction }, "Повторить запись")),
+      el("div", { id: "retry-instruction" }),
+    );
+  } else {
+    if (view.state === "anomaly") {
+      parts.push(
+        el("div", { class: "metrics" },
+          diagnostic.anomaly_code ? badge(`Код: ${diagnostic.anomaly_code}`, "badge-warn") : null,
+          el("span", {}, `Оценка отклонения ${percent(diagnostic.anomaly_score)}`),
+          el("span", {}, `Уверенность модели ${percent(diagnostic.confidence)}`)),
+        el("h3", {}, "Наблюдение ML"),
+        diagnostic.observations.length
+          ? el("ul", { class: "observations" }, diagnostic.observations.map((text) => el("li", {}, text)))
+          : el("p", { class: "hint" }, "Модель не передала описание наблюдения."),
+        el("p", { class: "hint" }, "Это кандидат на неисправность, а не подтверждённый дефект."),
+      );
+    }
+    if (view.assessment) {
+      parts.push(el("h3", {}, "Предположения и проверки"), renderAnswer(view.assessment));
+    } else if (view.state === "anomaly") {
+      parts.push(el("p", { class: "hint" }, "Заключение по руководству пока не сформировано. Задайте вопрос ниже."));
+    }
+    $("ask-panel").hidden = false;
+  }
+  $("result-body").replaceChildren(...parts.filter(Boolean));
+  renderOrder();
+}
+
+function showRetryInstruction() {
+  $("retry-instruction").replaceChildren(
+    statusBox("status-info", "i", "Как повторить запись",
+      "Запишите двигатель заново в той же точке, без постороннего шума, и загрузите запись в НейроДВС. Новый результат появится в списке сеансов."),
+  );
+}
+
+// ---------- Вопросы ----------
+
+async function ask(event) {
+  event.preventDefault();
+  const question = $("question").value.trim();
+  if (!question || !state.view) return;
+  const generation = state.generation;
+  const button = event.submitter || $("ask-form").querySelector("button");
+  button.disabled = true;
+  const pending = el("p", { class: "spinner" }, "Ищем в руководстве…");
+  $("answers").prepend(pending);
+  try {
+    const { body } = await api(`${sessionPath()}/questions`, {
+      method: "POST",
+      body: JSON.stringify({ result_id: state.view.diagnostic.result_id, question }),
+    });
+    if (generation !== state.generation) return;
+    pending.replaceWith(renderAnswer(body, question));
+    $("question").value = "";
+  } catch (error) {
+    if (generation !== state.generation) return;
+    if (error instanceof ApiError && error.code === "stale_result") {
+      pending.replaceWith(statusBox("status-info", "↻", "Результат сеанса обновился",
+        "Загрузите текущий результат и задайте вопрос снова.",
+        el("div", { class: "actions" }, el("button", { class: "button", type: "button", onclick: () => selectSession(state.sessionId) }, "Загрузить текущий"))));
+    } else {
+      pending.replaceWith(errorBox(error, null));
+    }
+  } finally {
+    button.disabled = false;
+  }
+}
+
+// ---------- Заявка ----------
+
+function renderOrder() {
+  const panel = $("order-panel");
+  const body = $("order-body");
+  if (!state.view || !state.view.can_preview) {
+    panel.hidden = true;
+    return;
+  }
+  panel.hidden = false;
+  if (state.request) {
+    body.replaceChildren(renderConfirmed());
+    return;
+  }
+  if (!state.preview) {
+    body.replaceChildren(
+      el("p", {}, "Сформируйте предпросмотр заявки. В ТОиР ничего не уходит до явного подтверждения."),
+      el("div", { class: "actions" }, el("button", { class: "button primary", type: "button", onclick: () => savePreview() }, "Сформировать предпросмотр")),
+    );
+    return;
+  }
+  body.replaceChildren(renderPreview());
+}
+
+function renderPreview() {
+  const draft = state.preview.draft;
+  const checks = (draft.checks || []).map((check) =>
+    el("li", { class: "claim" }, el("p", { class: "claim-text" }, check.instruction),
+      el("ul", { class: "citations" }, (check.citations || []).map(renderCitation))));
+  const comment = el("textarea", { id: "preview-comment", rows: "2", maxlength: "500", placeholder: "Замечание механика (необязательно)" });
+  const priority = el("select", { id: "preview-priority" },
+    Object.entries(PRIORITIES).map(([value, label]) =>
+      el("option", { value, selected: value === draft.priority ? true : null }, label)));
+  return el("div", { class: "preview-grid" },
+    el("div", { class: "preview-box" },
+      el("h3", {}, `Предпросмотр, версия ${state.preview.preview_revision}`),
+      el("p", {}, draft.summary),
+      el("p", {}, "Приоритет: ", el("strong", {}, PRIORITIES[draft.priority] || draft.priority)),
+      checks.length ? el("ul", { class: "claims" }, checks) : el("p", { class: "hint" }, "Проверок с источником нет. Нужна ручная оценка."),
+    ),
+    el("div", { class: "preview-box" },
+      el("h3", {}, "Правка и подтверждение"),
+      el("label", { class: "field" }, el("span", {}, "Замечание"), comment),
+      el("label", { class: "field" }, el("span", {}, "Приоритет"), priority),
+      el("div", { class: "actions" },
+        el("button", { class: "button", type: "button", onclick: () => savePreview(comment.value, priority.value) }, "Обновить предпросмотр"),
+        el("button", { class: "button danger", type: "button", onclick: cancelPreview }, "Отменить")),
+      el("div", { class: "actions" },
+        el("button", { class: "button primary", type: "button", id: "confirm-button", onclick: confirmRequest },
+          `Подтвердить заявку (версия ${state.preview.preview_revision})`)),
+      el("div", { id: "order-status" }),
+    ),
+  );
+}
+
+async function savePreview(comment, priority) {
+  const generation = state.generation;
+  const payload = {
+    result_id: state.view.diagnostic.result_id,
+    expected_preview_revision: state.previewRevision,
+  };
+  if (comment) payload.comment = comment;
+  if (priority) payload.priority = priority;
+  try {
+    const { body } = await api(`${sessionPath()}/defect-preview`, { method: "PUT", body: JSON.stringify(payload) });
+    if (generation !== state.generation) return;
+    state.preview = body;
+    state.previewRevision = body.preview_revision;
+    renderOrder();
+  } catch (error) {
+    if (generation !== state.generation) return;
+    orderError(error);
+  }
+}
+
+function cancelPreview() {
+  state.preview = null;
+  renderOrder();
+}
+
+async function confirmRequest() {
+  const generation = state.generation;
+  const button = $("confirm-button");
+  if (button) button.disabled = true;
+  try {
+    const { status, body } = await api(`${sessionPath()}/defect-requests`, {
+      method: "POST",
+      body: JSON.stringify({ result_id: state.view.diagnostic.result_id, preview_revision: state.preview.preview_revision }),
+    });
+    if (generation !== state.generation) return;
+    state.request = { ...body, repeated: status === 200 };
+    renderOrder();
+  } catch (error) {
+    if (generation !== state.generation) return;
+    if (button) button.disabled = false;
+    orderError(error);
+  }
+}
+
+function orderError(error) {
+  const messages = {
+    stale_preview: "Предпросмотр изменился. Обновите его и проверьте снова.",
+    stale_result: "Результат сеанса обновился. Загрузите текущий результат.",
+    already_confirmed: "По этому результату уже есть подтверждённая заявка.",
+    request_not_allowed: "Для этого результата заявка не допускается.",
+  };
+  const target = $("order-status") || $("order-body");
+  target.replaceChildren(
+    error instanceof ApiError && messages[error.code]
+      ? statusBox("status-info", "i", "Заявка не подтверждена", messages[error.code])
+      : errorBox(error, null),
+  );
+}
+
+function renderConfirmed() {
+  const request = state.request;
+  const json = JSON.stringify(request.payload, null, 2);
+  const download = () => {
+    const blob = new Blob([json + "\n"], { type: "application/json" });
+    const link = el("a", { href: URL.createObjectURL(blob), download: `${request.request_id}.json` });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
+  return el("div", {},
+    statusBox("status-normal", "✓", `Заявка ${request.request_id} подтверждена`,
+      request.repeated ? "Повтор подтверждения вернул ту же заявку." : `Статус передачи: ${request.delivery_status}.`),
+    el("div", { class: "actions" },
+      el("button", { class: "button primary", type: "button", onclick: download }, "Скачать JSON"),
+      el("button", { class: "button", type: "button", onclick: confirmRequest, id: "confirm-button" }, "Повторить подтверждение")),
+    el("pre", { class: "json", "aria-label": "Итоговый JSON заявки" }, json),
+  );
+}
+
+// ---------- Запуск ----------
+
+document.addEventListener("DOMContentLoaded", () => {
+  $("vehicle").addEventListener("change", (event) => selectVehicle(event.target.value));
+  $("session").addEventListener("change", (event) => selectSession(event.target.value));
+  $("ask-form").addEventListener("submit", ask);
+  if (window.CONTRACT_DEMO) $("mode-badge").hidden = false;
+  loadVehicles();
+});
