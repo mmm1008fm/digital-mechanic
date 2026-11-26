@@ -6,10 +6,12 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.chat import chat_router
 from app.api.diagnostics import diagnostic_router
 from app.api.errors import ApiError, error_response
+from app.api.manuals import ManualNotFound, ManualUnavailable, manual_router
 from app.api.questions import question_router
 from app.api.workorders import workorder_router
 from app.diagnostics.adapter import (
@@ -29,7 +31,8 @@ from app.storage.snapshots import SnapshotStore
 from app.storage.workorders import WorkorderStore
 
 
-DEMO_MANIFEST = Path(__file__).parent / "knowledge" / "demo" / "manifest.json"
+WEB_ROOT = Path(__file__).resolve().parent / "web"
+DEMO_MANIFEST = Path(__file__).resolve().parent / "knowledge" / "demo" / "manifest.json"
 
 DIAGNOSTIC_ERRORS = {
     DiagnosticNotFound: (404, "not_found", "Машина или сессия не найдена.", False),
@@ -43,13 +46,18 @@ def create_app(
     db_path: Path | None = None,
     assessor: Assessor | None = None,
     knowledge: KnowledgeStore | None = None,
+    manuals_manifest: Path | None = None,
 ) -> FastAPI:
     if adapter is None:
         adapter = NeuroDvsAdapter.from_environment() if os.environ.get("MOCK_ML_URL") else DemoAdapter()
     if db_path is None:
         db_path = Path(os.environ.get("DIGITAL_MECHANIC_DB", "data/digital-mechanic.sqlite3"))
     if knowledge is None:
-        knowledge = KnowledgeStore(Path(os.environ.get("DIGITAL_MECHANIC_KNOWLEDGE_DB", "data/knowledge.sqlite3")))
+        knowledge = KnowledgeStore(
+            Path(os.environ.get("DIGITAL_MECHANIC_KNOWLEDGE_DB", db_path.parent / "knowledge.sqlite3"))
+        )
+    if manuals_manifest is None and "DIGITAL_MECHANIC_MANUALS" in os.environ:
+        manuals_manifest = Path(os.environ["DIGITAL_MECHANIC_MANUALS"])
     if assessor is None:
         assessor = manual_assessor(knowledge)
     store = SnapshotStore(db_path)
@@ -60,7 +68,9 @@ def create_app(
         store.initialize()
         workorders.initialize()
         knowledge.initialize()
-        if isinstance(adapter, DemoAdapter) and not applicable_revisions(
+        if manuals_manifest is not None:
+            knowledge.import_manifest(manuals_manifest)
+        elif isinstance(adapter, DemoAdapter) and not applicable_revisions(
             knowledge, DEMO_VEHICLE.engine_model, STATUSES
         ).revisions:
             knowledge.import_manifest(DEMO_MANIFEST)
@@ -83,10 +93,20 @@ def create_app(
     async def handle_invalid_input(_: Request, __: RequestValidationError) -> JSONResponse:
         return error_response(422, "invalid_input", "Проверьте входные поля запроса.")
 
+    @application.exception_handler(ManualNotFound)
+    async def handle_manual_not_found(_: Request, __: ManualNotFound) -> JSONResponse:
+        return error_response(404, "not_found", "Редакция или страница руководства не найдена.")
+
+    @application.exception_handler(ManualUnavailable)
+    async def handle_manual_unavailable(_: Request, __: ManualUnavailable) -> JSONResponse:
+        return error_response(410, "manual_unavailable", "Файл руководства недоступен или не совпадает с реестром.")
+
     application.include_router(diagnostic_router(adapter, store, assessor))
     application.include_router(question_router(adapter, store, knowledge))
     application.include_router(workorder_router(adapter, store, workorders, assessor))
     application.include_router(chat_router(adapter, store, assessor))
+    application.include_router(manual_router(knowledge))
+    application.mount("/", StaticFiles(directory=WEB_ROOT, html=True), name="web")
     return application
 
 
