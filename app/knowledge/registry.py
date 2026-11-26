@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sqlite3
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
@@ -21,6 +22,8 @@ from app.knowledge.extract import EXTRACTORS, Fragment, extract_document
 from app.knowledge.text import terms
 
 STATUSES = {"approved", "under_review", "withdrawn"}
+# document_id и revision входят в путь маршрута PDF и в evidence_id.
+FORBIDDEN_IN_ID = re.compile(r"[/#?\x00-\x1f\x7f]")
 # Версия схемы и правил evidence_id. При росте локальная база пересобирается импортом.
 SCHEMA_VERSION = 2
 
@@ -173,6 +176,12 @@ class KnowledgeStore:
             database.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
     def import_document(self, meta: DocumentMeta, pdf_path: Path, extractor: str = "pypdf") -> ImportResult:
+        for name, value in (("document_id", meta.document_id), ("revision", meta.revision)):
+            if not value or FORBIDDEN_IN_ID.search(value):
+                raise RegistryError(
+                    f"{name} {value!r}: нужна непустая строка без «/», «#», «?» и управляющих символов, "
+                    "иначе PDF не открыть по ссылке"
+                )
         if extractor not in EXTRACTORS:
             raise RegistryError(f"Неизвестный извлекатель {extractor!r}, допустимы: {', '.join(EXTRACTORS)}")
         digest = sha256_of(pdf_path)

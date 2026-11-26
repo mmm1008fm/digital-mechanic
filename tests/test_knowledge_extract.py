@@ -167,6 +167,16 @@ def test_hyphen_joining_keeps_ranges_and_designations():
     assert terms("подшип- замените") == ["подшипзамен", "замен"]
 
 
+@pytest.mark.parametrize(
+    ("document_id", "revision"),
+    [("УЧ-1/УЧ-2 РЭ", "r1"), ("УЧ-1 РЭ", "r#1"), ("УЧ-1 РЭ?", "r1"), ("УЧ-1\nРЭ", "r1"), ("УЧ-1 РЭ", "")],
+)
+def test_identifiers_that_break_page_links_are_rejected(manual, store, document_id, revision):
+    meta = DocumentMeta(document_id, revision, "Синтетика", ("УЧ-ДВС-А",), "approved")
+    with pytest.raises(RegistryError, match="document_id|revision"):
+        store.import_document(meta, manual)
+    assert store.document(document_id, revision) is None
+
 
 def test_demo_probe_ids_match_committed_run(store):
     store.import_manifest(DEMO / "manifest.json")
