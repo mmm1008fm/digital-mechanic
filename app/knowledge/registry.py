@@ -13,6 +13,7 @@ import json
 import os
 import shutil
 import sqlite3
+import sys
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
@@ -20,7 +21,7 @@ from pathlib import Path
 
 from pypdf import PdfReader
 
-from app.knowledge.evidence import citation, stable_evidence_id
+from app.knowledge.evidence import canonical, citation, stable_evidence_id
 from app.knowledge.extract import PART_CODE, Fragment, extract_fragments
 from app.knowledge.text import terms
 
@@ -145,7 +146,9 @@ def evidence_ids_for(meta: DocumentMeta, fragments: list[Fragment]) -> list[str]
     result = []
     for fragment in fragments:
         content = fragment.search_text()
-        key = (fragment.pdf_page, fragment.kind, content)
+        # Счётчик повторов считает тот же канонический текст, что и хеш: иначе «болт  крышки»
+        # и «болт крышки» на одной странице получили бы один идентификатор.
+        key = (fragment.pdf_page, fragment.kind, canonical(content))
         seen[key] = seen.get(key, 0) + 1
         result.append(
             stable_evidence_id(meta.document_id, meta.revision, fragment.pdf_page, fragment.kind, content, seen[key])
@@ -189,6 +192,7 @@ class KnowledgeStore:
         with self.connect() as database:
             version = database.execute("PRAGMA user_version").fetchone()[0]
             if version != SCHEMA_VERSION:
+                self._backup_before_reset(database, version)
                 database.executescript(
                     "DROP TABLE IF EXISTS fragment_index; DROP TABLE IF EXISTS fragments;"
                     "DROP TABLE IF EXISTS document_models; DROP TABLE IF EXISTS documents;"
@@ -196,7 +200,23 @@ class KnowledgeStore:
             database.executescript(SCHEMA)
             database.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
+    def _backup_before_reset(self, database: sqlite3.Connection, version: int) -> None:
+        """Пересоздание схемы стирает сверки моториста, поэтому прежняя база сохраняется рядом."""
+        tables = {row[0] for row in database.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+        if "documents" not in tables or not database.execute("SELECT COUNT(*) FROM documents").fetchone()[0]:
+            return
+        backup = self.path.with_name(f"{self.path.name}.schema-{version}.bak")
+        shutil.copyfile(self.path, backup)
+        print(
+            f"Схема базы руководств изменилась ({version} → {SCHEMA_VERSION}): база пересоздана, "
+            f"прежняя сохранена в {backup}. Повторите импорт и сверки.",
+            file=sys.stderr,
+        )
+
     def import_document(self, meta: DocumentMeta, pdf_path: Path, ocr_path: Path | None = None) -> ImportResult:
+        if "/" in meta.revision:
+            # Редакция стоит в адресе страницы PDF после обозначения документа, косая черта сломала бы ссылку.
+            raise RegistryError(f"Обозначение редакции «{meta.revision}» не должно содержать «/»")
         digest = sha256_of(pdf_path)
         with self.connect() as database:
             database.execute("BEGIN IMMEDIATE")
@@ -210,10 +230,19 @@ class KnowledgeStore:
                         f"{meta.document_id}@{meta.revision} уже зарегистрирован с другим файлом"
                     )
                 self._update_meta(database, meta)
+                # Пропавшая или испорченная копия оригинала восстанавливается из того же файла.
+                stored = self._store_original(pdf_path, digest)
                 count = database.execute(
                     "SELECT COUNT(*) FROM fragments WHERE document_id = ? AND revision = ?",
                     (meta.document_id, meta.revision),
                 ).fetchone()[0]
+                if count == 0:
+                    # Скан был импортирован без файла OCR: теперь текст появился.
+                    fragments = extract_fragments(stored, ocr_path)
+                    if fragments:
+                        self._insert_fragments(database, meta, fragments)
+                        self._index(database, meta.document_id, meta.revision)
+                        return ImportResult(meta.document_id, meta.revision, "imported", len(fragments))
                 return ImportResult(meta.document_id, meta.revision, "unchanged", count)
             owner = database.execute(
                 "SELECT document_id, revision FROM documents WHERE sha256 = ?", (digest,)
@@ -230,35 +259,40 @@ class KnowledgeStore:
                 (meta.document_id, meta.revision, meta.title, meta.status, digest, str(stored), page_count),
             )
             self._update_meta(database, meta)
-            database.executemany(
-                "INSERT INTO fragments VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                [
-                    (
-                        evidence_id,
-                        meta.document_id,
-                        meta.revision,
-                        fragment.pdf_page,
-                        fragment.printed_page,
-                        fragment.ordinal,
-                        fragment.kind,
-                        fragment.section,
-                        fragment.table_caption,
-                        json.dumps(fragment.headers, ensure_ascii=False),
-                        json.dumps(fragment.cells, ensure_ascii=False),
-                        fragment.continued_from_page,
-                        fragment.text,
-                        fragment.search_text(),
-                        json.dumps(fragment.codes),
-                        fragment.source,
-                        json.dumps(fragment.flags, ensure_ascii=False),
-                        0 if fragment.flags else 1,
-                        None,
-                    )
-                    for evidence_id, fragment in zip(evidence_ids_for(meta, fragments), fragments, strict=True)
-                ],
-            )
+            self._insert_fragments(database, meta, fragments)
             self._index(database, meta.document_id, meta.revision)
             return ImportResult(meta.document_id, meta.revision, "imported", len(fragments))
+
+    @staticmethod
+    def _insert_fragments(database: sqlite3.Connection, meta: DocumentMeta, fragments: list[Fragment]) -> None:
+        database.executemany(
+            "INSERT INTO fragments VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            [
+                (
+                    evidence_id,
+                    meta.document_id,
+                    meta.revision,
+                    fragment.pdf_page,
+                    fragment.printed_page,
+                    fragment.ordinal,
+                    fragment.kind,
+                    fragment.section,
+                    fragment.table_caption,
+                    json.dumps(fragment.headers, ensure_ascii=False),
+                    json.dumps(fragment.cells, ensure_ascii=False),
+                    fragment.continued_from_page,
+                    fragment.text,
+                    fragment.search_text(),
+                    json.dumps(fragment.codes),
+                    fragment.source,
+                    json.dumps(fragment.flags, ensure_ascii=False),
+                    # Текст из OCR не выдаётся, пока его не сверил человек, даже при высокой уверенности.
+                    0 if fragment.source == "ocr" and fragment.kind != "heading" else 1,
+                    None,
+                )
+                for evidence_id, fragment in zip(evidence_ids_for(meta, fragments), fragments, strict=True)
+            ],
+        )
 
     @staticmethod
     def _index(database: sqlite3.Connection, document_id: str, revision: str) -> None:
@@ -386,7 +420,9 @@ class KnowledgeStore:
                         raise RegistryError("Для строки таблицы передайте все ячейки")
                     cells, text = corrected, " ".join(corrected)
                     pairs = "; ".join(
-                        f"{head}: {cell}" for head, cell in zip(json.loads(row["headers"]), cells, strict=False)
+                        f"{head}: {cell}"
+                        for head, cell in zip(json.loads(row["headers"]), cells, strict=False)
+                        if cell
                     )
                     search_text = f"{row['table_caption']}. {pairs}"
                 else:

@@ -71,3 +71,41 @@ def test_long_page_text_is_split_by_sentences():
     assert len(parts) > 1
     assert all(len(part) <= 600 for part in parts)
     assert " ".join(parts) == " ".join(line.strip() for line in block)
+
+
+def test_value_wider_than_centred_header_stays_in_its_column():
+    lines = [
+        "Узел                        Н·м          Примечание",
+        "Болт головки            190–210          холодный",
+    ]
+    headers, _, rows = parse_table(lines)
+    assert headers == ["Узел", "Н·м", "Примечание"]
+    assert rows == [["Болт головки", "190–210", "холодный"]]
+
+
+def test_continuation_first_row_without_digits_is_data():
+    known = _Table("5", "Таблица 5. Указания", ["Узел", "Указание"], 3, [0, 18])
+    lines = [
+        "Пробка картера    затянуть до упора",
+        "Болт крышки       45 Н·м",
+    ]
+    headers, _, rows = parse_table(lines, known)
+    assert headers == ["Узел", "Указание"]
+    assert rows == [["Пробка картера", "затянуть до упора"], ["Болт крышки", "45 Н·м"]]
+
+
+def test_continuation_with_repeated_two_line_header_skips_it():
+    headers, starts, _ = parse_table(TWO_LINE_HEADER)
+    known = _Table("12", "Таблица 12. Моменты затяжки", headers, 230, starts)
+    _, _, rows = parse_table([*TWO_LINE_HEADER[:2], "Болты крышки клапанов                  5–8 (0,5–0,8)"], known)
+    assert rows == [["Болты крышки клапанов", "5–8 (0,5–0,8)", ""]]
+
+
+def test_dash_wrap_keeps_value_with_its_subject():
+    parts = split_paragraph(["Момент затяжки болтов крышки подшипника распределительного вала", "– 45 Н·м на холодном двигателе."])
+    assert parts == ["Момент затяжки болтов крышки подшипника распределительного вала – 45 Н·м на холодном двигателе."]
+
+
+def test_dash_items_after_colon_stay_separate():
+    parts = split_paragraph(["Проверьте:", "– зазоры клапанов;", "– затяжку болтов."])
+    assert parts == ["Проверьте:", "– зазоры клапанов;", "– затяжку болтов."]

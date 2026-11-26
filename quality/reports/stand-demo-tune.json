@@ -1,7 +1,7 @@
 {
   "answerer": "stand (B0 и дословные выдержки, без карточек)",
   "gold": "tune",
-  "commit": "4f8a67bad2c4561073408ae3167fec0e56979ba6",
+  "commit": "6e9c5c05961b51611fd37365c239c4cc10244e9d",
   "cases": 22,
   "skipped_no_vehicle": [
     "G28"
@@ -29,9 +29,9 @@
     "of": 18
   },
   "norm_value_unit_condition": {
-    "value": 1.0,
+    "value": 0.556,
     "n": 5,
-    "of": 5
+    "of": 9
   },
   "critical_errors": {
     "value": 0.0,

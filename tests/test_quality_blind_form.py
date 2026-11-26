@@ -66,3 +66,16 @@ def test_cli_round_trip(tmp_path, capsys):
     capsys.readouterr()
     main(["score", "--form", str(tmp_path / "form.csv"), "--key", str(tmp_path / "key.json")])
     assert json.loads(capsys.readouterr().out)["b0-secret"]["accepted"] == 0
+
+
+def test_score_rejects_form_that_lost_or_repeated_rows():
+    import pytest
+
+    from quality.blind_form import score
+
+    key = {"F001": {"case_id": "G01", "mode": "b0"}, "F002": {"case_id": "G01", "mode": "b1"}}
+    row = {"item": "F001", "verdict": "accept"}
+    with pytest.raises(ValueError, match="не совпадает с ключом"):
+        score([row], key)
+    with pytest.raises(ValueError, match="не совпадает с ключом"):
+        score([row, row, {"item": "F002", "verdict": "accept"}], key)

@@ -3,10 +3,11 @@
   "corpus_sha256": {
     "demo-manual-a@demo-1": "03c6fd7457ff76202eccc8d55225a7c366693f635a426699aaed3ce72831f49f",
     "demo-manual-a@demo-2": "929616bccc35ee2c9ec8c216dd1175d751adcea5b9817da579857025125af63a",
-    "demo-manual-b@demo-1": "58f7f3f10e6ceb054e02514ca7964de3b6e08e08177e9b36c3306cd71559edc8"
+    "demo-manual-b@demo-1": "58f7f3f10e6ceb054e02514ca7964de3b6e08e08177e9b36c3306cd71559edc8",
+    "demo-scan-a@demo-1": "60d0683c5c742853962bf8c4a037948026e1d1a115d4ecaae7f07f4b3046dcf0"
   },
-  "index_schema_version": 2,
-  "commit": "2e2a8ed515c8975c4a92c04a9342715b23be2741",
+  "index_schema_version": 3,
+  "commit": "6e9c5c05961b51611fd37365c239c4cc10244e9d",
   "split": "tune",
   "cases": 23,
   "b1": {
@@ -42,7 +43,7 @@
       "n": 0,
       "of": 23
     },
-    "latency_ms_p50": 0.93
+    "latency_ms_p50": 1.39
   },
   "b0": {
     "complete_at_5": {

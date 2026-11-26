@@ -33,7 +33,9 @@ def measure_stand(store: KnowledgeStore, gold: dict) -> dict:
         response = answer_question(store, result, case["question"]).model_dump()
         rows.append(check_case(case, response))
     answers = [row for row in rows if row["expected"] == "answer"]
-    norms = [row for row in rows if row["norm_ok"] is not None]
+    # Знаменатель как в measure_b1: все вопросы с ожидаемым нормативом, а не только те, на которые дан ответ.
+    with_norm = {case["case_id"] for case in gold["cases"] if case.get("expected_norm")}
+    norms = [row for row in rows if row["case_id"] in with_norm]
     return {
         "answerer": "stand (B0 и дословные выдержки, без карточек)",
         "gold": gold["split"],

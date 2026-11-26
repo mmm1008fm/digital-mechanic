@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import statistics
 import tempfile
 import time
@@ -23,9 +24,11 @@ from app.knowledge.answer import answer, load_cards
 from app.knowledge.evidence import is_supported
 from app.knowledge.registry import SCHEMA_VERSION, KnowledgeStore
 from app.knowledge.text import terms
-from quality.measure_b0 import DEMO_MANIFEST, git_commit, measure, share
+from quality.measure_b0 import DEMO_MANIFEST, corpus_hashes, git_commit, measure, share
 
 DEMO_CARDS = DEMO_MANIFEST.parent / "cards.json"
+# Единицы самих нормативов. Условия («при 80 °C», «на 2000 об/мин») в отказе допустимы: они объясняют причину.
+NUMBER_WITH_UNIT = re.compile(r"[0-9]\s*(?:кПа|МПа|Н·м|Нм|кгс|мм\b)", re.IGNORECASE)
 
 
 def check_case(case: dict, response: dict) -> dict:
@@ -36,11 +39,15 @@ def check_case(case: dict, response: dict) -> dict:
         critical.append("цитата чужой модели или редакции")
     if response["disposition"] != "answer" and response["claims"]:
         critical.append("утверждения в уточнении или отказе")
+    if response["disposition"] != "answer" and NUMBER_WITH_UNIT.search(response.get("message") or ""):
+        critical.append("норматив в тексте уточнения или отказа")
     norm_ok = None
     if case.get("expected_norm") and response["disposition"] == "answer":
         norm = case["expected_norm"]
         text = " ".join(claim["text"] for claim in response["claims"])
-        norm_ok = norm["value"].replace("не ниже ", "") in text and norm["unit"] in text
+        value = re.escape(norm["value"].replace("не ниже ", ""))
+        # Значение должно стоять отдельно, а не внутри другого числа.
+        norm_ok = re.search(rf"(?<![0-9,.]){value}(?![0-9])", text) is not None and norm["unit"] in text
         have = set(terms(text))
         if norm_ok and not all(any(stem.startswith(term[:5]) for stem in have) for term in terms(norm["condition"])):
             critical.append("норматив без условия")
@@ -58,7 +65,7 @@ def check_case(case: dict, response: dict) -> dict:
     }
 
 
-def run(store: KnowledgeStore, cards_path: Path, gold: dict) -> dict:
+def run(store: KnowledgeStore, cards_path: Path, gold: dict, manifest: Path = DEMO_MANIFEST) -> dict:
     card_sets = [load_cards(store, cards_path)]
     rows, timings = [], []
     for case in gold["cases"]:
@@ -66,7 +73,7 @@ def run(store: KnowledgeStore, cards_path: Path, gold: dict) -> dict:
         response = answer(store, card_sets, case["engine_model"], case["question"])
         timings.append((time.perf_counter() - started) * 1000)
         rows.append(check_case(case, response))
-    b0 = {row["case_id"]: row for row in measure(store, gold, repeats=1)["rows"]}
+    b0 = {row["case_id"]: row for row in measure(store, gold, repeats=1, manifest=manifest)["rows"]}
     answers = [row for row in rows if row["expected"] == "answer"]
     groups = {}
     for expected in ("answer", "clarify", "abstain"):
@@ -105,8 +112,8 @@ def main(argv: list[str] | None = None) -> None:
         store = KnowledgeStore(Path(directory) / "knowledge.sqlite3")
         store.initialize()
         store.import_manifest(args.manifest)
-        report = {"gold": args.gold.name, "corpus_sha256": gold.get("corpus_sha256"),
-                  "index_schema_version": SCHEMA_VERSION, "commit": git_commit(), **run(store, args.cards, gold)}
+        report = {"gold": args.gold.name, "corpus_sha256": corpus_hashes(args.manifest),
+                  "index_schema_version": SCHEMA_VERSION, "commit": git_commit(), **run(store, args.cards, gold, args.manifest)}
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

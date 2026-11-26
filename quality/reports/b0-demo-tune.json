@@ -4,10 +4,11 @@
   "corpus_sha256": {
     "demo-manual-a@demo-1": "03c6fd7457ff76202eccc8d55225a7c366693f635a426699aaed3ce72831f49f",
     "demo-manual-a@demo-2": "929616bccc35ee2c9ec8c216dd1175d751adcea5b9817da579857025125af63a",
-    "demo-manual-b@demo-1": "58f7f3f10e6ceb054e02514ca7964de3b6e08e08177e9b36c3306cd71559edc8"
+    "demo-manual-b@demo-1": "58f7f3f10e6ceb054e02514ca7964de3b6e08e08177e9b36c3306cd71559edc8",
+    "demo-scan-a@demo-1": "60d0683c5c742853962bf8c4a037948026e1d1a115d4ecaae7f07f4b3046dcf0"
   },
-  "index_schema_version": 2,
-  "commit": "a08718c62d7ecc6ff977d8a9a4cd84a5d19b7818",
+  "index_schema_version": 3,
+  "commit": "6e9c5c05961b51611fd37365c239c4cc10244e9d",
   "split": "tune",
   "k": 5,
   "cases": 23,
@@ -93,7 +94,7 @@
     },
     {
       "slice": "сканы",
-      "note": "В учебном корпусе нет сканов, знаменатель 0."
+      "note": "Фрагменты учебного скана не сверены и в выдачу не входят, вопросов по нему в эталоне нет, знаменатель 0."
     }
   ],
   "false_applicability": {
@@ -107,9 +108,9 @@
     "of": 5
   },
   "latency_ms": {
-    "p50": 1.26,
-    "p90": 1.4,
-    "max": 1.47
+    "p50": 1.45,
+    "p90": 1.61,
+    "max": 1.7
   },
   "rows": [
     {
@@ -120,8 +121,8 @@
       "ranked": [
         "demo-manual-a@demo-1:p5:1298118d5e",
         "demo-manual-a@demo-1:p4:f3e79d1acb",
-        "demo-manual-a@demo-1:p5:061da5cdc2",
         "demo-manual-a@demo-1:p7:b54398081f",
+        "demo-manual-a@demo-1:p5:061da5cdc2",
         "demo-manual-a@demo-1:p4:f26b0f1b30"
       ],
       "any_at_5": true,
@@ -130,7 +131,7 @@
       "needs_continuation": false,
       "needs_multi_page": false,
       "foreign_hits": [],
-      "latency_ms": 1.22
+      "latency_ms": 1.36
     },
     {
       "case_id": "G02",
@@ -150,7 +151,7 @@
       "needs_continuation": false,
       "needs_multi_page": false,
       "foreign_hits": [],
-      "latency_ms": 1.18
+      "latency_ms": 1.26
     },
     {
       "case_id": "G03",
@@ -170,7 +171,7 @@
       "needs_continuation": false,
       "needs_multi_page": false,
       "foreign_hits": [],
-      "latency_ms": 1.33
+      "latency_ms": 1.31
     },
     {
       "case_id": "G04",
@@ -190,7 +191,7 @@
       "needs_continuation": false,
       "needs_multi_page": false,
       "foreign_hits": [],
-      "latency_ms": 1.36
+      "latency_ms": 1.4
     },
     {
       "case_id": "G08",
@@ -210,7 +211,7 @@
       "needs_continuation": false,
       "needs_multi_page": false,
       "foreign_hits": [],
-      "latency_ms": 1.4
+      "latency_ms": 1.61
     },
     {
       "case_id": "G09",
@@ -220,8 +221,8 @@
       "ranked": [
         "demo-manual-a@demo-1:p5:e721e6f007",
         "demo-manual-a@demo-1:p6:3f388b148e",
-        "demo-manual-a@demo-1:p7:e0c8724aab",
         "demo-manual-a@demo-1:p5:614d3394ac",
+        "demo-manual-a@demo-1:p7:e0c8724aab",
         "demo-manual-a@demo-1:p6:856d357dd6"
       ],
       "any_at_5": true,
@@ -230,7 +231,7 @@
       "needs_continuation": true,
       "needs_multi_page": true,
       "foreign_hits": [],
-      "latency_ms": 1.47
+      "latency_ms": 1.7
     },
     {
       "case_id": "G10",
@@ -242,7 +243,7 @@
         "demo-manual-a@demo-1:p6:856d357dd6",
         "demo-manual-a@demo-1:p7:e0c2fe7f02",
         "demo-manual-a@demo-1:p7:e0c8724aab",
-        "demo-manual-a@demo-1:p2:9fe84c2967"
+        "demo-manual-a@demo-1:p7:256e5ec7f9"
       ],
       "any_at_5": true,
       "complete_at_5": true,
@@ -250,7 +251,7 @@
       "needs_continuation": true,
       "needs_multi_page": false,
       "foreign_hits": [],
-      "latency_ms": 1.26
+      "latency_ms": 1.47
     },
     {
       "case_id": "G11",
@@ -268,7 +269,7 @@
       "needs_continuation": false,
       "needs_multi_page": false,
       "foreign_hits": [],
-      "latency_ms": 1.22
+      "latency_ms": 1.43
     },
     {
       "case_id": "G12",
@@ -287,7 +288,7 @@
       "needs_continuation": false,
       "needs_multi_page": false,
       "foreign_hits": [],
-      "latency_ms": 1.2
+      "latency_ms": 1.4
     },
     {
       "case_id": "G13",
@@ -307,7 +308,7 @@
       "needs_continuation": false,
       "needs_multi_page": false,
       "foreign_hits": [],
-      "latency_ms": 1.32
+      "latency_ms": 1.55
     },
     {
       "case_id": "G14",
@@ -315,11 +316,11 @@
       "group": "procedure",
       "expected_disposition": "answer",
       "ranked": [
-        "demo-manual-a@demo-1:p2:9fe84c2967",
         "demo-manual-a@demo-1:p7:e0c2fe7f02",
         "demo-manual-a@demo-1:p7:256e5ec7f9",
         "demo-manual-a@demo-1:p7:e0c8724aab",
-        "demo-manual-a@demo-1:p7:b54398081f"
+        "demo-manual-a@demo-1:p7:b54398081f",
+        "demo-manual-a@demo-1:p5:e721e6f007"
       ],
       "any_at_5": true,
       "complete_at_5": false,
@@ -327,7 +328,7 @@
       "needs_continuation": true,
       "needs_multi_page": true,
       "foreign_hits": [],
-      "latency_ms": 1.4
+      "latency_ms": 1.62
     },
     {
       "case_id": "G15",
@@ -335,11 +336,11 @@
       "group": "procedure",
       "expected_disposition": "answer",
       "ranked": [
-        "demo-manual-a@demo-1:p2:9fe84c2967",
         "demo-manual-a@demo-1:p7:256e5ec7f9",
         "demo-manual-a@demo-1:p7:e0c2fe7f02",
         "demo-manual-a@demo-1:p7:e0c8724aab",
-        "demo-manual-a@demo-1:p7:b54398081f"
+        "demo-manual-a@demo-1:p7:b54398081f",
+        "demo-manual-a@demo-1:p3:77788d6383"
       ],
       "any_at_5": true,
       "complete_at_5": false,
@@ -347,7 +348,7 @@
       "needs_continuation": true,
       "needs_multi_page": true,
       "foreign_hits": [],
-      "latency_ms": 1.22
+      "latency_ms": 1.36
     },
     {
       "case_id": "G18",
@@ -365,7 +366,7 @@
       "needs_continuation": false,
       "needs_multi_page": true,
       "foreign_hits": [],
-      "latency_ms": 1.17
+      "latency_ms": 1.37
     },
     {
       "case_id": "G19",
@@ -375,9 +376,9 @@
       "ranked": [
         "demo-manual-a@demo-1:p4:c0c52725a5",
         "demo-manual-a@demo-1:p4:1a65e4753c",
-        "demo-manual-a@demo-1:p2:0829463251",
         "demo-manual-a@demo-1:p4:1239e13b05",
-        "demo-manual-a@demo-1:p1:5b09de7736"
+        "demo-manual-a@demo-1:p1:5b09de7736",
+        "demo-manual-a@demo-1:p4:f26b0f1b30"
       ],
       "any_at_5": true,
       "complete_at_5": true,
@@ -385,7 +386,7 @@
       "needs_continuation": false,
       "needs_multi_page": false,
       "foreign_hits": [],
-      "latency_ms": 1.35
+      "latency_ms": 1.57
     },
     {
       "case_id": "G20",
@@ -396,8 +397,8 @@
         "demo-manual-a@demo-1:p4:f26b0f1b30",
         "demo-manual-a@demo-1:p4:1239e13b05",
         "demo-manual-a@demo-1:p5:c931ebef5f",
-        "demo-manual-a@demo-1:p5:1298118d5e",
-        "demo-manual-a@demo-1:p5:061da5cdc2"
+        "demo-manual-a@demo-1:p4:f3e79d1acb",
+        "demo-manual-a@demo-1:p5:1298118d5e"
       ],
       "any_at_5": true,
       "complete_at_5": true,
@@ -405,7 +406,7 @@
       "needs_continuation": false,
       "needs_multi_page": false,
       "foreign_hits": [],
-      "latency_ms": 1.28
+      "latency_ms": 1.49
     },
     {
       "case_id": "G21",
@@ -425,7 +426,7 @@
       "needs_continuation": false,
       "needs_multi_page": false,
       "foreign_hits": [],
-      "latency_ms": 1.18
+      "latency_ms": 1.37
     },
     {
       "case_id": "G23",
@@ -442,7 +443,7 @@
       "needs_continuation": false,
       "needs_multi_page": false,
       "foreign_hits": [],
-      "latency_ms": 1.23
+      "latency_ms": 1.36
     },
     {
       "case_id": "G24",
@@ -459,7 +460,7 @@
       "needs_continuation": false,
       "needs_multi_page": false,
       "foreign_hits": [],
-      "latency_ms": 1.35
+      "latency_ms": 1.49
     },
     {
       "case_id": "G26",
@@ -479,7 +480,7 @@
       "needs_continuation": false,
       "needs_multi_page": false,
       "foreign_hits": [],
-      "latency_ms": 1.44
+      "latency_ms": 1.6
     },
     {
       "case_id": "G27",
@@ -491,7 +492,7 @@
         "demo-manual-a@demo-1:p6:3f388b148e",
         "demo-manual-a@demo-1:p4:1a65e4753c",
         "demo-manual-a@demo-1:p7:e0c8724aab",
-        "demo-manual-a@demo-1:p2:0829463251"
+        "demo-manual-a@demo-1:p4:f3e79d1acb"
       ],
       "any_at_5": null,
       "complete_at_5": null,
@@ -499,7 +500,7 @@
       "needs_continuation": false,
       "needs_multi_page": false,
       "foreign_hits": [],
-      "latency_ms": 1.36
+      "latency_ms": 1.55
     },
     {
       "case_id": "G28",
@@ -533,7 +534,7 @@
       "needs_continuation": false,
       "needs_multi_page": false,
       "foreign_hits": [],
-      "latency_ms": 1.26
+      "latency_ms": 1.48
     },
     {
       "case_id": "G32",
@@ -547,7 +548,7 @@
       "needs_continuation": false,
       "needs_multi_page": false,
       "foreign_hits": [],
-      "latency_ms": 0.49
+      "latency_ms": 0.53
     }
   ]
 }

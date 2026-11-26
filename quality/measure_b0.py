@@ -12,7 +12,9 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import math
 import statistics
 import subprocess
 import tempfile
@@ -21,7 +23,7 @@ from pathlib import Path
 
 from app.knowledge.evidence import recall_at_k
 from app.knowledge.registry import SCHEMA_VERSION, KnowledgeStore
-from app.knowledge.search import applicable_revisions, search
+from app.knowledge.search import search
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO_MANIFEST = ROOT / "app" / "knowledge" / "demo" / "manifest.json"
@@ -41,7 +43,31 @@ def share(numerator: int, denominator: int) -> dict:
     return {"value": round(numerator / denominator, 3) if denominator else None, "n": numerator, "of": denominator}
 
 
-def measure(store: KnowledgeStore, gold: dict, repeats: int = 5) -> dict:
+def applicable_by_manifest(manifest_path: Path) -> dict[str, set[tuple[str, str]]]:
+    """Какие редакции применимы к модели по манифесту корпуса, без обращения к коду поиска."""
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    result: dict[str, set[tuple[str, str]]] = {}
+    for entry in manifest["documents"]:
+        if entry["status"] == "approved":
+            for model in entry["engine_models"]:
+                result.setdefault(model, set()).add((entry["document_id"], entry["revision"]))
+    return result
+
+
+def corpus_hashes(manifest_path: Path) -> dict[str, str]:
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    return {
+        f"{entry['document_id']}@{entry['revision']}": hashlib.sha256(
+            (manifest_path.parent / entry["file"]).read_bytes()
+        ).hexdigest()
+        for entry in manifest["documents"]
+    }
+
+
+def measure(
+    store: KnowledgeStore, gold: dict, repeats: int = 5, manifest: Path = DEMO_MANIFEST
+) -> dict:
+    truth = applicable_by_manifest(manifest)
     rows = []
     for case in gold["cases"]:
         model = case["engine_model"]
@@ -55,7 +81,9 @@ def measure(store: KnowledgeStore, gold: dict, repeats: int = 5) -> dict:
         # Ложная применимость: фрагмент редакции, не применимой к модели вопроса
         # (чужая модель, спорная или выведенная редакция). Другой подтверждённый
         # документ той же модели ошибкой не считается.
-        allowed = set(applicable_revisions(store, model).revisions) if model else set()
+        # Истина берётся из манифеста, а не из того же фильтра, которым пользуется поиск:
+        # иначе ошибка фильтра или статуса в базе осталась бы незамеченной.
+        allowed = truth.get(model, set()) if model else set()
         foreign = [hit.evidence_id for hit in hits if (hit.document_id, hit.revision) not in allowed]
         needed = {evidence_id for group in case["evidence_sets"] for evidence_id in group}
         needed_rows = store.evidence(sorted(needed))
@@ -77,7 +105,8 @@ def measure(store: KnowledgeStore, gold: dict, repeats: int = 5) -> dict:
         })
     answers = [row for row in rows if row["expected_disposition"] == "answer"]
     others = [row for row in rows if row["expected_disposition"] != "answer"]
-    latencies = sorted(row["latency_ms"] for row in rows)
+    # Вопросы без выбранной машины поиск не вызывают и в задержку не входят.
+    latencies = sorted(row["latency_ms"] for row, case in zip(rows, gold["cases"], strict=True) if case["engine_model"])
 
     def slice_(name, predicate):
         chosen = [row for row in answers if predicate(row)]
@@ -101,13 +130,13 @@ def measure(store: KnowledgeStore, gold: dict, repeats: int = 5) -> dict:
             slice_("продолжение таблицы", lambda row: row["needs_continuation"]),
             slice_("несколько страниц", lambda row: row["needs_multi_page"]),
             slice_("абзацы и процедуры", lambda row: not row["needs_table"]),
-            {"slice": "сканы", "note": "В учебном корпусе нет сканов, знаменатель 0."},
+            {"slice": "сканы", "note": "Фрагменты учебного скана не сверены и в выдачу не входят, вопросов по нему в эталоне нет, знаменатель 0."},
         ],
         "false_applicability": share(sum(bool(row["foreign_hits"]) for row in rows), len(rows)),
         "clarify_abstain_with_hits": share(sum(bool(row["ranked"]) for row in others), len(others)),
         "latency_ms": {
             "p50": round(statistics.median(latencies), 2),
-            "p90": round(latencies[max(0, int(len(latencies) * 0.9) - 1)], 2),
+            "p90": round(latencies[max(0, math.ceil(len(latencies) * 0.9) - 1)], 2),
             "max": round(latencies[-1], 2),
         },
         "rows": rows,
@@ -128,10 +157,10 @@ def main(argv: list[str] | None = None) -> None:
         report = {
             "search": "B0",
             "gold": args.gold.name,
-            "corpus_sha256": gold.get("corpus_sha256"),
+            "corpus_sha256": corpus_hashes(args.manifest),
             "index_schema_version": SCHEMA_VERSION,
             "commit": git_commit(),
-            **measure(store, gold),
+            **measure(store, gold, manifest=args.manifest),
         }
     text = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
     if args.out:

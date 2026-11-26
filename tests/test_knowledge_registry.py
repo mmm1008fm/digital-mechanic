@@ -123,3 +123,60 @@ def test_part_codes_are_kept_exactly():
     page3 = [fragment for fragment in extract_fragments(MANUAL_A1) if fragment.pdf_page == 3]
     codes = {code for fragment in page3 for code in fragment.codes}
     assert codes == {"4090.1002010", "4090.1306010", "4090.1003020"}
+
+
+def test_near_duplicate_fragments_on_one_page_get_different_ids():
+    from app.knowledge.extract import Fragment
+    from app.knowledge.registry import evidence_ids_for
+
+    texts = ["Затянуть болты крышки.", "Затянуть  болты крышки.", "ЗАТЯНУТЬ болты крышки."]
+    fragments = [Fragment("paragraph", 3, None, index, text) for index, text in enumerate(texts, start=1)]
+    assert len(set(evidence_ids_for(META_A1, fragments))) == 3
+
+
+def test_reimport_restores_missing_stored_copy(store):
+    store.import_document(META_A1, MANUAL_A1)
+    stored = Path(store.document("demo-manual-a", "demo-1").path)
+    stored.unlink()
+    assert store.import_document(META_A1, MANUAL_A1).outcome == "unchanged"
+    assert sha256_of(stored) == sha256_of(MANUAL_A1)
+
+
+def test_scan_gets_fragments_when_ocr_file_appears_later(store):
+    meta = DocumentMeta("demo-scan-a", "demo-1", "Скан", ("УЧ-ДВС-А",), "approved")
+    scan = DEMO / "demo-scan-a--demo-1.pdf"
+    assert store.import_document(meta, scan).fragments == 0
+    again = store.import_document(meta, scan, DEMO / "demo-scan-a--demo-1.ocr.json")
+    assert again.outcome == "imported" and again.fragments > 0
+    assert store.import_document(meta, scan, DEMO / "demo-scan-a--demo-1.ocr.json").outcome == "unchanged"
+
+
+def test_revision_with_slash_is_rejected_at_import(store):
+    meta = DocumentMeta("demo-manual-a", "изм. 3/2021", "Учебное руководство", ("УЧ-ДВС-А",), "approved")
+    with pytest.raises(RegistryError, match="не должно содержать"):
+        store.import_document(meta, MANUAL_A1)
+
+
+def test_schema_change_keeps_a_copy_of_the_old_base(store, capsys):
+    store.import_document(META_A1, MANUAL_A1)
+    with store.connect() as database:
+        database.execute("PRAGMA user_version = 1")
+    store.initialize()
+    backup = store.path.with_name(f"{store.path.name}.schema-1.bak")
+    assert backup.exists()
+    assert "прежняя сохранена" in capsys.readouterr().err
+    assert store.document("demo-manual-a", "demo-1") is None
+
+
+def test_cyrillic_degree_sign_is_the_same_unit():
+    from app.knowledge.text import terms
+
+    assert terms("при 90 °С") == terms("при 90 °C")
+
+
+def test_value_line_is_not_a_section_heading(tmp_path):
+    from app.knowledge.extract import VALUE_LINE
+
+    assert VALUE_LINE.match("350 кПа при 2000 об/мин")
+    assert not VALUE_LINE.match("2.3. Проверка зазоров")
+    assert not VALUE_LINE.match("4 Момент затяжки")

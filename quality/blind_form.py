@@ -63,6 +63,13 @@ def score(rows: list[dict], key: dict[str, dict]) -> dict[str, dict]:
     missing = [row["item"] for row in rows if row["verdict"] not in VERDICTS]
     if missing:
         raise ValueError(f"Нет оценки или неизвестная оценка: {missing}")
+    # Форма должна содержать ровно строки ключа: пропавшая или повторённая строка исказила бы долю.
+    items = [row["item"] for row in rows]
+    repeated = sorted({item for item in items if items.count(item) > 1})
+    absent = sorted(set(key) - set(items))
+    unknown = sorted(set(items) - set(key))
+    if repeated or absent or unknown:
+        raise ValueError(f"Форма не совпадает с ключом: повторы {repeated}, нет строк {absent}, лишние {unknown}")
     by_mode: dict[str, Counter] = defaultdict(Counter)
     for row in rows:
         by_mode[key[row["item"]]["mode"]][row["verdict"]] += 1

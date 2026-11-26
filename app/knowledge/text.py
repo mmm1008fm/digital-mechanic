@@ -26,7 +26,7 @@ UNITS = [
     (re.compile(r"(?<![a-zа-яё])мм(?![a-zа-яё])", re.IGNORECASE), " zumm "),
     (re.compile(r"миллиметр[а-яё]*", re.IGNORECASE), " zumm "),
     (re.compile(r"об\s*/\s*мин", re.IGNORECASE), " zurpm "),
-    (re.compile(r"°\s*c|градус[а-яё]*(?:\s+цельси[а-яё]*)?", re.IGNORECASE), " zudegc "),
+    (re.compile(r"°\s*[cс]|градус[а-яё]*(?:\s+цельси[а-яё]*)?", re.IGNORECASE), " zudegc "),
 ]
 
 PART_CODE = re.compile(r"\b[0-9]{3,4}\.[0-9]{6,7}(?:-[0-9]{2})?\b")

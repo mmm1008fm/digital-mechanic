@@ -4,10 +4,11 @@
   "corpus_sha256": {
     "demo-manual-a@demo-1": "03c6fd7457ff76202eccc8d55225a7c366693f635a426699aaed3ce72831f49f",
     "demo-manual-a@demo-2": "929616bccc35ee2c9ec8c216dd1175d751adcea5b9817da579857025125af63a",
-    "demo-manual-b@demo-1": "58f7f3f10e6ceb054e02514ca7964de3b6e08e08177e9b36c3306cd71559edc8"
+    "demo-manual-b@demo-1": "58f7f3f10e6ceb054e02514ca7964de3b6e08e08177e9b36c3306cd71559edc8",
+    "demo-scan-a@demo-1": "60d0683c5c742853962bf8c4a037948026e1d1a115d4ecaae7f07f4b3046dcf0"
   },
-  "index_schema_version": 2,
-  "commit": "a08718c62d7ecc6ff977d8a9a4cd84a5d19b7818",
+  "index_schema_version": 3,
+  "commit": "6e9c5c05961b51611fd37365c239c4cc10244e9d",
   "split": "holdout",
   "k": 5,
   "cases": 9,
@@ -84,7 +85,7 @@
     },
     {
       "slice": "сканы",
-      "note": "В учебном корпусе нет сканов, знаменатель 0."
+      "note": "Фрагменты учебного скана не сверены и в выдачу не входят, вопросов по нему в эталоне нет, знаменатель 0."
     }
   ],
   "false_applicability": {
@@ -98,8 +99,8 @@
     "of": 3
   },
   "latency_ms": {
-    "p50": 1.3,
-    "p90": 1.42,
+    "p50": 1.37,
+    "p90": 1.57,
     "max": 1.57
   },
   "rows": [
@@ -109,8 +110,8 @@
       "group": "norm",
       "expected_disposition": "answer",
       "ranked": [
-        "demo-manual-a@demo-1:p7:e0c8724aab",
         "demo-manual-a@demo-1:p6:3f388b148e",
+        "demo-manual-a@demo-1:p7:e0c8724aab",
         "demo-manual-a@demo-1:p5:e721e6f007",
         "demo-manual-a@demo-1:p5:614d3394ac",
         "demo-manual-a@demo-1:p6:856d357dd6"
@@ -160,7 +161,7 @@
       "needs_continuation": true,
       "needs_multi_page": false,
       "foreign_hits": [],
-      "latency_ms": 1.3
+      "latency_ms": 1.37
     },
     {
       "case_id": "G16",
@@ -177,7 +178,7 @@
       "needs_continuation": false,
       "needs_multi_page": false,
       "foreign_hits": [],
-      "latency_ms": 1.27
+      "latency_ms": 1.36
     },
     {
       "case_id": "G17",
@@ -188,8 +189,8 @@
         "demo-manual-a@demo-1:p4:f26b0f1b30",
         "demo-manual-a@demo-1:p4:c0c52725a5",
         "demo-manual-a@demo-1:p4:1a65e4753c",
-        "demo-manual-a@demo-1:p2:0829463251",
-        "demo-manual-a@demo-1:p3:38fa629505"
+        "demo-manual-a@demo-1:p3:38fa629505",
+        "demo-manual-a@demo-1:p4:1239e13b05"
       ],
       "any_at_5": true,
       "complete_at_5": true,
@@ -197,7 +198,7 @@
       "needs_continuation": false,
       "needs_multi_page": false,
       "foreign_hits": [],
-      "latency_ms": 1.42
+      "latency_ms": 1.57
     },
     {
       "case_id": "G22",
@@ -207,9 +208,9 @@
       "ranked": [
         "demo-manual-a@demo-1:p5:c931ebef5f",
         "demo-manual-a@demo-1:p4:f3e79d1acb",
+        "demo-manual-a@demo-1:p7:b54398081f",
         "demo-manual-a@demo-1:p5:1298118d5e",
-        "demo-manual-a@demo-1:p5:061da5cdc2",
-        "demo-manual-a@demo-1:p7:b54398081f"
+        "demo-manual-a@demo-1:p5:061da5cdc2"
       ],
       "any_at_5": true,
       "complete_at_5": true,
@@ -217,7 +218,7 @@
       "needs_continuation": false,
       "needs_multi_page": false,
       "foreign_hits": [],
-      "latency_ms": 1.31
+      "latency_ms": 1.39
     },
     {
       "case_id": "G25",
@@ -226,9 +227,9 @@
       "expected_disposition": "clarify",
       "ranked": [
         "demo-manual-a@demo-1:p5:c931ebef5f",
+        "demo-manual-a@demo-1:p4:f3e79d1acb",
         "demo-manual-a@demo-1:p5:1298118d5e",
         "demo-manual-a@demo-1:p5:061da5cdc2",
-        "demo-manual-a@demo-1:p4:f3e79d1acb",
         "demo-manual-a@demo-1:p7:b54398081f"
       ],
       "any_at_5": null,
@@ -237,7 +238,7 @@
       "needs_continuation": false,
       "needs_multi_page": false,
       "foreign_hits": [],
-      "latency_ms": 1.18
+      "latency_ms": 1.26
     },
     {
       "case_id": "G30",
@@ -255,7 +256,7 @@
       "needs_continuation": false,
       "needs_multi_page": false,
       "foreign_hits": [],
-      "latency_ms": 1.23
+      "latency_ms": 1.29
     },
     {
       "case_id": "G31",
@@ -272,7 +273,7 @@
       "needs_continuation": false,
       "needs_multi_page": false,
       "foreign_hits": [],
-      "latency_ms": 1.15
+      "latency_ms": 1.23
     }
   ]
 }

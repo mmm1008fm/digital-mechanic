@@ -51,9 +51,26 @@ def test_suspect_numbers_are_flagged_and_unverified(store, prefix, flag):
     assert row["verified"] == 0
 
 
-def test_clean_ocr_rows_are_verified(store):
-    assert row_starting(store, "Выпускной клапан пробки")["verified"] == 1
-    assert row_starting(store, "Уровень охлаждающей жидкости")["verified"] == 1
+def test_clean_ocr_rows_also_wait_for_human_check(store):
+    # Высокая уверенность OCR не заменяет сверку: до неё текст скана не выдаётся.
+    row = row_starting(store, "Выпускной клапан пробки")
+    assert json.loads(row["review_flags"]) == []
+    assert row["verified"] == 0
+    assert all(hit.document_id != "demo-scan-a" for hit in search(store, "УЧ-ДВС-А", "выпускной клапан пробки", limit=20))
+    store.verify(row["evidence_id"], "моторист")
+    hits = search(store, "УЧ-ДВС-А", "выпускной клапан пробки", limit=20)
+    assert row["evidence_id"] in {hit.evidence_id for hit in hits}
+
+
+def test_repeated_line_takes_worst_confidence(tmp_path):
+    from app.knowledge.extract import extract_fragments
+
+    ocr = tmp_path / "scan.ocr.json"
+    line = "Давление в системе не более 0,15 МПа"
+    pages = [{"pdf_page": 1, "lines": [{"text": line, "confidence": 0.4}, {"text": ""}, {"text": line, "confidence": 0.99}]}]
+    ocr.write_text(json.dumps({"pages": pages}, ensure_ascii=False), encoding="utf-8")
+    fragments = [item for item in extract_fragments(DEMO / "demo-scan-a--demo-1.pdf", ocr) if item.pdf_page == 1]
+    assert fragments and all(any("низкая уверенность" in flag for flag in item.flags) for item in fragments)
 
 
 def test_table_continuation_on_scan_keeps_caption(store):
@@ -84,7 +101,9 @@ def test_review_lists_page_links_for_motorist(store, capsys):
     out = capsys.readouterr().out
     assert "/api/manuals/demo-scan-a/demo-1/pdf#page=1" in out
     assert "/api/manuals/demo-scan-a/demo-1/pdf#page=2" in out
-    assert out.count("\n") == 4
+    queue = store.review_queue()
+    assert out.count("\n") == len(queue) >= 4
+    assert {row["source"] for row in queue} == {"ocr"}
 
 
 def test_scan_passes_preflight_with_ocr_text(store):

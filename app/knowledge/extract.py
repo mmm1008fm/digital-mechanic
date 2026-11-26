@@ -140,6 +140,11 @@ CELL = re.compile(r"\S+(?: {1,2}\S+)*")
 LIST_ITEM = re.compile(r"^\s*(?:[0-9]+(?:\.[0-9]+)*[.)]\s|[а-яa-z]\)\s|[•–—-]\s)")
 SENTENCE_END = re.compile(r"(?<=[.;:!?])\s+(?=[А-ЯA-Z0-9«(])")
 MAX_PARAGRAPH = 600
+DASH_START = re.compile(r"^\s*[–—-]\s")
+# Пункт перечня с тире идёт после строки, законченной знаком; иначе тире — продолжение фразы («… вала – 45 Н·м»).
+ITEM_END = re.compile(r"[.;:!?]\s*$")
+# Строка с числом и единицей («350 кПа при 2000 об/мин») — норматив, а не заголовок раздела.
+VALUE_LINE = re.compile(r"^[0-9]+(?:[.,][0-9]+)?(?:\s*[–—-]\s*[0-9]+(?:[.,][0-9]+)?)?\s+(?:кПа|МПа|Н·м|Нм|кгс|мм|об/мин|°|бар|л\b|г\b|кг\b|В\b|А\b|%)", re.IGNORECASE)
 
 
 def _positioned(line: str) -> list[tuple[int, str]]:
@@ -148,8 +153,18 @@ def _positioned(line: str) -> list[tuple[int, str]]:
 
 
 def _column_of(start: int, starts: list[int]) -> int:
-    candidates = [index for index, column in enumerate(starts) if column <= start + 2]
-    return candidates[-1] if candidates else 0
+    """Колонка ячейки по позиции начала.
+
+    Значение шире заголовка начинается левее него («190–210» под «Н·м»), поэтому
+    ячейка относится к колонке, если начинается не дальше чем на треть ширины
+    предыдущей колонки (но не больше 6 знаков) левее её заголовка.
+    """
+    column = 0
+    for index in range(1, len(starts)):
+        slack = max(2, min(6, (starts[index] - starts[index - 1]) // 3))
+        if start + slack >= starts[index]:
+            column = index
+    return column
 
 
 def parse_table(lines: list[str], known: _Table | None = None) -> tuple[list[str], list[int], list[list[str]]]:
@@ -172,8 +187,19 @@ def parse_table_lines(
     names = [text for _, text in header]
     starts = [start for start, _ in header]
     body = lines[1:]
-    if known is not None and (names == known.headers or any(char.isdigit() for char in lines[0])):
-        if names != known.headers:
+    if known is not None:
+        # Заголовок на продолжении либо повторён (тогда его ячейки начинают известные заголовки),
+        # либо опущен. Любая другая первая строка — уже данные, даже если в ней нет цифр.
+        repeated = len(names) == len(known.headers) and all(
+            head.startswith(name) for head, name in zip(known.headers, names, strict=True)
+        )
+        if repeated:
+            while body and not any(char.isdigit() for char in body[0]):
+                cells = _positioned(body[0])
+                if not cells or _column_of(cells[0][0], starts) == 0:
+                    break
+                body = body[1:]
+        else:
             body = lines
         names, starts = list(known.headers), list(known.starts or starts)
     else:
@@ -220,7 +246,8 @@ def split_paragraph(block: list[str]) -> list[str]:
     """Делит блок строк без пустых строк на пункты списка, длинные пункты — по предложениям."""
     items: list[list[str]] = []
     for line in block:
-        if not items or LIST_ITEM.match(line):
+        dash_wrap = bool(items) and DASH_START.match(line) and not ITEM_END.search(items[-1][-1])
+        if not items or (LIST_ITEM.match(line) and not dash_wrap):
             items.append([line.strip()])
         else:
             items[-1].append(line.strip())
@@ -249,7 +276,10 @@ def extract_fragments(path: Path, ocr_path: Path | None = None) -> list[Fragment
     for number, recognized in ocr.items():
         if 1 <= number <= len(pages) and not any(line.strip() for line in pages[number - 1]):
             pages[number - 1] = [text for text, _ in recognized]
-            confidence[number] = {_norm(text): value for text, value in recognized}
+            worst: dict[str, float] = {}
+            for text, value in recognized:
+                worst[_norm(text)] = min(value, worst.get(_norm(text), 1.0))
+            confidence[number] = worst
     running = _running_lines(pages)
     fragments: list[Fragment] = []
     tables: dict[str, _Table] = {}
@@ -258,8 +288,8 @@ def extract_fragments(path: Path, ocr_path: Path | None = None) -> list[Fragment
         printed = _printed_label(lines)
         content = [line for line in lines if _norm(line) not in running]
         if printed is not None:
-            last = max(index for index, line in enumerate(content) if line.strip())
-            content = content[:last]
+            filled = [index for index, line in enumerate(content) if line.strip()]
+            content = content[: filled[-1]] if filled else []
         page_fragments: list[Fragment] = []
 
         for block in _blocks(content):
@@ -294,7 +324,7 @@ def extract_fragments(path: Path, ocr_path: Path | None = None) -> list[Fragment
                     )
                 continue
             text = " ".join(line.strip() for line in block)
-            if len(block) == 1 and len(text) <= 80 and not text.endswith(".") and HEADING.match(text) and not TOC_LEADER.search(text):
+            if len(block) == 1 and len(text) <= 80 and not text.endswith(".") and HEADING.match(text) and not TOC_LEADER.search(text) and not VALUE_LINE.match(text):
                 section = text
                 page_fragments.append(Fragment("heading", pdf_page, printed, 0, text, section=section, raw_lines=block))
             elif all(TOC_LEADER.search(line.strip()) for line in block):
