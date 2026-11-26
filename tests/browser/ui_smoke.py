@@ -104,6 +104,38 @@ with sync_playwright() as p:
         sw = page.evaluate("document.documentElement.scrollWidth")
         check(sw <= width, f"{tag} нет горизонтальной прокрутки ({sw})")
         page.close()
+    # Статусы передачи в ТОиР
+    page = browser.new_page(viewport={"width": 1280, "height": 900})
+    page.on("pageerror", lambda e: errors.append(f"js: {e}"))
+    expectations = {
+        "local": ("Сохранена локально", None, True),
+        "queued": ("В очереди на передачу", None, True),
+        "delivered": ("Передана в ТОиР", "TKT-0001", True),
+        "failed": ("ТОиР отклонила заявку", None, True),
+        "pending_reconciliation": ("Исход передачи неизвестен", None, False),
+    }
+    for status, (title, ticket, can_repeat) in expectations.items():
+        page.goto(f"{BASE}/?demo=contract&delivery={status}")
+        page.wait_for_selector("#vehicle:not([disabled])")
+        page.select_option("#vehicle", "demo-vehicle-01")
+        page.wait_for_selector("#session:not([disabled])")
+        page.select_option("#session", "demo-session-002")
+        page.click("text=Сформировать предпросмотр")
+        page.wait_for_selector("text=Предпросмотр, версия 1")
+        page.click("#confirm-button")
+        page.wait_for_selector(f"[data-delivery={status}]")
+        check(page.is_visible(f"text={title}"), f"delivery {status}: заголовок")
+        check((page.locator(".external-id").count() > 0) == bool(ticket), f"delivery {status}: внешний ID только при наличии")
+        check((page.locator("#confirm-button").count() > 0) == can_repeat, f"delivery {status}: повтор {'есть' if can_repeat else 'скрыт'}")
+        if status == "failed":
+            check(page.is_visible("text=Причина: ТОиР"), "delivery failed: причина")
+        if status == "queued":
+            page.click("#refresh-delivery")
+            page.wait_for_selector("[data-delivery=delivered]")
+            check(page.locator(".external-id").inner_text() == "TKT-0002", "delivery queued: обновление до delivered с ID")
+        if status == "pending_reconciliation":
+            page.screenshot(path=f"{OUT}/delivery-pending.png", full_page=True)
+    page.close()
     browser.close()
 print("ERRORS:", errors)
 sys.exit(1 if errors else 0)
