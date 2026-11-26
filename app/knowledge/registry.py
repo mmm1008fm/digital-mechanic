@@ -10,11 +10,15 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import shutil
 import sqlite3
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+
+from pypdf import PdfReader
 
 from app.knowledge.evidence import citation, stable_evidence_id
 from app.knowledge.extract import Fragment, extract_fragments
@@ -146,8 +150,27 @@ def evidence_ids_for(meta: DocumentMeta, fragments: list[Fragment]) -> list[str]
 
 
 class KnowledgeStore:
-    def __init__(self, path: Path) -> None:
+    """`files_dir` хранит копии оригиналов по хешу: `<sha256>.pdf`.
+
+    Сервер отдаёт только копию, поэтому замена или удаление исходного файла
+    после импорта не меняет то, что открывает прежняя цитата.
+    """
+
+    def __init__(self, path: Path, files_dir: Path | None = None) -> None:
         self.path = path
+        self.files_dir = files_dir if files_dir is not None else path.parent / "manuals"
+
+    def _store_original(self, pdf_path: Path, digest: str) -> Path:
+        self.files_dir.mkdir(parents=True, exist_ok=True)
+        target = self.files_dir / f"{digest}.pdf"
+        if not target.exists() or sha256_of(target) != digest:
+            temporary = target.with_suffix(".pdf.part")
+            shutil.copyfile(pdf_path, temporary)
+            if sha256_of(temporary) != digest:
+                temporary.unlink()
+                raise RegistryError("Файл изменился во время импорта")
+            os.replace(temporary, target)
+        return target
 
     @contextmanager
     def connect(self) -> Iterator[sqlite3.Connection]:
@@ -195,11 +218,12 @@ class KnowledgeStore:
                 raise DuplicateFile(
                     f"Файл уже зарегистрирован как {owner['document_id']}@{owner['revision']}"
                 )
-            fragments = extract_fragments(pdf_path)
-            page_count = max((fragment.pdf_page for fragment in fragments), default=0)
+            stored = self._store_original(pdf_path, digest)
+            fragments = extract_fragments(stored)
+            page_count = len(PdfReader(stored).pages)
             database.execute(
                 "INSERT INTO documents VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (meta.document_id, meta.revision, meta.title, meta.status, digest, str(pdf_path), page_count),
+                (meta.document_id, meta.revision, meta.title, meta.status, digest, str(stored), page_count),
             )
             self._update_meta(database, meta)
             database.executemany(
