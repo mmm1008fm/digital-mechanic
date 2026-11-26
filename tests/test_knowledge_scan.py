@@ -89,3 +89,17 @@ def test_review_lists_page_links_for_motorist(store, capsys):
 
 def test_scan_passes_preflight_with_ocr_text(store):
     assert preflight(store, "demo-scan-a", "demo-1") == []
+
+
+def test_ocr_file_is_found_next_to_pdf_when_manifest_is_elsewhere(tmp_path):
+    manifest = json.loads((DEMO / "manifest.json").read_text(encoding="utf-8"))
+    for entry in manifest["documents"]:
+        entry["file"] = str(DEMO / entry["file"])
+    moved = tmp_path / "manifest.json"
+    moved.write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
+    store = KnowledgeStore(tmp_path / "k.sqlite3")
+    store.initialize()
+    store.import_manifest(moved)
+    with store.connect() as database:
+        sources = {row["source"] for row in database.execute("SELECT source FROM fragments WHERE document_id = 'demo-scan-a'")}
+    assert sources == {"ocr"}
