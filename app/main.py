@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.diagnostics import diagnostic_router
 from app.api.errors import ApiError, error_response
+from app.api.workorders import workorder_router
 from app.diagnostics.adapter import (
     DEMO_VEHICLE,
     DemoAdapter,
@@ -22,6 +23,7 @@ from app.diagnostics.assessment import Assessor, manual_assessor
 from app.knowledge.registry import STATUSES, KnowledgeStore
 from app.knowledge.search import applicable_revisions
 from app.storage.snapshots import SnapshotStore
+from app.storage.workorders import WorkorderStore
 
 
 DEMO_MANIFEST = Path(__file__).parent / "knowledge" / "demo" / "manifest.json"
@@ -48,10 +50,12 @@ def create_app(
     if assessor is None:
         assessor = manual_assessor(knowledge)
     store = SnapshotStore(db_path)
+    workorders = WorkorderStore(db_path)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         store.initialize()
+        workorders.initialize()
         knowledge.initialize()
         if isinstance(adapter, DemoAdapter) and not applicable_revisions(
             knowledge, DEMO_VEHICLE.engine_model, STATUSES
@@ -77,6 +81,7 @@ def create_app(
         return error_response(422, "invalid_input", "Проверьте входные поля запроса.")
 
     application.include_router(diagnostic_router(adapter, store, assessor))
+    application.include_router(workorder_router(adapter, store, workorders, assessor))
     return application
 
 
