@@ -80,12 +80,16 @@ uv run --locked --env-file .env uvicorn app.main:app
 | --- | --- |
 | `status` | `status` без изменений |
 | `anomaly_type` (`F01`…`F14`) | `anomaly_code` |
+| `anomaly_title` | `anomaly_title` |
 | `anomaly_score`, `confidence`, `model_version` | без изменений |
 | `description` при отклонении | `observations` |
+| `description` при `check_failed` | `failure_reason` |
 | `signal_quality`: `good`, `warning`, `bad` | `audio_quality`: `pass`, `pass` с `NEURODVS_SIGNAL_WARNING`, `fail` с `NEURODVS_SIGNAL_BAD` |
 | `check_failed` | `failure_code=NEURODVS_CHECK_FAILED`, запись непригодна |
 
-Модель двигателя берётся из карточки машины. `result_id` строится из машины, сессии и хеша ответа: изменившийся ответ даёт новый снимок. Ответ `404` или пара машина–сессия не из `vehicles.json` дают `not_found`. Сеть, таймаут и ответ `5xx` дают `ml_unavailable`. Ответ не по контракту даёт `invalid_ml_result`.
+Описание от модели остаётся недоверенным текстом и в `message` не попадает. При `warning` к `message` добавляется предупреждение о записи с помехами.
+
+Модель двигателя и время проверки `checked_at` берутся из `vehicles.json`. Список машин отдаёт поля карточки `garage_no`, `make`, `model`, `vehicle_type`, `fuel`; госномер — это `vehicle_id`. Список сессий отдаёт `checked_at`. У учебного адаптера эти поля равны `null`. `result_id` строится из машины, сессии и хеша от ответа, времени проверки, модели двигателя и версии сопоставления `MAPPING_VERSION`: изменившийся ответ даёт новый снимок, а после смены сопоставления старые снимки в базе не мешают новым. Ответ `404` или пара машина–сессия не из `vehicles.json` дают `not_found`. Сеть, таймаут и ответ `5xx` дают `ml_unavailable`. Ответ не по контракту даёт `invalid_ml_result`.
 
 Прогон тестов:
 
