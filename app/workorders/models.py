@@ -126,5 +126,6 @@ class DefectRequestView(BaseModel):
     delivery_status: DeliveryStatus
     ticket_id: NonBlank | None
     delivery_message: NonBlank
+    delivery_error: NonBlank | None
     delivery_retry: DeliveryRetry
     payload: DefectRequest

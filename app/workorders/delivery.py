@@ -56,6 +56,7 @@ def request_view(payload: DefectRequest, delivery: Delivery, toir_configured: bo
         delivery_status=delivery.status,
         ticket_id=delivery.ticket_id,
         delivery_message=message.format(ticket_id=delivery.ticket_id, reason=delivery.reason),
+        delivery_error=delivery.reason,
         delivery_retry=retry,
         payload=payload,
     )

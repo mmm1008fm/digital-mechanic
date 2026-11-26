@@ -127,7 +127,7 @@ POST /api/vehicles/demo-vehicle-01/sessions/demo-session-002/defect-requests
 {"result_id": "demo-result-002", "preview_revision": 1}
 ```
 
-Ответ — `{request_id, delivery_status, ticket_id, delivery_message, delivery_retry, payload}`, где `payload` соответствует схеме подтверждённой заявки `1.0-draft`. Новая заявка возвращается с `201`, повтор того же подтверждения — с `200`. `GET /api/defect-requests/{request_id}` отдаёт то же тело с текущим исходом передачи, неизвестная заявка даёт `404 not_found`.
+Ответ — `{request_id, delivery_status, ticket_id, delivery_message, delivery_error, delivery_retry, payload}`, где `payload` соответствует схеме подтверждённой заявки `1.0-draft`. Новая заявка возвращается с `201`, повтор того же подтверждения — с `200`. `GET /api/defect-requests/{request_id}` отдаёт то же тело с текущим исходом передачи, неизвестная заявка даёт `404 not_found`.
 
 - Номер заявки, `confirmation.actor_id` и `confirmation.confirmed_at` ставит сервер. Пока авторизации нет, действует учебный контекст `fleet_id=demo-fleet`, `actor_id=demo-mechanic-01` из `app/workorders/context.py`.
 - Заявки хранятся в таблице `defect_requests` с ограничением `UNIQUE(fleet_id, result_id)` и не изменяются. Сервер в одной транзакции сначала ищет готовую заявку. Повтор той же ревизии возвращает исходные номер и `payload`, в том числе после перезапуска. Другая ревизия даёт `409 already_confirmed`.
@@ -143,6 +143,7 @@ POST /api/vehicles/demo-vehicle-01/sessions/demo-session-002/defect-requests
 - `delivery_status` — статус из таблицы ниже.
 - `ticket_id` — номер заявки в ТОиР или `null`.
 - `delivery_message` — готовая фраза для механика, например «Заявка TKT-0001 создана в ТОиР.».
+- `delivery_error` — краткая причина, по которой заявка не доставлена, например `http 404: vehicle_id not found`, или `null`. Текст отказа ТОиР обрезается до 160 знаков.
 - `delivery_retry` — что экран предлагает дальше: `none` — ничего, `allowed` — кнопку повторной передачи, `confirm_duplicate_risk` — ту же кнопку после предупреждения о возможном дубле.
 
 У заглушки ТОиР нет ключа идемпотентности и чтения заявки, поэтому сервер передачу сам не повторяет. Повтор подтверждения возвращает сохранённый исход и в ТОиР не обращается.

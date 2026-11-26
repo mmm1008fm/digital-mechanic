@@ -107,6 +107,7 @@ def test_confirmation_delivers_ticket(path):
             "delivery_status": "delivered", "ticket_id": "TKT-0001", "delivery_retry": "none",
         }
         assert body["delivery_message"] == "Заявка TKT-0001 создана в ТОиР."
+        assert body["delivery_error"] is None
         assert toir.sent == [TICKET]
         assert client.get(f"/api/defect-requests/{body['request_id']}").json() == body
     assert delivery(path) == [("delivered", "TKT-0001", None, 1)]
@@ -145,7 +146,8 @@ def test_definite_rejection_can_be_retried(path):
     with app(path, toir) as client:
         body = confirmed(client).json()
         assert delivery_fields(body) == {"delivery_status": "failed", "ticket_id": None, "delivery_retry": "allowed"}
-        assert "http 404: session_id not found for this vehicle_id" in body["delivery_message"]
+        assert body["delivery_error"] == "http 404: session_id not found for this vehicle_id"
+        assert f"ТОиР отклонил заявку ({body['delivery_error']})." in body["delivery_message"]
         assert confirm(client, 1).json() == body
         assert len(toir.sent) == 1
 
@@ -154,6 +156,7 @@ def test_definite_rejection_can_be_retried(path):
         assert delivery_fields(retried.json()) == {
             "delivery_status": "delivered", "ticket_id": "TKT-0002", "delivery_retry": "none",
         }
+        assert retried.json()["delivery_error"] is None
         assert retried.json()["payload"] == body["payload"]
         assert retry(client, body["request_id"]).json() == retried.json()
     assert toir.sent == [TICKET, TICKET]
@@ -172,6 +175,7 @@ def test_unknown_outcome_needs_explicit_duplicate_consent(path, reply, reason):
             "delivery_status": "pending_reconciliation", "ticket_id": None, "delivery_retry": "confirm_duplicate_risk",
         }
         assert body["delivery_message"] == RULES["pending_reconciliation"].message
+        assert body["delivery_error"] == reason
         assert delivery(path) == [("pending_reconciliation", None, reason, 1)]
         assert confirm(client, 1).json() == body
 
@@ -226,6 +230,7 @@ def test_request_outside_toir_contract_is_not_sent(path, assessor, code, reason)
         body = response.json()
         assert delivery_fields(body) == {"delivery_status": "local", "ticket_id": None, "delivery_retry": "none"}
         assert body["delivery_message"] == f"Заявка сохранена в приложении и в ТОиР не передана: {reason}."
+        assert body["delivery_error"] == reason
         assert retry(client, body["request_id"]).json() == body
     assert toir.sent == []
     assert delivery(path) == [("local", None, reason, 1)]
