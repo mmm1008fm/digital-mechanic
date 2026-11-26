@@ -118,6 +118,13 @@ def answer_question(
                 f"Редакция {', '.join(revisions)} не подтверждена для модели {model}. "
                 "Уточните у моториста, можно ли ею пользоваться, или спросите без указания редакции.",
             )
+        asked = [
+            term
+            for term in terms(re.sub(re.escape(model), " ", question, flags=re.IGNORECASE))
+            if term not in QUESTION_WORDS
+        ]
+        if not asked:
+            return clarify(result.result_id, "Уточните, о какой детали, узле или параметре вопрос.")
         if not applicability.revisions:
             return abstain(result.result_id, not_found)
         hits = search(store, model, question, SEARCH_DEPTH)
@@ -128,8 +135,7 @@ def answer_question(
         if conflict:
             return clarify(result.result_id, conflict)
         covered = {term for hit in chosen for term in terms(" ".join(filter(None, (hit.section, hit.excerpt))))}
-        asked = terms(re.sub(re.escape(model), " ", question, flags=re.IGNORECASE))
-        if not all(covers(term, covered) for term in asked if term not in QUESTION_WORDS):
+        if not all(covers(term, covered) for term in asked):
             return abstain(result.result_id, not_found)
         evidence = to_evidence(store, [(claim_kind(hit), hit) for hit in chosen])
     except sqlite3.Error:

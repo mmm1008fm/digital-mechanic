@@ -94,6 +94,8 @@ def test_similar_modification_is_never_cited(client):
         ("Какой зазор впускного клапана у УЧ-ДВС-В?", "abstain", "УЧ-ДВС-В"),
         ("Какой момент затяжки болтов головки для УЧ-ДВС-Б?", "clarify", "УЧ-ДВС-Б"),
         ("Какой момент окончательной затяжки по редакции demo-2?", "clarify", "demo-manual-a@demo-2"),
+        ("Подскажи норму", "clarify", "Уточните, о какой детали"),
+        ("Какое значение для УЧ-ДВС-А?", "clarify", "Уточните, о какой детали"),
     ],
 )
 def test_unsupported_or_ambiguous_questions(client, question, disposition, phrase):
