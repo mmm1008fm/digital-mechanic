@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.diagnostics import diagnostic_router
 from app.api.errors import ApiError, error_response
+from app.api.questions import question_router
 from app.api.workorders import workorder_router
 from app.diagnostics.adapter import (
     DEMO_VEHICLE,
@@ -81,6 +82,7 @@ def create_app(
         return error_response(422, "invalid_input", "Проверьте входные поля запроса.")
 
     application.include_router(diagnostic_router(adapter, store, assessor))
+    application.include_router(question_router(adapter, store, knowledge))
     application.include_router(workorder_router(adapter, store, workorders, assessor))
     return application
 
