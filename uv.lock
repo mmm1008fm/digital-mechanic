@@ -221,7 +221,7 @@ tools = [
 requires-dist = [
     { name = "fastapi", specifier = ">=0.165,<1" },
     { name = "pydantic", specifier = ">=2.11,<3" },
-    { name = "pydantic-ai-slim", extras = ["openai"], specifier = ">=2.75.0" },
+    { name = "pydantic-ai-slim", extras = ["openai"], specifier = ">=2.75.0,<3" },
     { name = "pypdf", specifier = ">=5,<7" },
     { name = "snowballstemmer", specifier = ">=2.2,<4" },
     { name = "uvicorn", specifier = ">=0.34,<1" },
