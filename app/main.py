@@ -21,6 +21,7 @@ from app.diagnostics.adapter import (
     InvalidDiagnosticResult,
 )
 from app.diagnostics.assessment import Assessor, manual_assessor
+from app.diagnostics.neurodvs import NeuroDvsAdapter
 from app.knowledge.registry import STATUSES, KnowledgeStore
 from app.knowledge.search import applicable_revisions
 from app.storage.snapshots import SnapshotStore
@@ -43,7 +44,7 @@ def create_app(
     knowledge: KnowledgeStore | None = None,
 ) -> FastAPI:
     if adapter is None:
-        adapter = DemoAdapter()
+        adapter = NeuroDvsAdapter.from_environment() if os.environ.get("MOCK_ML_URL") else DemoAdapter()
     if db_path is None:
         db_path = Path(os.environ.get("DIGITAL_MECHANIC_DB", "data/digital-mechanic.sqlite3"))
     if knowledge is None:

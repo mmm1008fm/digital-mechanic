@@ -58,6 +58,35 @@ curl -s -X POST http://127.0.0.1:8000/api/vehicles/demo-vehicle-01/sessions/demo
 
 При `clarify` и `abstain` `claims` и `citations` пусты. Детерминированный ответ осторожен: если в вопросе есть слово, которого нет в найденных фрагментах, например «шатунных», сервер откажет, а не ответит про болты головки. Сборка ответа из фрагментов общая с заключением, LLM-композитор подключится через тот же шов.
 
+## Данные НейроДВС
+
+Адаптер `app/diagnostics/neurodvs.py` берёт машины и сессии из `vehicles.json` заказчика, а результат проверки получает запросом `POST {MOCK_ML_URL}/diagnose`. Материалы заказчика в Git не кладутся. Переменные окружения:
+
+| Переменная | Значение |
+| --- | --- |
+| `MOCK_ML_URL` | Адрес Mock ML, например `http://127.0.0.1:8001`. Без неё запускается учебный адаптер |
+| `NEURODVS_VEHICLES_PATH` | Путь к `data/vehicles.json` из материалов заглушки. Обязателен вместе с `MOCK_ML_URL` |
+| `MOCK_ML_TIMEOUT` | Таймаут запроса в секундах, по умолчанию 5 |
+
+Запустите заглушку в её каталоге командой `uvicorn mock_ml.app:app --port 8001`. Затем скопируйте `.env.example` в `.env`, укажите путь к `vehicles.json` и из корня репозитория выполните:
+
+```console
+uv run --locked --env-file .env uvicorn app.main:app
+```
+
+Ответ заглушки приводится к внутреннему результату диагностики:
+
+| Поле НейроДВС | Внутреннее поле |
+| --- | --- |
+| `status` | `status` без изменений |
+| `anomaly_type` (`F01`…`F14`) | `anomaly_code` |
+| `anomaly_score`, `confidence`, `model_version` | без изменений |
+| `description` при отклонении | `observations` |
+| `signal_quality`: `good`, `warning`, `bad` | `audio_quality`: `pass`, `pass` с `NEURODVS_SIGNAL_WARNING`, `fail` с `NEURODVS_SIGNAL_BAD` |
+| `check_failed` | `failure_code=NEURODVS_CHECK_FAILED`, запись непригодна |
+
+Модель двигателя берётся из карточки машины. `result_id` строится из машины, сессии и хеша ответа: изменившийся ответ даёт новый снимок. Ответ `404` или пара машина–сессия не из `vehicles.json` дают `not_found`. Сеть, таймаут и ответ `5xx` дают `ml_unavailable`. Ответ не по контракту даёт `invalid_ml_result`.
+
 Прогон тестов:
 
 ```console
