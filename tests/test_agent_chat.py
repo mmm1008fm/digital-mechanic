@@ -76,7 +76,10 @@ def test_result_question_uses_diagnostics_tool(tmp_path, knowledge):
     assert reply["mode"] == "agent"
     answer = reply["answer"]
     assert answer["disposition"] == "answer"
-    assert {claim["kind"] for claim in answer["claims"]} == {"observation"}
+    cited = [claim for claim in answer["claims"] if claim["kind"] != "observation"]
+    assert len(cited) < len(answer["claims"])
+    assert {claim["kind"] for claim in cited} == {"cause", "check", "norm", "risk"}
+    assert all(claim["citation_ids"] for claim in cited)
     assert "Вымышленный сигнал содержит повторяющийся звуковой признак." in [
         claim["text"] for claim in answer["claims"]
     ]
