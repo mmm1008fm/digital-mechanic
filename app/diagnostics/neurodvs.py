@@ -145,7 +145,9 @@ class NeuroDvsAdapter:
         if vehicle_id not in self._vehicles:
             raise DiagnosticNotFound
         return [
-            SessionSummary(session_id=session.session_id, label=session_label(session))
+            SessionSummary(
+                session_id=session.session_id, label=session_label(session), checked_at=session.checked_at
+            )
             for session in self._vehicles[vehicle_id].sessions
         ]
 
