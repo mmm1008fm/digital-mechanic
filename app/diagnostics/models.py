@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, StringConstraints, model_validator
@@ -106,6 +107,8 @@ class VehicleSummary(BaseModel):
 class SessionSummary(BaseModel):
     session_id: NonBlank
     label: NonBlank
+    # Время проверки для истории машины. В список сессий не выводится.
+    checked_at: datetime | None = Field(default=None, exclude=True)
 
 
 class SessionView(BaseModel):
