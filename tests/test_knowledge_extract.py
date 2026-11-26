@@ -9,6 +9,8 @@ from app.knowledge.cli import main
 from app.knowledge.demo import b0_probe
 from app.knowledge.extract import extract_document, extract_fragments, page_lines
 from app.knowledge.registry import DocumentMeta, KnowledgeStore, RegistryError, evidence_ids_for
+from app.knowledge.search import search
+from app.knowledge.text import terms
 
 DEMO = Path(__file__).resolve().parents[1] / "app" / "knowledge" / "demo"
 META = DocumentMeta("synthetic-manual", "r1", "Синтетическое руководство", ("УЧ-ДВС-А",), "approved")
@@ -145,6 +147,24 @@ def test_page_left_empty_by_running_line_does_not_break(manual, monkeypatch):
     assert extraction.empty_pages == [1, 2, 4]
 
 
+def test_hyphenated_word_is_found_and_fragment_text_stays_verbatim(manual, store, monkeypatch):
+    fake_pages(
+        monkeypatch,
+        [["Тепловой зазор кла-", "панов проверяйте щупом на холодном двигателе."], ["Уровень масла проверяйте щупом."]],
+    )
+    store.import_document(META, manual)
+    hits = search(store, "УЧ-ДВС-А", "зазор клапанов")
+    assert hits[0].excerpt == "Тепловой зазор кла- панов проверяйте щупом на холодном двигателе."
+    assert "клапан" in terms(hits[0].excerpt)
+
+
+def test_hyphen_joining_keeps_ranges_and_designations():
+    assert terms("зазор 0,25- 0,30 мм") == ["зазор", "n0d25", "n0d30", "zumm"]
+    assert terms("болт М12- 6g, разрез А- А") == terms("болт М12 6g, разрез А А")
+    assert terms("масло- и топливопроводы") == terms("масло и топливопроводы")
+    assert terms("жидкостно-масляный") == ["жидкостн", "маслян"]
+    # Вторая часть остаётся отдельным словом: после переноса может идти слово соседнего столбца.
+    assert terms("подшип- замените") == ["подшипзамен", "замен"]
 
 
 
