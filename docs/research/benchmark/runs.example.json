@@ -1,0 +1,22 @@
+{
+  "synthetic": true,
+  "timeout_seconds": 900,
+  "assignments": [
+    {"participant_id": "M1", "baseline": ["A1", "B1", "C1"], "candidate": ["A2", "B2", "C2"]},
+    {"participant_id": "M2", "baseline": ["A2", "B2", "C2"], "candidate": ["A1", "B1", "C1"]}
+  ],
+  "trials": [
+    {"participant_id": "M1", "case_id": "A1", "mode": "baseline", "elapsed_seconds": 670, "disposition": "answer", "judge_accepted": true, "critical_error": false},
+    {"participant_id": "M1", "case_id": "B1", "mode": "baseline", "elapsed_seconds": 550, "disposition": "clarify", "judge_accepted": true, "critical_error": false},
+    {"participant_id": "M1", "case_id": "C1", "mode": "baseline", "elapsed_seconds": null, "disposition": null, "judge_accepted": false, "critical_error": false},
+    {"participant_id": "M1", "case_id": "A2", "mode": "candidate", "elapsed_seconds": 150, "disposition": "answer", "judge_accepted": true, "critical_error": false},
+    {"participant_id": "M1", "case_id": "B2", "mode": "candidate", "elapsed_seconds": 110, "disposition": "clarify", "judge_accepted": true, "critical_error": false},
+    {"participant_id": "M1", "case_id": "C2", "mode": "candidate", "elapsed_seconds": 100, "disposition": "abstain", "judge_accepted": true, "critical_error": false},
+    {"participant_id": "M2", "case_id": "A1", "mode": "candidate", "elapsed_seconds": 150, "disposition": "answer", "judge_accepted": true, "critical_error": false},
+    {"participant_id": "M2", "case_id": "B1", "mode": "candidate", "elapsed_seconds": 110, "disposition": "clarify", "judge_accepted": true, "critical_error": false},
+    {"participant_id": "M2", "case_id": "C1", "mode": "candidate", "elapsed_seconds": 100, "disposition": "abstain", "judge_accepted": true, "critical_error": false},
+    {"participant_id": "M2", "case_id": "A2", "mode": "baseline", "elapsed_seconds": 600, "disposition": "answer", "judge_accepted": true, "critical_error": false},
+    {"participant_id": "M2", "case_id": "B2", "mode": "baseline", "elapsed_seconds": 490, "disposition": "clarify", "judge_accepted": true, "critical_error": false},
+    {"participant_id": "M2", "case_id": "C2", "mode": "baseline", "elapsed_seconds": 390, "disposition": "abstain", "judge_accepted": true, "critical_error": false}
+  ]
+}
