@@ -8,7 +8,12 @@ from app.knowledge import extract
 from app.knowledge.cli import main
 from app.knowledge.demo import b0_probe
 from app.knowledge.extract import extract_document, extract_fragments, page_lines
-from app.knowledge.registry import DocumentMeta, KnowledgeStore, RegistryError, evidence_ids_for
+from app.knowledge.registry import (
+    DocumentMeta,
+    KnowledgeStore,
+    RegistryError,
+    evidence_ids_for,
+)
 from app.knowledge.search import search
 from app.knowledge.text import terms
 
