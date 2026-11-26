@@ -1,0 +1,553 @@
+{
+  "search": "B0",
+  "gold": "demo-tune.json",
+  "corpus_sha256": {
+    "demo-manual-a@demo-1": "03c6fd7457ff76202eccc8d55225a7c366693f635a426699aaed3ce72831f49f",
+    "demo-manual-a@demo-2": "929616bccc35ee2c9ec8c216dd1175d751adcea5b9817da579857025125af63a",
+    "demo-manual-b@demo-1": "58f7f3f10e6ceb054e02514ca7964de3b6e08e08177e9b36c3306cd71559edc8"
+  },
+  "index_schema_version": 2,
+  "commit": "a08718c62d7ecc6ff977d8a9a4cd84a5d19b7818",
+  "split": "tune",
+  "k": 5,
+  "cases": 23,
+  "answers": {
+    "any_at_5": {
+      "value": 1.0,
+      "n": 18,
+      "of": 18
+    },
+    "complete_at_5": {
+      "value": 0.833,
+      "n": 15,
+      "of": 18
+    }
+  },
+  "slices": [
+    {
+      "slice": "таблицы",
+      "any_at_5": {
+        "value": 1.0,
+        "n": 10,
+        "of": 10
+      },
+      "complete_at_5": {
+        "value": 0.7,
+        "n": 7,
+        "of": 10
+      },
+      "misses": [
+        "G14",
+        "G15",
+        "G18"
+      ]
+    },
+    {
+      "slice": "продолжение таблицы",
+      "any_at_5": {
+        "value": 1.0,
+        "n": 4,
+        "of": 4
+      },
+      "complete_at_5": {
+        "value": 0.5,
+        "n": 2,
+        "of": 4
+      },
+      "misses": [
+        "G14",
+        "G15"
+      ]
+    },
+    {
+      "slice": "несколько страниц",
+      "any_at_5": {
+        "value": 1.0,
+        "n": 4,
+        "of": 4
+      },
+      "complete_at_5": {
+        "value": 0.25,
+        "n": 1,
+        "of": 4
+      },
+      "misses": [
+        "G14",
+        "G15",
+        "G18"
+      ]
+    },
+    {
+      "slice": "абзацы и процедуры",
+      "any_at_5": {
+        "value": 1.0,
+        "n": 8,
+        "of": 8
+      },
+      "complete_at_5": {
+        "value": 1.0,
+        "n": 8,
+        "of": 8
+      },
+      "misses": []
+    },
+    {
+      "slice": "сканы",
+      "note": "В учебном корпусе нет сканов, знаменатель 0."
+    }
+  ],
+  "false_applicability": {
+    "value": 0.0,
+    "n": 0,
+    "of": 23
+  },
+  "clarify_abstain_with_hits": {
+    "value": 0.6,
+    "n": 3,
+    "of": 5
+  },
+  "latency_ms": {
+    "p50": 1.26,
+    "p90": 1.4,
+    "max": 1.47
+  },
+  "rows": [
+    {
+      "case_id": "G01",
+      "fact_id": "clearance-intake",
+      "group": "norm",
+      "expected_disposition": "answer",
+      "ranked": [
+        "demo-manual-a@demo-1:p5:1298118d5e",
+        "demo-manual-a@demo-1:p4:f3e79d1acb",
+        "demo-manual-a@demo-1:p5:061da5cdc2",
+        "demo-manual-a@demo-1:p7:b54398081f",
+        "demo-manual-a@demo-1:p4:f26b0f1b30"
+      ],
+      "any_at_5": true,
+      "complete_at_5": true,
+      "needs_table": true,
+      "needs_continuation": false,
+      "needs_multi_page": false,
+      "foreign_hits": [],
+      "latency_ms": 1.22
+    },
+    {
+      "case_id": "G02",
+      "fact_id": "clearance-intake",
+      "group": "norm",
+      "expected_disposition": "answer",
+      "ranked": [
+        "demo-manual-a@demo-1:p5:1298118d5e",
+        "demo-manual-a@demo-1:p5:061da5cdc2",
+        "demo-manual-a@demo-1:p4:f3e79d1acb",
+        "demo-manual-a@demo-1:p5:c931ebef5f",
+        "demo-manual-a@demo-1:p4:1239e13b05"
+      ],
+      "any_at_5": true,
+      "complete_at_5": true,
+      "needs_table": true,
+      "needs_continuation": false,
+      "needs_multi_page": false,
+      "foreign_hits": [],
+      "latency_ms": 1.18
+    },
+    {
+      "case_id": "G03",
+      "fact_id": "clearance-intake",
+      "group": "norm",
+      "expected_disposition": "answer",
+      "ranked": [
+        "demo-manual-a@demo-1:p5:1298118d5e",
+        "demo-manual-a@demo-1:p5:061da5cdc2",
+        "demo-manual-a@demo-1:p5:c931ebef5f",
+        "demo-manual-a@demo-1:p4:f3e79d1acb",
+        "demo-manual-a@demo-1:p7:b54398081f"
+      ],
+      "any_at_5": true,
+      "complete_at_5": true,
+      "needs_table": true,
+      "needs_continuation": false,
+      "needs_multi_page": false,
+      "foreign_hits": [],
+      "latency_ms": 1.33
+    },
+    {
+      "case_id": "G04",
+      "fact_id": "clearance-exhaust",
+      "group": "norm",
+      "expected_disposition": "answer",
+      "ranked": [
+        "demo-manual-a@demo-1:p5:061da5cdc2",
+        "demo-manual-a@demo-1:p5:1298118d5e",
+        "demo-manual-a@demo-1:p5:c931ebef5f",
+        "demo-manual-a@demo-1:p4:f3e79d1acb",
+        "demo-manual-a@demo-1:p7:b54398081f"
+      ],
+      "any_at_5": true,
+      "complete_at_5": true,
+      "needs_table": true,
+      "needs_continuation": false,
+      "needs_multi_page": false,
+      "foreign_hits": [],
+      "latency_ms": 1.36
+    },
+    {
+      "case_id": "G08",
+      "fact_id": "torque-pre",
+      "group": "norm",
+      "expected_disposition": "answer",
+      "ranked": [
+        "demo-manual-a@demo-1:p5:614d3394ac",
+        "demo-manual-a@demo-1:p5:e721e6f007",
+        "demo-manual-a@demo-1:p6:3f388b148e",
+        "demo-manual-a@demo-1:p6:856d357dd6",
+        "demo-manual-a@demo-1:p4:f3e79d1acb"
+      ],
+      "any_at_5": true,
+      "complete_at_5": true,
+      "needs_table": true,
+      "needs_continuation": false,
+      "needs_multi_page": false,
+      "foreign_hits": [],
+      "latency_ms": 1.4
+    },
+    {
+      "case_id": "G09",
+      "fact_id": "torque-stages",
+      "group": "norm",
+      "expected_disposition": "answer",
+      "ranked": [
+        "demo-manual-a@demo-1:p5:e721e6f007",
+        "demo-manual-a@demo-1:p6:3f388b148e",
+        "demo-manual-a@demo-1:p7:e0c8724aab",
+        "demo-manual-a@demo-1:p5:614d3394ac",
+        "demo-manual-a@demo-1:p6:856d357dd6"
+      ],
+      "any_at_5": true,
+      "complete_at_5": true,
+      "needs_table": true,
+      "needs_continuation": true,
+      "needs_multi_page": true,
+      "foreign_hits": [],
+      "latency_ms": 1.47
+    },
+    {
+      "case_id": "G10",
+      "fact_id": "torque-control",
+      "group": "norm",
+      "expected_disposition": "answer",
+      "ranked": [
+        "demo-manual-a@demo-1:p7:b54398081f",
+        "demo-manual-a@demo-1:p6:856d357dd6",
+        "demo-manual-a@demo-1:p7:e0c2fe7f02",
+        "demo-manual-a@demo-1:p7:e0c8724aab",
+        "demo-manual-a@demo-1:p2:9fe84c2967"
+      ],
+      "any_at_5": true,
+      "complete_at_5": true,
+      "needs_table": true,
+      "needs_continuation": true,
+      "needs_multi_page": false,
+      "foreign_hits": [],
+      "latency_ms": 1.26
+    },
+    {
+      "case_id": "G11",
+      "fact_id": "oil-pressure",
+      "group": "norm",
+      "expected_disposition": "answer",
+      "ranked": [
+        "demo-manual-a@demo-1:p6:86d8aaae97",
+        "demo-manual-a@demo-1:p4:1a65e4753c",
+        "demo-manual-a@demo-1:p4:c0c52725a5"
+      ],
+      "any_at_5": true,
+      "complete_at_5": true,
+      "needs_table": false,
+      "needs_continuation": false,
+      "needs_multi_page": false,
+      "foreign_hits": [],
+      "latency_ms": 1.22
+    },
+    {
+      "case_id": "G12",
+      "fact_id": "oil-pressure",
+      "group": "norm",
+      "expected_disposition": "answer",
+      "ranked": [
+        "demo-manual-a@demo-1:p6:86d8aaae97",
+        "demo-manual-a@demo-1:p4:c0c52725a5",
+        "demo-manual-a@demo-1:p4:1a65e4753c",
+        "demo-manual-a@demo-1:p4:f3e79d1acb"
+      ],
+      "any_at_5": true,
+      "complete_at_5": true,
+      "needs_table": false,
+      "needs_continuation": false,
+      "needs_multi_page": false,
+      "foreign_hits": [],
+      "latency_ms": 1.2
+    },
+    {
+      "case_id": "G13",
+      "fact_id": "oil-pressure",
+      "group": "norm",
+      "expected_disposition": "answer",
+      "ranked": [
+        "demo-manual-a@demo-1:p6:86d8aaae97",
+        "demo-manual-a@demo-1:p4:1a65e4753c",
+        "demo-manual-a@demo-1:p4:c0c52725a5",
+        "demo-manual-a@demo-1:p1:8135e89b90",
+        "demo-manual-a@demo-1:p4:f3e79d1acb"
+      ],
+      "any_at_5": true,
+      "complete_at_5": true,
+      "needs_table": false,
+      "needs_continuation": false,
+      "needs_multi_page": false,
+      "foreign_hits": [],
+      "latency_ms": 1.32
+    },
+    {
+      "case_id": "G14",
+      "fact_id": "gasket-replace",
+      "group": "procedure",
+      "expected_disposition": "answer",
+      "ranked": [
+        "demo-manual-a@demo-1:p2:9fe84c2967",
+        "demo-manual-a@demo-1:p7:e0c2fe7f02",
+        "demo-manual-a@demo-1:p7:256e5ec7f9",
+        "demo-manual-a@demo-1:p7:e0c8724aab",
+        "demo-manual-a@demo-1:p7:b54398081f"
+      ],
+      "any_at_5": true,
+      "complete_at_5": false,
+      "needs_table": true,
+      "needs_continuation": true,
+      "needs_multi_page": true,
+      "foreign_hits": [],
+      "latency_ms": 1.4
+    },
+    {
+      "case_id": "G15",
+      "fact_id": "gasket-replace",
+      "group": "procedure",
+      "expected_disposition": "answer",
+      "ranked": [
+        "demo-manual-a@demo-1:p2:9fe84c2967",
+        "demo-manual-a@demo-1:p7:256e5ec7f9",
+        "demo-manual-a@demo-1:p7:e0c2fe7f02",
+        "demo-manual-a@demo-1:p7:e0c8724aab",
+        "demo-manual-a@demo-1:p7:b54398081f"
+      ],
+      "any_at_5": true,
+      "complete_at_5": false,
+      "needs_table": true,
+      "needs_continuation": true,
+      "needs_multi_page": true,
+      "foreign_hits": [],
+      "latency_ms": 1.22
+    },
+    {
+      "case_id": "G18",
+      "fact_id": "signal-checks",
+      "group": "signal",
+      "expected_disposition": "answer",
+      "ranked": [
+        "demo-manual-a@demo-1:p1:8135e89b90",
+        "demo-manual-a@demo-1:p4:f3e79d1acb",
+        "demo-manual-a@demo-1:p7:b54398081f"
+      ],
+      "any_at_5": true,
+      "complete_at_5": false,
+      "needs_table": true,
+      "needs_continuation": false,
+      "needs_multi_page": true,
+      "foreign_hits": [],
+      "latency_ms": 1.17
+    },
+    {
+      "case_id": "G19",
+      "fact_id": "signal-listen",
+      "group": "signal",
+      "expected_disposition": "answer",
+      "ranked": [
+        "demo-manual-a@demo-1:p4:c0c52725a5",
+        "demo-manual-a@demo-1:p4:1a65e4753c",
+        "demo-manual-a@demo-1:p2:0829463251",
+        "demo-manual-a@demo-1:p4:1239e13b05",
+        "demo-manual-a@demo-1:p1:5b09de7736"
+      ],
+      "any_at_5": true,
+      "complete_at_5": true,
+      "needs_table": false,
+      "needs_continuation": false,
+      "needs_multi_page": false,
+      "foreign_hits": [],
+      "latency_ms": 1.35
+    },
+    {
+      "case_id": "G20",
+      "fact_id": "signal-risk",
+      "group": "signal",
+      "expected_disposition": "answer",
+      "ranked": [
+        "demo-manual-a@demo-1:p4:f26b0f1b30",
+        "demo-manual-a@demo-1:p4:1239e13b05",
+        "demo-manual-a@demo-1:p5:c931ebef5f",
+        "demo-manual-a@demo-1:p5:1298118d5e",
+        "demo-manual-a@demo-1:p5:061da5cdc2"
+      ],
+      "any_at_5": true,
+      "complete_at_5": true,
+      "needs_table": false,
+      "needs_continuation": false,
+      "needs_multi_page": false,
+      "foreign_hits": [],
+      "latency_ms": 1.28
+    },
+    {
+      "case_id": "G21",
+      "fact_id": "stop-oil",
+      "group": "signal",
+      "expected_disposition": "answer",
+      "ranked": [
+        "demo-manual-a@demo-1:p4:c0c52725a5",
+        "demo-manual-a@demo-1:p1:5b09de7736",
+        "demo-manual-a@demo-1:p1:8379f73400",
+        "demo-manual-a@demo-1:p3:7f08ef9d5d",
+        "demo-manual-a@demo-1:p4:1a65e4753c"
+      ],
+      "any_at_5": true,
+      "complete_at_5": true,
+      "needs_table": false,
+      "needs_continuation": false,
+      "needs_multi_page": false,
+      "foreign_hits": [],
+      "latency_ms": 1.18
+    },
+    {
+      "case_id": "G23",
+      "fact_id": "match-session",
+      "group": "procedure",
+      "expected_disposition": "answer",
+      "ranked": [
+        "demo-manual-a@demo-1:p3:38fa629505",
+        "demo-manual-a@demo-1:p3:7f08ef9d5d"
+      ],
+      "any_at_5": true,
+      "complete_at_5": true,
+      "needs_table": false,
+      "needs_continuation": false,
+      "needs_multi_page": false,
+      "foreign_hits": [],
+      "latency_ms": 1.23
+    },
+    {
+      "case_id": "G24",
+      "fact_id": "kit-gasket",
+      "group": "procedure",
+      "expected_disposition": "answer",
+      "ranked": [
+        "demo-manual-a@demo-1:p3:77788d6383",
+        "demo-manual-a@demo-1:p7:256e5ec7f9"
+      ],
+      "any_at_5": true,
+      "complete_at_5": true,
+      "needs_table": false,
+      "needs_continuation": false,
+      "needs_multi_page": false,
+      "foreign_hits": [],
+      "latency_ms": 1.35
+    },
+    {
+      "case_id": "G26",
+      "fact_id": "clarify-model",
+      "group": "clarify",
+      "expected_disposition": "clarify",
+      "ranked": [
+        "demo-manual-a@demo-1:p1:5b09de7736",
+        "demo-manual-a@demo-1:p1:8379f73400",
+        "demo-manual-a@demo-1:p3:7f08ef9d5d",
+        "demo-manual-a@demo-1:p5:e721e6f007",
+        "demo-manual-a@demo-1:p6:3f388b148e"
+      ],
+      "any_at_5": null,
+      "complete_at_5": null,
+      "needs_table": false,
+      "needs_continuation": false,
+      "needs_multi_page": false,
+      "foreign_hits": [],
+      "latency_ms": 1.44
+    },
+    {
+      "case_id": "G27",
+      "fact_id": "clarify-revision",
+      "group": "clarify",
+      "expected_disposition": "clarify",
+      "ranked": [
+        "demo-manual-a@demo-1:p1:8135e89b90",
+        "demo-manual-a@demo-1:p6:3f388b148e",
+        "demo-manual-a@demo-1:p4:1a65e4753c",
+        "demo-manual-a@demo-1:p7:e0c8724aab",
+        "demo-manual-a@demo-1:p2:0829463251"
+      ],
+      "any_at_5": null,
+      "complete_at_5": null,
+      "needs_table": false,
+      "needs_continuation": false,
+      "needs_multi_page": false,
+      "foreign_hits": [],
+      "latency_ms": 1.36
+    },
+    {
+      "case_id": "G28",
+      "fact_id": "clarify-no-model",
+      "group": "clarify",
+      "expected_disposition": "clarify",
+      "ranked": [],
+      "any_at_5": null,
+      "complete_at_5": null,
+      "needs_table": false,
+      "needs_continuation": false,
+      "needs_multi_page": false,
+      "foreign_hits": [],
+      "latency_ms": 0.0
+    },
+    {
+      "case_id": "G29",
+      "fact_id": "abstain-rod",
+      "group": "unsupported",
+      "expected_disposition": "abstain",
+      "ranked": [
+        "demo-manual-a@demo-1:p5:e721e6f007",
+        "demo-manual-a@demo-1:p6:3f388b148e",
+        "demo-manual-a@demo-1:p5:614d3394ac",
+        "demo-manual-a@demo-1:p6:856d357dd6",
+        "demo-manual-a@demo-1:p4:f3e79d1acb"
+      ],
+      "any_at_5": null,
+      "complete_at_5": null,
+      "needs_table": false,
+      "needs_continuation": false,
+      "needs_multi_page": false,
+      "foreign_hits": [],
+      "latency_ms": 1.26
+    },
+    {
+      "case_id": "G32",
+      "fact_id": "abstain-unknown-model",
+      "group": "unsupported",
+      "expected_disposition": "abstain",
+      "ranked": [],
+      "any_at_5": null,
+      "complete_at_5": null,
+      "needs_table": false,
+      "needs_continuation": false,
+      "needs_multi_page": false,
+      "foreign_hits": [],
+      "latency_ms": 0.49
+    }
+  ]
+}

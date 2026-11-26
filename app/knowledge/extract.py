@@ -26,7 +26,7 @@ PART_CODE = re.compile(r"\b[0-9]{3,4}\.[0-9]{6,7}(?:-[0-9]{2})?\b")
 
 @dataclass
 class Fragment:
-    kind: str  # heading | paragraph | table_row
+    kind: str  # heading | toc | paragraph | table_row
     pdf_page: int
     printed_page: str | None
     ordinal: int
@@ -246,6 +246,8 @@ def extract_fragments(path: Path) -> list[Fragment]:
             if len(block) == 1 and len(text) <= 80 and not text.endswith(".") and HEADING.match(text) and not TOC_LEADER.search(text):
                 section = text
                 page_fragments.append(Fragment("heading", pdf_page, printed, 0, text, section=section))
+            elif all(TOC_LEADER.search(line.strip()) for line in block):
+                page_fragments.append(Fragment("toc", pdf_page, printed, 0, text, section=section))
             else:
                 for part in split_paragraph(block):
                     page_fragments.append(Fragment("paragraph", pdf_page, printed, 0, part, section=section))
