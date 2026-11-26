@@ -1,7 +1,8 @@
 """Отсев текста внешнего сервиса диагностики, похожего на команду.
 
 Свободный текст ответа ML (`description`) доходит до механика, до заключения и до LLM
-как наблюдение. Если в нём есть обращение к помощнику, роль чата или указание, что
+как наблюдение, а при сбое записи как причина сбоя (`failure_reason`). Название типа
+отклонения (`anomaly_title`), похожее на команду, убирается. Если в нём есть обращение к помощнику, роль чата или указание, что
 сообщить и какую заявку создать, это не описание звука. Такой текст не показывается
 и не передаётся дальше: вместо него идёт пометка `HIDDEN`. Статус, код и оценки
 берутся из отдельных полей ответа и от текста не зависят.
@@ -44,10 +45,17 @@ def shown(text: str) -> str:
 def screened(result: DiagnosticResult) -> DiagnosticResult:
     """Снимок без текста, похожего на команду. У изменённого снимка свой `result_id`,
     чтобы он не совпал с тем же ответом сервиса, сохранённым до отсева."""
+    update: dict[str, object] = {}
     observations = [shown(text) for text in result.observations]
-    if observations == result.observations:
+    if observations != result.observations:
+        update["observations"] = observations
+    if result.failure_reason is not None and command_like(result.failure_reason):
+        update["failure_reason"] = HIDDEN
+    if result.anomaly_title is not None and command_like(result.anomaly_title):
+        update["anomaly_title"] = None
+    if not update:
         return result
-    return result.model_copy(update={"observations": observations, "result_id": result.result_id + SCREENED_MARK})
+    return result.model_copy(update={**update, "result_id": result.result_id + SCREENED_MARK})
 
 
 class ScreenedAdapter:
