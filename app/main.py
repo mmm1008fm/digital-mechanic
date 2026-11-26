@@ -34,6 +34,7 @@ from app.workorders.toir import ToirClient
 
 WEB_ROOT = Path(__file__).resolve().parent / "web"
 DEMO_MANIFEST = Path(__file__).resolve().parent / "knowledge" / "demo" / "manifest.json"
+DEMO_CARDS = DEMO_MANIFEST.with_name("cards.json")
 
 DIAGNOSTIC_ERRORS = {
     DiagnosticNotFound: (404, "not_found", "Машина или сессия не найдена.", False),
@@ -49,6 +50,7 @@ def create_app(
     knowledge: KnowledgeStore | None = None,
     manuals_manifest: Path | None = None,
     toir: ToirClient | None = None,
+    cards_path: Path | None = None,
 ) -> FastAPI:
     if adapter is None:
         adapter = NeuroDvsAdapter.from_environment() if os.environ.get("MOCK_ML_URL") else DemoAdapter()
@@ -62,6 +64,12 @@ def create_app(
         manuals_manifest = Path(os.environ["DIGITAL_MECHANIC_MANUALS"])
     if assessor is None:
         assessor = manual_assessor(knowledge)
+    # Карточки проверенных фактов для ответов на вопросы. Для учебного адаптера берутся учебные карточки,
+    # для своих руководств путь задаётся явно. Без карточек отвечает прежний ответчик.
+    if cards_path is None and os.environ.get("DIGITAL_MECHANIC_CARDS"):
+        cards_path = Path(os.environ["DIGITAL_MECHANIC_CARDS"])
+    if cards_path is None and isinstance(adapter, DemoAdapter):
+        cards_path = DEMO_CARDS
     if toir is None and os.environ.get("MOCK_TOIR_URL"):
         toir = ToirClient(timeout=float(os.environ.get("MOCK_TOIR_TIMEOUT") or 10))
     store = SnapshotStore(db_path)
@@ -108,7 +116,7 @@ def create_app(
         return error_response(410, "manual_unavailable", "Файл руководства недоступен или не совпадает с реестром.")
 
     application.include_router(diagnostic_router(adapter, store, assessor, workorders))
-    application.include_router(question_router(adapter, store, knowledge))
+    application.include_router(question_router(adapter, store, knowledge, cards_path=cards_path))
     application.include_router(workorder_router(adapter, store, workorders, assessor, knowledge, toir))
     application.include_router(chat_router(adapter, store, assessor))
     application.include_router(manual_router(knowledge))
