@@ -114,3 +114,6 @@ class SessionView(BaseModel):
     message: str
     assessment: Answer | None = None
     can_preview: bool
+    # Последняя ревизия предпросмотра и подтверждённая заявка по этому снимку: экран берёт их после перезагрузки.
+    preview_revision: int | None = None
+    defect_request_id: NonBlank | None = None

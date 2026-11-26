@@ -186,3 +186,8 @@ pre.json {
 }
 .spinner { color: var(--muted); font-style: italic; }
 [hidden] { display: none !important; }
+
+.risk-box { border: 1px solid var(--warn); background: var(--warn-bg); color: var(--ink); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.risk-box p { margin: 0 0 8px; }
+.risk-check { display: flex; gap: 8px; align-items: flex-start; font-weight: 600; }
+.risk-check input { width: 22px; height: 22px; min-height: 22px; flex: none; margin-top: 2px; }

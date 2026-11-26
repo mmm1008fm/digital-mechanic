@@ -5,6 +5,7 @@
 // запросы отбрасываются и не появляются в новом контексте.
 
 const KIND_LABELS = {
+  observation: ["Наблюдение ML", "badge-muted"],
   cause: ["Вероятная причина", "badge-warn"],
   check: ["Проверка", "badge-info"],
   risk: ["Риск", "badge-bad"],
@@ -282,6 +283,7 @@ function renderSession() {
   $("fact-result").textContent = diagnostic.result_id;
   $("fact-ml").textContent = diagnostic.model_version;
   $("context-facts").hidden = false;
+  $("demo-note").hidden = diagnostic.source !== "demo";
 
   const parts = [statusBox(meta.css, meta.icon, meta.title, view.message)];
   if (view.state === "retry_recording") {
@@ -301,8 +303,14 @@ function renderSession() {
       el("div", { id: "retry-instruction" }),
     );
   } else {
+    if (view.state === "normal") {
+      parts.push(el("p", {}, "Рекомендация: продолжайте эксплуатацию, следующая диагностика по графику ТО. "
+        + "Если механик слышит посторонний шум, запишите двигатель повторно."));
+    }
     if (view.state === "anomaly") {
+      const title = diagnostic.anomaly_title || view.anomaly_title || null;
       parts.push(
+        title ? el("p", { class: "anomaly-title" }, el("strong", {}, title)) : null,
         el("div", { class: "metrics" },
           diagnostic.anomaly_code ? badge(`Код: ${diagnostic.anomaly_code}`, "badge-warn") : null,
           el("span", {}, `Оценка отклонения ${percent(diagnostic.anomaly_score)}`),
@@ -322,7 +330,13 @@ function renderSession() {
     $("ask-panel").hidden = false;
   }
   $("result-body").replaceChildren(...parts.filter(Boolean));
+  // Сервер помнит ревизию предпросмотра и подтверждённую заявку по снимку:
+  // после перезагрузки страницы экран продолжает с того же места.
+  if (state.previewRevision === null && Number.isInteger(view.preview_revision)) {
+    state.previewRevision = view.preview_revision;
+  }
   renderOrder();
+  if (view.defect_request_id && !state.request) restoreRequest(view.defect_request_id);
 }
 
 function showRetryInstruction() {
@@ -468,32 +482,51 @@ function orderError(error) {
   const messages = {
     stale_preview: "Предпросмотр изменился. Обновите его и проверьте снова.",
     stale_result: "Результат сеанса обновился. Загрузите текущий результат.",
-    already_confirmed: "По этому результату уже есть подтверждённая заявка.",
+    already_confirmed: "По этому результату заявка уже подтверждена раньше. Вторую создавать не нужно.",
     request_not_allowed: "Для этого результата заявка не допускается.",
+    delivery_in_progress: "Передача уже идёт. Подождите минуту и обновите статус.",
+    duplicate_risk: "Исход прошлой передачи неизвестен. Подтвердите риск второй заявки.",
   };
   const target = $("order-status") || $("order-body");
   target.replaceChildren(
     error instanceof ApiError && messages[error.code]
-      ? statusBox("status-info", "i", "Заявка не подтверждена", messages[error.code])
+      ? statusBox(
+          "status-info",
+          "i",
+          error.code === "already_confirmed" ? "Заявка уже подтверждена" : "Заявка не подтверждена",
+          messages[error.code],
+        )
       : errorBox(error, null),
   );
 }
 
 const DELIVERY = {
-  local: { css: "status-normal", icon: "✓", title: "Сохранена локально",
-    text: "Учебный режим: заявка сохранена на сервере и во внешнюю ТОиР не отправлялась." },
-  queued: { css: "status-info", icon: "…", title: "В очереди на передачу",
-    text: "Сервер передаст заявку в ТОиР. Обновите статус через минуту." },
-  delivered: { css: "status-normal", icon: "✓", title: "Передана в ТОиР",
-    text: "ТОиР приняла заявку." },
-  failed: { css: "status-error", icon: "×", title: "ТОиР отклонила заявку",
-    text: "Заявка не принята. Повторная отправка того же содержания не поможет: сообщите инженеру ТОиР причину ниже." },
-  pending_reconciliation: { css: "status-review", icon: "?", title: "Исход передачи неизвестен",
-    text: "Связь с ТОиР прервалась во время отправки. Не создавайте заявку заново: сервер сверит статус во внешней системе перед повтором. Если статус не меняется, передайте номер заявки инженеру ТОиР." },
+  local: { css: "status-normal", icon: "✓", title: "Сохранена без передачи в ТОиР" },
+  queued: { css: "status-info", icon: "…", title: "Передача в ТОиР не завершена" },
+  delivered: { css: "status-normal", icon: "✓", title: "Передана в ТОиР" },
+  failed: { css: "status-error", icon: "×", title: "ТОиР отклонила заявку" },
+  pending_reconciliation: { css: "status-review", icon: "?", title: "Исход передачи неизвестен" },
+};
+// Запасной текст, если сервер не прислал delivery_message.
+const DELIVERY_TEXT = {
+  local: "Заявка сохранена на сервере, во внешнюю ТОиР не отправлялась.",
+  queued: "Попытка передачи началась, но её исход не записан. Обновите статус.",
+  delivered: "ТОиР приняла заявку.",
+  failed: "ТОиР отклонила заявку. Причина ниже.",
+  pending_reconciliation: "Связь с ТОиР прервалась во время отправки. Заявка могла уже появиться в ТОиР.",
 };
 
-function externalId(request) {
-  return request.external_id || request.ticket_id || null;
+async function restoreRequest(requestId) {
+  const generation = state.generation;
+  try {
+    const { body } = await api(`/api/defect-requests/${encodeURIComponent(requestId)}`);
+    if (generation !== state.generation) return;
+    state.request = { ...body, repeated: false, restored: true };
+    renderOrder();
+  } catch (error) {
+    if (generation !== state.generation) return;
+    orderError(error);
+  }
 }
 
 async function refreshDelivery() {
@@ -503,13 +536,56 @@ async function refreshDelivery() {
   try {
     const { body } = await api(`/api/defect-requests/${encodeURIComponent(state.request.request_id)}`);
     if (generation !== state.generation) return;
-    state.request = { ...state.request, ...body, repeated: false };
+    state.request = { ...body, repeated: false };
     renderOrder();
   } catch (error) {
     if (generation !== state.generation) return;
     if (button) button.disabled = false;
     orderError(error);
   }
+}
+
+async function redeliver(confirmRisk) {
+  const generation = state.generation;
+  for (const id of ["redeliver", "redeliver-confirm"]) if ($(id)) $(id).disabled = true;
+  try {
+    const { body } = await api(`/api/defect-requests/${encodeURIComponent(state.request.request_id)}/delivery`, {
+      method: "POST",
+      body: JSON.stringify(confirmRisk ? { confirm_duplicate_risk: true } : {}),
+    });
+    if (generation !== state.generation) return;
+    state.request = { ...body, repeated: false, redelivered: true };
+    renderOrder();
+  } catch (error) {
+    if (generation !== state.generation) return;
+    if (error instanceof ApiError && error.code === "duplicate_risk") {
+      state.request = { ...state.request, delivery_retry: "confirm_duplicate_risk" };
+      renderOrder();
+      return;
+    }
+    renderOrder();
+    orderError(error);
+  }
+}
+
+function retryControls(request) {
+  if (request.delivery_retry === "allowed") {
+    return el("div", { class: "actions" },
+      el("button", { class: "button primary", type: "button", id: "redeliver", onclick: () => redeliver(false) },
+        "Передать в ТОиР повторно"));
+  }
+  if (request.delivery_retry === "confirm_duplicate_risk") {
+    const agree = el("input", { type: "checkbox", id: "duplicate-risk" });
+    const button = el("button", { class: "button", type: "button", id: "redeliver-confirm", disabled: true,
+      onclick: () => redeliver(true) }, "Передать в ТОиР повторно");
+    agree.addEventListener("change", () => { button.disabled = !agree.checked; });
+    return el("div", { class: "risk-box" },
+      el("p", {}, "Сначала проверьте в ТОиР, нет ли уже этой заявки (машина, сеанс, время). Если она там есть, повторно не передавайте, а сообщите номер инженеру ТОиР."),
+      el("label", { class: "risk-check" }, agree,
+        " Я проверил ТОиР или согласен, что там может появиться вторая заявка"),
+      el("div", { class: "actions" }, button));
+  }
+  return null;
 }
 
 function renderConfirmed() {
@@ -523,23 +599,25 @@ function renderConfirmed() {
     link.remove();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   };
-  const delivery = DELIVERY[request.delivery_status] || {
-    css: "status-review", icon: "?", title: `Статус передачи: ${request.delivery_status}`, text: "Неизвестный статус. Сообщите инженеру ТОиР.",
-  };
-  const ticket = externalId(request);
-  const reason = request.delivery_error || request.error_message || null;
-  const canRefresh = ["queued", "pending_reconciliation"].includes(request.delivery_status);
-  return el("div", { "data-delivery": request.delivery_status },
-    statusBox("status-normal", "✓", `Заявка ${request.request_id} подтверждена механиком`,
-      request.repeated ? "Повтор подтверждения вернул ту же заявку, новая не создана." : null),
-    statusBox(delivery.css, delivery.icon, delivery.title, delivery.text,
+  const status = request.delivery_status;
+  const delivery = DELIVERY[status] || { css: "status-review", icon: "?", title: `Статус передачи: ${status}` };
+  const message = request.delivery_message || DELIVERY_TEXT[status] || "Неизвестный статус. Сообщите инженеру ТОиР.";
+  const ticket = request.ticket_id || request.external_id || null;
+  const note = request.repeated ? "Повтор подтверждения вернул ту же заявку, новая не создана."
+    : request.restored ? "Заявка по этому результату уже подтверждена."
+      : null;
+  return el("div", { "data-delivery": status },
+    statusBox("status-normal", "✓", `Заявка ${request.request_id} подтверждена механиком`, note),
+    statusBox(delivery.css, delivery.icon, delivery.title, message,
       ticket ? el("p", {}, "Номер в ТОиР: ", el("strong", { class: "external-id" }, ticket)) : null,
-      reason ? el("p", { class: "delivery-reason" }, `Причина: ${reason}`) : null),
+      request.delivery_error ? el("p", { class: "delivery-reason" }, `Причина: ${request.delivery_error}`) : null),
+    retryControls(request),
     el("div", { class: "actions" },
-      el("button", { class: "button primary", type: "button", onclick: download }, "Скачать JSON"),
-      canRefresh ? el("button", { class: "button", type: "button", id: "refresh-delivery", onclick: refreshDelivery }, "Обновить статус") : null,
-      request.delivery_status === "pending_reconciliation" ? null
-        : el("button", { class: "button", type: "button", onclick: confirmRequest, id: "confirm-button" }, "Повторить подтверждение")),
+      el("button", { class: "button", type: "button", onclick: download }, "Скачать JSON"),
+      // Повтор подтверждения безопасен: сервер возвращает ту же заявку и в ТОиР не отправляет.
+      state.preview ? el("button", { class: "button", type: "button", onclick: confirmRequest, id: "confirm-button" }, "Повторить подтверждение") : null,
+      status === "queued" ? el("button", { class: "button", type: "button", id: "refresh-delivery", onclick: refreshDelivery }, "Обновить статус") : null),
+    el("div", { id: "order-status" }),
     el("pre", { class: "json", "aria-label": "Итоговый JSON заявки" }, json),
   );
 }

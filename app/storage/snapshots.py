@@ -53,3 +53,10 @@ class SnapshotStore:
                 (result.vehicle_id, result.session_id),
             ).fetchone()
             return DiagnosticResult.model_validate_json(current[0])
+
+    def get(self, result_id: str) -> DiagnosticResult | None:
+        with closing(sqlite3.connect(self.path)) as database:
+            row = database.execute(
+                "SELECT payload FROM diagnostic_snapshots WHERE result_id = ?", (result_id,)
+            ).fetchone()
+        return None if row is None else DiagnosticResult.model_validate_json(row[0])
