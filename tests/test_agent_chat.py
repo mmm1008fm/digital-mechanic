@@ -4,9 +4,20 @@ import sqlite3
 from contextlib import closing
 
 import pytest
-from agent_support import SESSIONS, ChangingAdapter, chat, choose_tool, demo_client, demo_knowledge, model
+from agent_support import (
+    SESSIONS,
+    ChangingAdapter,
+    chat,
+    choose_tool,
+    demo_client,
+    demo_knowledge,
+    model,
+    returned_data,
+)
+from pydantic_ai.messages import ModelResponse, ToolCallPart
 from pydantic_ai.models.function import FunctionModel
 
+from app.agent.chat import UNFINISHED
 from app.agent.settings import llm_from_env
 from app.agent.validation import quoted
 from app.diagnostics.models import Answer
@@ -212,6 +223,24 @@ def test_request_command_saves_preview_for_confirmation(tmp_path, knowledge):
         assert again["answer"]["disposition"] == "answer" and request_id in again["answer"]["message"]
         assert request_id in again["tools"][0]["detail"]
         assert (rows(tmp_path, "defect_previews"), rows(tmp_path, "defect_requests")) == (3, 1)
+
+
+@pytest.mark.parametrize("failure", ["error", "timeout"])
+def test_llm_failure_after_saved_preview_keeps_its_revision(tmp_path, knowledge, monkeypatch, failure):
+    async def respond(messages, info):
+        if not returned_data(messages):
+            return ModelResponse(parts=[ToolCallPart("prepare_defect_preview", {})])
+        if failure == "timeout":
+            await asyncio.sleep(5)
+        raise ConnectionError("LLM недоступна")
+
+    monkeypatch.setenv("DIGITAL_MECHANIC_LLM_TIMEOUT", "1")
+    with demo_client(tmp_path, knowledge, FunctionModel(respond)) as client:
+        reply = chat(client, "Создай заявку").json()
+        assert (reply["mode"], reply["notice"]) == ("agent", UNFINISHED)
+        assert reply["preview"]["preview_revision"] == 1 and "подтвердите заявку кнопкой" in reply["answer"]["message"]
+        confirm = {"result_id": reply["preview"]["result_id"], "preview_revision": 1}
+        assert client.post(f"{SESSIONS}/demo-session-002/defect-requests", json=confirm).status_code == 201
 
 
 @pytest.mark.parametrize(

@@ -63,6 +63,7 @@ REQUEST_LIMIT = 8
 NO_LLM = "Помощник отвечает без языковой модели: дословно по руководствам на двигатель этой машины."
 BY_BUTTON = " Заявку на дефектовку оформляйте кнопкой предпросмотра."
 UNVERIFIED = "Модель не дала ответа, подтверждённого источником. Показаны фрагменты руководства дословно."
+UNFINISHED = "Модель не закончила ответ. Показан результат уже выполненного действия с заявкой."
 
 
 class ChatTurn(BaseModel):
@@ -150,15 +151,22 @@ class ChatAgent:
             if known is not None:
                 raise known from None
             log.warning("LLM не ответила, используется запасной путь: %r", error)
-            return None
+            if session.preview is None and session.confirmed_request_id is None:
+                return None
+            # Предпросмотр уже сохранён: без его ревизии следующая правка экрана получит 409 stale_preview.
+            return self.agent_reply(session, checked_answer(session, Draft()), UNFINISHED)
         answer = checked_answer(session, run.output)
         notice = None
         if answer.disposition == "abstain" and session.refusal is None:
             answer = await asyncio.to_thread(answer_question, self.knowledge, result, message)
             notice = UNVERIFIED if answer.disposition == "answer" else None
+        return self.agent_reply(session, answer, notice)
+
+    @staticmethod
+    def agent_reply(session: Session, answer: Answer, notice: str | None) -> ChatReply:
         return ChatReply(
             answer=answer,
-            state=session_state(result),
+            state=session_state(session.result),
             tools=session.tools,
             mode="agent",
             notice=notice,
