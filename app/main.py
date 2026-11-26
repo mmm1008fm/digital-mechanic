@@ -8,6 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.api.diagnostics import diagnostic_router
+from app.api.errors import ApiError, error_response
 from app.diagnostics.adapter import (
     DemoAdapter,
     DiagnosticAdapter,
@@ -16,6 +17,7 @@ from app.diagnostics.adapter import (
     DiagnosticUnavailable,
     InvalidDiagnosticResult,
 )
+from app.diagnostics.assessment import Assessor, abstaining_assessor
 from app.storage.snapshots import SnapshotStore
 
 
@@ -26,18 +28,15 @@ DIAGNOSTIC_ERRORS = {
 }
 
 
-def error_response(status: int, code: str, message: str, retryable: bool = False) -> JSONResponse:
-    return JSONResponse(
-        status_code=status,
-        content={"error": {"code": code, "message": message, "retryable": retryable}},
-    )
-
-
 def create_app(
-    adapter: DiagnosticAdapter | None = None, db_path: Path | None = None
+    adapter: DiagnosticAdapter | None = None,
+    db_path: Path | None = None,
+    assessor: Assessor | None = None,
 ) -> FastAPI:
     if adapter is None:
         adapter = DemoAdapter()
+    if assessor is None:
+        assessor = abstaining_assessor
     if db_path is None:
         db_path = Path(os.environ.get("DIGITAL_MECHANIC_DB", "data/digital-mechanic.sqlite3"))
     store = SnapshotStore(db_path)
@@ -51,13 +50,20 @@ def create_app(
 
     @application.exception_handler(DiagnosticError)
     async def handle_diagnostic_error(_: Request, error: DiagnosticError) -> JSONResponse:
-        return error_response(*DIAGNOSTIC_ERRORS[type(error)])
+        for kind, response in DIAGNOSTIC_ERRORS.items():
+            if isinstance(error, kind):
+                return error_response(*response)
+        return error_response(500, "internal_error", "Внутренняя ошибка сервера диагностики.")
+
+    @application.exception_handler(ApiError)
+    async def handle_api_error(_: Request, error: ApiError) -> JSONResponse:
+        return error_response(error.status, error.code, error.message, error.retryable)
 
     @application.exception_handler(RequestValidationError)
     async def handle_invalid_input(_: Request, __: RequestValidationError) -> JSONResponse:
         return error_response(422, "invalid_input", "Проверьте входные поля запроса.")
 
-    application.include_router(diagnostic_router(adapter, store))
+    application.include_router(diagnostic_router(adapter, store, assessor))
     return application
 
 
