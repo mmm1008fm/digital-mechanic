@@ -1,6 +1,8 @@
 """Разбор текстового PDF на фрагменты: абзацы, заголовки и строки таблиц.
 
 Разбор рассчитан на PDF с текстовым слоем. Сканы требуют OCR до импорта.
+Страницу, на которой основной извлекатель не нашёл текста, читает запасной:
+pypdf в режиме layout пропускает повёрнутый текст, `pdftotext -layout` его читает.
 Каждый фрагмент хранит физическую страницу (с 1) и печатную метку отдельно.
 Строка таблицы хранится вместе с подписью и заголовками столбцов. Строки
 продолжения таблицы на следующей странице получают ссылку на страницу начала.
@@ -9,6 +11,8 @@
 from __future__ import annotations
 
 import re
+import shutil
+import subprocess
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -22,6 +26,7 @@ HEADING = re.compile(r"^(?:[0-9]+(?:\.[0-9]+)*\.?\s+\S.*|Содержание|В
 COLUMN_GAP = re.compile(r"\s{3,}")
 TOC_LEADER = re.compile(r"\.{4,}\s*\S+$")
 PART_CODE = re.compile(r"\b[0-9]{3,4}\.[0-9]{6,7}(?:-[0-9]{2})?\b")
+EXTRACTORS = ("pypdf", "pdftotext")
 
 
 @dataclass
@@ -57,12 +62,76 @@ class _Table:
     start_page: int
 
 
-def page_lines(path: Path) -> list[list[str]]:
+@dataclass
+class Extraction:
+    fragments: list[Fragment]
+    page_count: int
+    fallback_pages: list[int] = field(default_factory=list)
+
+    @property
+    def empty_pages(self) -> list[int]:
+        """Страницы, с которых в базу не попал ни один фрагмент."""
+        filled = {fragment.pdf_page for fragment in self.fragments}
+        return [page for page in range(1, self.page_count + 1) if page not in filled]
+
+
+def _lines(text: str) -> list[str]:
+    return [line.rstrip() for line in text.splitlines()]
+
+
+def _has_text(lines: list[str]) -> bool:
+    """На странице есть что-то кроме печатного номера."""
+    return any(line.strip() and not PRINTED_LABEL.match(line.strip()) for line in lines)
+
+
+def pdftotext_lines(path: Path, page: int | None = None) -> list[list[str]] | None:
+    """Строки страниц через `pdftotext -layout` из poppler-utils. None, если программы нет или она не справилась."""
+    program = shutil.which("pdftotext")
+    if program is None:
+        return None
+    pages = ["-f", str(page), "-l", str(page)] if page else []
+    try:
+        output = subprocess.run(
+            [program, "-layout", "-enc", "UTF-8", *pages, str(path), "-"], capture_output=True, check=True, timeout=300
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return [_lines(text) for text in output.decode("utf-8", "replace").split("\f")[:-1]]
+
+
+def read_pages(path: Path, extractor: str = "pypdf") -> tuple[list[list[str]], list[int]]:
+    """Строки всех страниц и номера страниц, прочитанных запасным извлекателем."""
+    if extractor not in EXTRACTORS:
+        raise ValueError(f"Неизвестный извлекатель {extractor!r}")
     reader = PdfReader(path)
-    return [
-        [line.rstrip() for line in (page.extract_text(extraction_mode="layout") or "").splitlines()]
-        for page in reader.pages
-    ]
+    count = len(reader.pages)
+
+    def with_pypdf(number: int) -> list[str]:
+        return _lines(reader.pages[number - 1].extract_text(extraction_mode="layout") or "")
+
+    def with_pdftotext(number: int) -> list[str]:
+        return (pdftotext_lines(path, number) or [[]])[0]
+
+    if extractor == "pdftotext":
+        primary, reserve = pdftotext_lines(path), with_pypdf
+        if primary is None or len(primary) != count:
+            primary = [[] for _ in range(count)]
+    else:
+        primary, reserve = [with_pypdf(number) for number in range(1, count + 1)], with_pdftotext
+    pages: list[list[str]] = []
+    fallback: list[int] = []
+    for number, lines in enumerate(primary, start=1):
+        if not _has_text(lines):
+            other = reserve(number)
+            if _has_text(other):
+                lines = other
+                fallback.append(number)
+        pages.append(lines)
+    return pages, fallback
+
+
+def page_lines(path: Path, extractor: str = "pypdf") -> list[list[str]]:
+    return read_pages(path, extractor)[0]
 
 
 def _running_lines(pages: list[list[str]]) -> set[str]:
@@ -102,8 +171,12 @@ def _columns(line: str) -> list[str]:
     return [part.strip() for part in COLUMN_GAP.split(line.strip()) if part.strip()]
 
 
-def extract_fragments(path: Path) -> list[Fragment]:
-    pages = page_lines(path)
+def extract_fragments(path: Path, extractor: str = "pypdf") -> list[Fragment]:
+    return extract_document(path, extractor).fragments
+
+
+def extract_document(path: Path, extractor: str = "pypdf") -> Extraction:
+    pages, fallback_pages = read_pages(path, extractor)
     running = _running_lines(pages)
     fragments: list[Fragment] = []
     tables: dict[str, _Table] = {}
@@ -157,4 +230,4 @@ def extract_fragments(path: Path) -> list[Fragment]:
         for ordinal, fragment in enumerate(page_fragments, start=1):
             fragment.ordinal = ordinal
         fragments.extend(page_fragments)
-    return fragments
+    return Extraction(fragments, len(pages), fallback_pages)

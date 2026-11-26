@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from app.knowledge.evidence import _canonical, citation, stable_evidence_id
-from app.knowledge.extract import Fragment, extract_fragments
+from app.knowledge.extract import EXTRACTORS, Fragment, extract_document
 from app.knowledge.text import terms
 
 STATUSES = {"approved", "under_review", "withdrawn"}
@@ -122,6 +122,9 @@ class ImportResult:
     revision: str
     outcome: str  # imported | unchanged
     fragments: int
+    pages: int = 0
+    empty_pages: int = 0  # страниц, с которых в базу не попал ни один фрагмент
+    fallback_pages: int = 0  # страниц, прочитанных запасным извлекателем при этом импорте
 
 
 def sha256_of(path: Path) -> str:
@@ -169,12 +172,14 @@ class KnowledgeStore:
             database.executescript(SCHEMA)
             database.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
-    def import_document(self, meta: DocumentMeta, pdf_path: Path) -> ImportResult:
+    def import_document(self, meta: DocumentMeta, pdf_path: Path, extractor: str = "pypdf") -> ImportResult:
+        if extractor not in EXTRACTORS:
+            raise RegistryError(f"Неизвестный извлекатель {extractor!r}, допустимы: {', '.join(EXTRACTORS)}")
         digest = sha256_of(pdf_path)
         with self.connect() as database:
             database.execute("BEGIN IMMEDIATE")
             existing = database.execute(
-                "SELECT sha256 FROM documents WHERE document_id = ? AND revision = ?",
+                "SELECT sha256, page_count FROM documents WHERE document_id = ? AND revision = ?",
                 (meta.document_id, meta.revision),
             ).fetchone()
             if existing is not None:
@@ -183,11 +188,12 @@ class KnowledgeStore:
                         f"{meta.document_id}@{meta.revision} уже зарегистрирован с другим файлом"
                     )
                 self._update_meta(database, meta)
-                count = database.execute(
-                    "SELECT COUNT(*) FROM fragments WHERE document_id = ? AND revision = ?",
+                count, filled = database.execute(
+                    "SELECT COUNT(*), COUNT(DISTINCT pdf_page) FROM fragments WHERE document_id = ? AND revision = ?",
                     (meta.document_id, meta.revision),
-                ).fetchone()[0]
-                return ImportResult(meta.document_id, meta.revision, "unchanged", count)
+                ).fetchone()
+                pages = existing["page_count"]
+                return ImportResult(meta.document_id, meta.revision, "unchanged", count, pages, pages - filled)
             owner = database.execute(
                 "SELECT document_id, revision FROM documents WHERE sha256 = ?", (digest,)
             ).fetchone()
@@ -195,11 +201,11 @@ class KnowledgeStore:
                 raise DuplicateFile(
                     f"Файл уже зарегистрирован как {owner['document_id']}@{owner['revision']}"
                 )
-            fragments = extract_fragments(pdf_path)
-            page_count = max((fragment.pdf_page for fragment in fragments), default=0)
+            extraction = extract_document(pdf_path, extractor)
+            fragments = extraction.fragments
             database.execute(
                 "INSERT INTO documents VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (meta.document_id, meta.revision, meta.title, meta.status, digest, str(pdf_path), page_count),
+                (meta.document_id, meta.revision, meta.title, meta.status, digest, str(pdf_path), extraction.page_count),
             )
             self._update_meta(database, meta)
             database.executemany(
@@ -226,7 +232,15 @@ class KnowledgeStore:
                 ],
             )
             self._index(database, meta.document_id, meta.revision)
-            return ImportResult(meta.document_id, meta.revision, "imported", len(fragments))
+            return ImportResult(
+                meta.document_id,
+                meta.revision,
+                "imported",
+                len(fragments),
+                extraction.page_count,
+                len(extraction.empty_pages),
+                len(extraction.fallback_pages),
+            )
 
     @staticmethod
     def _index(database: sqlite3.Connection, document_id: str, revision: str) -> None:
@@ -277,7 +291,11 @@ class KnowledgeStore:
                 engine_models=tuple(entry["engine_models"]),
                 status=entry["status"],
             )
-            results.append(self.import_document(meta, (manifest_path.parent / entry["file"]).resolve()))
+            results.append(
+                self.import_document(
+                    meta, (manifest_path.parent / entry["file"]).resolve(), entry.get("extractor", "pypdf")
+                )
+            )
         return results
 
     def document(self, document_id: str, revision: str) -> DocumentRecord | None:
