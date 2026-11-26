@@ -1,0 +1,108 @@
+{
+  "fixture_scope": "Учебный корпус. Документы, модели, числа и страницы вымышлены.",
+  "documents": [
+    {
+      "document_id": "demo-manual-a",
+      "revision": "demo-1",
+      "title": "Руководство по ремонту двигателя УЧ-ДВС-А",
+      "engine_models": [
+        "УЧ-ДВС-А"
+      ],
+      "status": "approved",
+      "file": "demo-manual-a--demo-1.pdf",
+      "note": "Подтверждённая учебная редакция для УЧ-ДВС-А.",
+      "pages": [
+        {
+          "pdf_page": 1,
+          "printed_page": null
+        },
+        {
+          "pdf_page": 2,
+          "printed_page": "II"
+        },
+        {
+          "pdf_page": 3,
+          "printed_page": "1"
+        },
+        {
+          "pdf_page": 4,
+          "printed_page": "2"
+        },
+        {
+          "pdf_page": 5,
+          "printed_page": "3"
+        },
+        {
+          "pdf_page": 6,
+          "printed_page": "4"
+        },
+        {
+          "pdf_page": 7,
+          "printed_page": "5"
+        }
+      ]
+    },
+    {
+      "document_id": "demo-manual-a",
+      "revision": "demo-2",
+      "title": "Руководство по ремонту двигателя УЧ-ДВС-А",
+      "engine_models": [
+        "УЧ-ДВС-А"
+      ],
+      "status": "under_review",
+      "file": "demo-manual-a--demo-2.pdf",
+      "note": "Спорная редакция: значения отличаются от demo-1 и ещё не сверены мотористом.",
+      "pages": [
+        {
+          "pdf_page": 1,
+          "printed_page": null
+        },
+        {
+          "pdf_page": 2,
+          "printed_page": "II"
+        },
+        {
+          "pdf_page": 3,
+          "printed_page": "1"
+        },
+        {
+          "pdf_page": 4,
+          "printed_page": "2"
+        },
+        {
+          "pdf_page": 5,
+          "printed_page": "3"
+        },
+        {
+          "pdf_page": 6,
+          "printed_page": "4"
+        },
+        {
+          "pdf_page": 7,
+          "printed_page": "5"
+        }
+      ]
+    },
+    {
+      "document_id": "demo-manual-b",
+      "revision": "demo-1",
+      "title": "Руководство по ремонту двигателя УЧ-ДВС-Б",
+      "engine_models": [
+        "УЧ-ДВС-Б"
+      ],
+      "status": "approved",
+      "file": "demo-manual-b--demo-1.pdf",
+      "note": "Соседняя модификация. Отрицательный пример для вопросов по УЧ-ДВС-А.",
+      "pages": [
+        {
+          "pdf_page": 1,
+          "printed_page": null
+        },
+        {
+          "pdf_page": 2,
+          "printed_page": "1"
+        }
+      ]
+    }
+  ]
+}
