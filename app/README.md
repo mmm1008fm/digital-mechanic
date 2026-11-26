@@ -64,6 +64,12 @@ curl -s -X POST http://127.0.0.1:8000/api/vehicles/demo-vehicle-01/sessions/demo
 uv run --locked python -m pytest
 ```
 
+Сквозная проверка API с чистой базы: отклонение, заключение, вопрос, цитата с физической страницей, предпросмотр, подтверждение и запреты заявки через HTTP.
+
+```console
+uv run --locked python -m pytest -q -W error tests/test_e2e_api.py
+```
+
 ## Предпросмотр дефектовки
 
 Для пригодного отклонения (`state=anomaly`) сервер готовит черновик заявки. Предпросмотр заявку не создаёт.
