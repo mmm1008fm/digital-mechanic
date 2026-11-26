@@ -24,6 +24,7 @@ TABLE_START = re.compile(r"^Таблица\s+(?P<number>[0-9]+(?:\.[0-9]+)?)\.?\
 TABLE_CONTINUATION = re.compile(r"^Продолжение\s+табл(?:ицы|\.)\s*(?P<number>[0-9]+(?:\.[0-9]+)?)\.?\s*$")
 HEADING = re.compile(r"^(?:[0-9]+(?:\.[0-9]+)*\.?\s+\S.*|Содержание|Введение|Приложение.*)$")
 COLUMN_GAP = re.compile(r"\s{3,}")
+CELL = re.compile(r"\S+(?:\s{1,2}\S+)*")
 TOC_LEADER = re.compile(r"\.{4,}\s*\S+$")
 PART_CODE = re.compile(r"\b[0-9]{3,4}\.[0-9]{6,7}(?:-[0-9]{2})?\b")
 LETTER = re.compile(r"[^\W\d_]")
@@ -182,6 +183,30 @@ def _columns(line: str) -> list[str]:
     return [part.strip() for part in COLUMN_GAP.split(line.strip()) if part.strip()]
 
 
+def _header(lines: list[str]) -> tuple[list[str], int]:
+    """Заголовки столбцов и число занятых ими строк.
+
+    Заголовок продолжается строкой без цифр, которая начинается правее и со строчной
+    буквы: «Момент» и ниже «затяжки, Н·м (кгс·м)». Её части уходят в ближайший столбец.
+    """
+    cells = [[(found.start() + found.end()) / 2, found.group()] for found in CELL.finditer(lines[0])]
+    used = 1
+    for line in lines[1:]:
+        more = list(CELL.finditer(line))
+        if (
+            not more
+            or len(more) > len(cells)
+            or more[0].start() <= len(lines[0]) - len(lines[0].lstrip())
+            or any(not found.group()[0].islower() or re.search(r"[0-9]", found.group()) for found in more)
+        ):
+            break
+        for found in more:
+            nearest = min(cells, key=lambda cell: abs(cell[0] - (found.start() + found.end()) / 2))
+            nearest[1] += " " + found.group()
+        used += 1
+    return [text for _, text in cells], used
+
+
 def _numeric_row(line: str) -> bool:
     cells = _columns(line)
     return len(cells) >= 2 and bool(NUMERIC_CELL.match(cells[-1])) and not LONG_WORD.search(cells[-1])
@@ -229,7 +254,7 @@ def extract_document(path: Path, extractor: str = "pypdf") -> Extraction:
             start = TABLE_START.match(first)
             continuation = TABLE_CONTINUATION.match(first)
             if (start or continuation) and len(block) >= 2:
-                header_cells = _columns(block[1])
+                header_cells, header_lines = _header(block[1:])
                 if start:
                     table = _Table(start["number"], first, header_cells, pdf_page)
                     tables[table.number] = table
@@ -238,7 +263,7 @@ def extract_document(path: Path, extractor: str = "pypdf") -> Extraction:
                     known = tables.get(continuation["number"])
                     table = known or _Table(continuation["number"], first, header_cells, pdf_page)
                     continued_from = table.start_page if known else None
-                rows = block[2:] if header_cells == table.headers else block[1:]
+                rows = block[1 + header_lines :] if header_cells == table.headers else block[1:]
                 for row in rows:
                     cells = _columns(row)
                     page_fragments.append(

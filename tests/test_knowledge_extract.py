@@ -191,6 +191,20 @@ def test_unlabeled_parameter_table_is_split_by_parameter(manual, store, monkeypa
     assert search(store, "УЧ-ДВС-А", "зазор в клапанах")[0].excerpt == "Зазор в клапанах, мм              0,25-0,30"
 
 
+def test_two_line_column_header_is_joined(manual, monkeypatch):
+    table = [
+        "Таблица 5",
+        "Наименование соединения          Момент",
+        "                              затяжки, Н·м",
+        "Болты крышки                     20-25",
+        "гайки шкива                      40-50",
+    ]
+    fake_pages(monkeypatch, [table])
+    rows = extract_fragments(manual)
+    assert [row.headers for row in rows] == [["Наименование соединения", "Момент затяжки, Н·м"]] * 2
+    assert rows[0].search_text() == "Таблица 5. Наименование соединения: Болты крышки; Момент затяжки, Н·м: 20-25"
+
+
 def test_hyphenated_word_is_found_and_fragment_text_stays_verbatim(manual, store, monkeypatch):
     fake_pages(
         monkeypatch,
