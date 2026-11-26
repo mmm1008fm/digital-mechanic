@@ -1,9 +1,11 @@
 from fastapi import APIRouter
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 
-from app.diagnostics.adapter import DiagnosticAdapter, InvalidDiagnosticResult
-from app.diagnostics.models import DiagnosticResult, SessionSummary, SessionView, VehicleSummary
-from app.diagnostics.presentation import present_result
+from app.api.session_context import load_current
+from app.diagnostics.adapter import DiagnosticAdapter
+from app.diagnostics.assessment import Assessor
+from app.diagnostics.models import SessionSummary, SessionView, VehicleSummary
+from app.diagnostics.presentation import present_result, session_state
 from app.storage.snapshots import SnapshotStore
 
 
@@ -15,7 +17,7 @@ class SessionList(BaseModel):
     items: list[SessionSummary]
 
 
-def diagnostic_router(adapter: DiagnosticAdapter, store: SnapshotStore) -> APIRouter:
+def diagnostic_router(adapter: DiagnosticAdapter, store: SnapshotStore, assessor: Assessor) -> APIRouter:
     router = APIRouter(prefix="/api/vehicles", tags=["Диагностика"])
 
     @router.get("")
@@ -28,13 +30,8 @@ def diagnostic_router(adapter: DiagnosticAdapter, store: SnapshotStore) -> APIRo
 
     @router.get("/{vehicle_id}/sessions/{session_id}")
     def get_session(vehicle_id: str, session_id: str) -> SessionView:
-        raw = adapter.get_result(vehicle_id, session_id)
-        try:
-            result = DiagnosticResult.model_validate(raw)
-        except ValidationError as error:
-            raise InvalidDiagnosticResult from error
-        if result.vehicle_id != vehicle_id or result.session_id != session_id:
-            raise InvalidDiagnosticResult
-        return present_result(store.remember(result))
+        result = load_current(adapter, store, vehicle_id, session_id)
+        assessment = assessor(result) if session_state(result) == "anomaly" else None
+        return present_result(result, assessment)
 
     return router

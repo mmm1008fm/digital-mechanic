@@ -7,6 +7,10 @@ Confidence = Annotated[FiniteFloat, Field(ge=0, le=1)]
 DiagnosticStatus = Literal["normal", "anomaly", "check_failed"]
 RecordingQuality = Literal["pass", "fail", "unknown"]
 SessionState = Literal["normal", "anomaly", "retry_recording", "review_recording"]
+Disposition = Literal["answer", "clarify", "abstain"]
+ClaimKind = Literal["observation", "cause", "check", "risk", "repair", "norm"]
+# Утверждения этих типов выходят только со ссылкой на применимый источник.
+EVIDENCE_KINDS = frozenset({"cause", "check", "risk", "repair", "norm"})
 
 
 class AudioQuality(BaseModel):
@@ -48,6 +52,51 @@ class DiagnosticResult(BaseModel):
         return self
 
 
+class Citation(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    citation_id: NonBlank
+    document_id: NonBlank
+    document_revision: NonBlank
+    pdf_page: Annotated[int, Field(ge=1)]
+    printed_page: NonBlank | None
+    excerpt: NonBlank
+
+
+class Claim(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    kind: ClaimKind
+    text: NonBlank
+    citation_ids: list[NonBlank]
+
+
+class Answer(BaseModel):
+    """Ответ по одному снимку диагностики: заключение или ответ на вопрос механика."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    result_id: NonBlank
+    disposition: Disposition
+    message: NonBlank
+    claims: list[Claim]
+    citations: list[Citation]
+
+    @model_validator(mode="after")
+    def check_sources(self) -> Self:
+        if self.disposition != "answer" and (self.claims or self.citations):
+            raise ValueError("Clarification and abstention carry no claims")
+        known = {citation.citation_id for citation in self.citations}
+        if len(known) != len(self.citations):
+            raise ValueError("Citation IDs must be unique")
+        for claim in self.claims:
+            if claim.kind in EVIDENCE_KINDS and not claim.citation_ids:
+                raise ValueError("A technical claim needs a source")
+            if not known.issuperset(claim.citation_ids):
+                raise ValueError("A claim refers to an unknown citation")
+        return self
+
+
 class VehicleSummary(BaseModel):
     vehicle_id: NonBlank
     engine_model: NonBlank
@@ -63,5 +112,5 @@ class SessionView(BaseModel):
     diagnostic: DiagnosticResult
     state: SessionState
     message: str
-    assessment: None = None
+    assessment: Answer | None = None
     can_preview: bool

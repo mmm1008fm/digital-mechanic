@@ -14,6 +14,11 @@ SESSIONS = f"/api/vehicles/{VEHICLE}/sessions"
 ANOMALY = f"{SESSIONS}/demo-session-002"
 
 
+@pytest.fixture(autouse=True)
+def knowledge_db(tmp_path, monkeypatch):
+    monkeypatch.setenv("DIGITAL_MECHANIC_KNOWLEDGE_DB", str(tmp_path / "knowledge.sqlite3"))
+
+
 @pytest.fixture
 def client(tmp_path):
     with TestClient(create_app(db_path=tmp_path / "snapshots.sqlite3")) as session:
@@ -49,7 +54,11 @@ def test_diagnostic_states(client, number, status, state, can_preview):
     assert diagnostic["source"] == "demo"
     assert diagnostic["status"] == status
     assert view["state"] == state
-    assert view["assessment"] is None
+    if state == "anomaly":
+        assert view["assessment"]["result_id"] == diagnostic["result_id"]
+        assert view["assessment"]["disposition"] == "answer"
+    else:
+        assert view["assessment"] is None
     assert view["can_preview"] is can_preview
     assert view["message"]
     if state in ("retry_recording", "review_recording"):
