@@ -259,3 +259,5 @@ p.page-mark { padding: 4px 6px; border-radius: 4px; }
 .page-view, .page-view > *, .page-table { min-width: 0; max-width: 100%; }
 .page-table { display: grid; gap: 4px; }
 .citation { min-width: 0; }
+
+.answer-time { margin-top: 6px; }

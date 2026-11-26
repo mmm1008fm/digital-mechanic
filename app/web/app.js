@@ -458,10 +458,20 @@ async function ask(event) {
   button.disabled = true;
   const pending = el("p", { class: "spinner" }, "Ищем в руководстве…");
   $("answers").prepend(pending);
+  const started = performance.now();
   try {
     const reply = await askServer(question);
     if (generation !== state.generation) return;
-    pending.replaceWith(reply.chat ? renderChatReply(reply.chat, question) : renderAnswer(reply.answer, question));
+    const node = reply.chat ? renderChatReply(reply.chat, question) : renderAnswer(reply.answer, question);
+    // Время от нажатия до ответа на экране: сколько механик ждал страницу руководства.
+    const seconds = (performance.now() - started) / 1000;
+    const pages = node.querySelectorAll(".page-link").length;
+    node.append(el("p", { class: "hint answer-time" },
+      seconds < 1
+        ? `Ответ за ${Math.max(1, Math.round(seconds * 1000))} мс`
+        : `Ответ за ${seconds < 10 ? seconds.toFixed(1).replace(".", ",") : Math.round(seconds)} с`,
+      pages ? `, ссылок на страницы руководства: ${pages}` : ""));
+    pending.replaceWith(node);
     $("question").value = "";
     if (reply.chat) applyChatReply(reply.chat, question);
   } catch (error) {
