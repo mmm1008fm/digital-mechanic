@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.diagnostics.answers import (
     Composer,
     Draft,
+    Evidence,
     abstain,
     clarify,
     compose_verbatim,
@@ -22,7 +23,10 @@ from app.knowledge.search import SearchHit, applicable_revisions, search
 Assessor = Callable[[DiagnosticResult], Answer]
 
 CARDS_PATH = Path(__file__).with_name("cards.json")
-SEARCH_DEPTH = 5
+SEARCH_DEPTH = 30
+# Фрагмент длиннее страницы текста — сбой разбора PDF, в заключение он не идёт.
+MAX_FRAGMENT = 4000
+QUOTE_LENGTH = 600
 
 
 def abstaining_assessor(result: DiagnosticResult) -> Answer:
@@ -31,18 +35,24 @@ def abstaining_assessor(result: DiagnosticResult) -> Answer:
 
 
 class CardClaim(BaseModel):
-    """Поисковый запрос и тип утверждения. `require` — подстроки, без которых фрагмент не подходит."""
+    """Поисковый запрос и тип утверждения.
+
+    `require` — подстроки, без которых фрагмент не подходит. С первой из них начинается
+    цитата длинного фрагмента. `models` сужает запрос до перечисленных моделей двигателя.
+    """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     kind: Literal["cause", "check", "risk", "repair", "norm"]
     query: NonBlank
     require: list[NonBlank] = []
+    models: list[NonBlank] = []
 
 
 class Card(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
+    title: NonBlank
     message: NonBlank
     claims: Annotated[list[CardClaim], Field(min_length=1)]
 
@@ -59,8 +69,31 @@ def load_cards(path: Path = CARDS_PATH) -> CardSet:
     return CardSet.model_validate_json(path.read_text(encoding="utf-8"))
 
 
-def pick(hits: list[SearchHit], require: list[str]) -> SearchHit | None:
-    return next((hit for hit in hits if all(part.casefold() in hit.excerpt.casefold() for part in require)), None)
+def flat(text: str) -> str:
+    return " ".join(text.split()).replace("ё", "е")
+
+
+def pick(hits: list[SearchHit], require: list[str], used: set[str]) -> SearchHit | None:
+    """Первый по рангу фрагмент со всеми обязательными подстроками, ещё не занятый другим утверждением."""
+    parts = [flat(part).lower() for part in require]
+    for hit in hits:
+        if hit.evidence_id in used or len(hit.excerpt) > MAX_FRAGMENT:
+            continue
+        text = flat(hit.excerpt).lower()
+        if all(part in text for part in parts):
+            return hit
+    return None
+
+
+def quote(excerpt: str, require: list[str]) -> str:
+    """Дословная вырезка не длиннее QUOTE_LENGTH. Длинный фрагмент начинается с первой обязательной подстроки."""
+    text = " ".join(excerpt.split())
+    if len(text) <= QUOTE_LENGTH:
+        return text
+    found = flat(text).lower().find(flat(require[0]).lower()) if require else 0
+    start = text.rfind(" ", 0, max(found, 0)) + 1
+    end = len(text) if len(text) - start <= QUOTE_LENGTH else text.rfind(" ", start, start + QUOTE_LENGTH)
+    return f"{'… ' if start else ''}{text[start:end]}{' …' if end < len(text) else ''}"
 
 
 def manual_assessor(
@@ -86,22 +119,27 @@ def manual_assessor(
                     f"Для модели {model} нет подтверждённых руководств. Оцените двигатель вручную "
                     "или передайте запись мотористу на дефектовку.",
                 )
-            found = [search(store, model, claim.query, SEARCH_DEPTH) for claim in card.claims]
+            claims = [claim for claim in card.claims if not claim.models or model in claim.models]
+            found = [search(store, model, claim.query, SEARCH_DEPTH) for claim in claims]
             conflict = revision_conflict(applicability, (hit for hits in found for hit in hits))
             if conflict:
                 return clarify(result.result_id, conflict)
-            picked = [
-                (claim.kind, hit)
-                for claim, hits in zip(card.claims, found, strict=True)
-                if (hit := pick(hits, claim.require)) is not None
-            ]
+            picked: list[tuple[CardClaim, SearchHit]] = []
+            for claim, hits in zip(claims, found, strict=True):
+                if (hit := pick(hits, claim.require, {hit.evidence_id for _, hit in picked})) is not None:
+                    picked.append((claim, hit))
             if not picked:
                 return abstain(
                     result.result_id,
-                    f"В руководствах модели {model} не нашлось фрагментов по этому отклонению. "
-                    "Оцените двигатель вручную.",
+                    f"В руководствах на двигатель {model} нет раздела по отклонению «{card.title}». "
+                    "Рекомендована дефектовка: передайте машину мотористу.",
                 )
-            evidence = to_evidence(store, picked)
+            evidence = [
+                Evidence(item.kind, item.citation.model_copy(update={"excerpt": quote(hit.excerpt, claim.require)}))
+                for item, (claim, hit) in zip(
+                    to_evidence(store, [(claim.kind, hit) for claim, hit in picked]), picked, strict=True
+                )
+            ]
         except sqlite3.Error:
             return abstain(result.result_id, "База руководств недоступна. Оцените двигатель вручную.")
         return compose(Draft(result.result_id, card.message, result.observations, evidence))
