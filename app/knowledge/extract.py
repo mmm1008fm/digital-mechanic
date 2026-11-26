@@ -27,6 +27,8 @@ COLUMN_GAP = re.compile(r"\s{3,}")
 TOC_LEADER = re.compile(r"\.{4,}\s*\S+$")
 PART_CODE = re.compile(r"\b[0-9]{3,4}\.[0-9]{6,7}(?:-[0-9]{2})?\b")
 LETTER = re.compile(r"[^\W\d_]")
+NUMERIC_CELL = re.compile(r"[(±+–−-]?\s?[0-9]")
+LONG_WORD = re.compile(r"[а-яё]{4,}")
 EXTRACTORS = ("pypdf", "pdftotext")
 # pypdf, не сумев разложить повёрнутую страницу, растягивает строку на тысячи пробелов.
 MAX_LINE_WIDTH = 400
@@ -180,6 +182,30 @@ def _columns(line: str) -> list[str]:
     return [part.strip() for part in COLUMN_GAP.split(line.strip()) if part.strip()]
 
 
+def _numeric_row(line: str) -> bool:
+    cells = _columns(line)
+    return len(cells) >= 2 and bool(NUMERIC_CELL.match(cells[-1])) and not LONG_WORD.search(cells[-1])
+
+
+def _parameter_rows(block: list[str]) -> list[list[str]]:
+    """Таблица параметров без подписи «Таблица N» делится на параметры, обычный абзац остаётся целым.
+
+    Параметр начинается с прописной буквы у левого края блока. Строки продолжения,
+    подпункты и значения идут за ним и остаются в его группе.
+    """
+    if sum(map(_numeric_row, block)) < 3:
+        return [block]
+    margin = min(len(line) - len(line.lstrip()) for line in block)
+    groups: list[list[str]] = []
+    for line in block:
+        text = line.lstrip()
+        if groups and not (len(line) - len(text) <= margin + 1 and text[0].isupper()):
+            groups[-1].append(line)
+        else:
+            groups.append([line])
+    return groups
+
+
 def extract_fragments(path: Path, extractor: str = "pypdf") -> list[Fragment]:
     return extract_document(path, extractor).fragments
 
@@ -234,7 +260,9 @@ def extract_document(path: Path, extractor: str = "pypdf") -> Extraction:
             if len(block) == 1 and len(text) <= 80 and not text.endswith(".") and HEADING.match(text) and not TOC_LEADER.search(text):
                 section = text
                 page_fragments.append(Fragment("heading", pdf_page, printed, 0, text, section=section))
-            else:
+                continue
+            for rows in _parameter_rows(block):
+                text = " ".join(line.strip() for line in rows)
                 page_fragments.append(Fragment("paragraph", pdf_page, printed, 0, text, section=section))
         for ordinal, fragment in enumerate(page_fragments, start=1):
             fragment.ordinal = ordinal

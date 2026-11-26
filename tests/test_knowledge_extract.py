@@ -165,6 +165,32 @@ def test_page_left_empty_by_running_line_does_not_break(manual, monkeypatch):
     assert extraction.empty_pages == [1, 2, 4]
 
 
+def test_unlabeled_parameter_table_is_split_by_parameter(manual, store, monkeypatch):
+    table = [
+        "Параметр                          Значение",
+        "Давление масла в системе",
+        "смазки, кПа:",
+        "- при номинальной частоте         400-600",
+        "- на холостом ходу, не менее      100",
+        "Зазор в клапанах, мм              0,25-0,30",
+        "Порядок работы цилиндров          1-3-4-2",
+    ]
+    prose = ["Проверьте уровень масла щупом.", "Долейте масло до метки   2", "Запустите двигатель."]
+    fake_pages(monkeypatch, [table, prose])
+    assert [fragment.text for fragment in extract_fragments(manual)] == [
+        "Параметр                          Значение",
+        (
+            "Давление масла в системе смазки, кПа: - при номинальной частоте         400-600 "
+            "- на холостом ходу, не менее      100"
+        ),
+        "Зазор в клапанах, мм              0,25-0,30",
+        "Порядок работы цилиндров          1-3-4-2",
+        "Проверьте уровень масла щупом. Долейте масло до метки   2 Запустите двигатель.",
+    ]
+    store.import_document(META, manual)
+    assert search(store, "УЧ-ДВС-А", "зазор в клапанах")[0].excerpt == "Зазор в клапанах, мм              0,25-0,30"
+
+
 def test_hyphenated_word_is_found_and_fragment_text_stays_verbatim(manual, store, monkeypatch):
     fake_pages(
         monkeypatch,
