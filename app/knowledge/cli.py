@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 
+from app.api.manuals import pdf_url
 from app.knowledge.registry import KnowledgeStore
 from app.knowledge.rollout import activate, journal, preflight
 from app.knowledge.search import search
@@ -38,6 +39,12 @@ def main(argv: list[str] | None = None) -> None:
     checker = commands.add_parser("preflight", help="Проверить редакцию перед активацией")
     checker.add_argument("document_id")
     checker.add_argument("revision")
+    commands.add_parser("review", help="Фрагменты из OCR, которые ждут сверки мотористом")
+    verifier = commands.add_parser("verify", help="Отметить фрагмент сверенным, при нужде с исправлением")
+    verifier.add_argument("evidence_id")
+    verifier.add_argument("--actor", required=True)
+    verifier.add_argument("--cell", action="append", help="Исправленная ячейка строки таблицы, по порядку")
+    verifier.add_argument("--text", help="Исправленный текст абзаца")
     history = commands.add_parser("journal", help="История активаций документа")
     history.add_argument("document_id")
     args = parser.parse_args(argv)
@@ -58,6 +65,13 @@ def main(argv: list[str] | None = None) -> None:
         problems = preflight(store, args.document_id, args.revision)
         print("Можно активировать" if not problems else "\n".join(problems))
         raise SystemExit(1 if problems else 0)
+    elif args.command == "review":
+        for row in store.review_queue():
+            url = pdf_url(row["document_id"], row["revision"], row["pdf_page"])
+            print(f"{row['evidence_id']}\t{url}\t{', '.join(json.loads(row['review_flags']))}\t{row['text']}")
+    elif args.command == "verify":
+        store.verify(args.evidence_id, args.actor, args.cell or args.text)
+        print(f"{args.evidence_id}: сверено")
     elif args.command == "journal":
         print(json.dumps(journal(store, args.document_id), ensure_ascii=False, indent=2))
     elif args.command == "reindex":
