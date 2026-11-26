@@ -54,6 +54,8 @@ def test_confirmation_saves_server_payload(client, path):
     assert response.status_code == 201
     body = response.json()
     assert body["delivery_status"] == "local"
+    assert (body["ticket_id"], body["delivery_retry"]) == (None, "none")
+    assert body["delivery_message"] == "Заявка сохранена в приложении, в ТОиР не передавалась."
     payload = body["payload"]
     assert list(payload) == SCHEMA_FIELDS
     assert payload["request_id"] == body["request_id"]
