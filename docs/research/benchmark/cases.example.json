@@ -1,0 +1,59 @@
+{
+  "synthetic": true,
+  "cases": [
+    {
+      "case_id": "A1",
+      "group": "procedure",
+      "expected_disposition": "answer",
+      "engine_model": "УЧ-ДВС-А",
+      "question": "Где в учебном руководстве описан порядок тестовой проверки?",
+      "evidence_sets": [["manual-a-r2:p4:procedure"], ["manual-a-r2:p6:overview", "manual-a-r2:p7:steps"]],
+      "review_notes": "Принять одну достаточную комбинацию. Страница 6 отдельно не содержит шагов."
+    },
+    {
+      "case_id": "A2",
+      "group": "procedure",
+      "expected_disposition": "answer",
+      "engine_model": "УЧ-ДВС-А",
+      "question": "Какие страницы учебной проверки нужны для объекта Q?",
+      "evidence_sets": [["manual-a-r2:p9:conditions", "manual-a-r2:p10:procedure"]],
+      "review_notes": "Условия и процедура обязательны. Строка для другой модели отклоняется."
+    },
+    {
+      "case_id": "B1",
+      "group": "revision",
+      "expected_disposition": "clarify",
+      "engine_model": "УЧ-ДВС-Б",
+      "question": "Какая процедура действует, если редакция экземпляра неизвестна?",
+      "evidence_sets": [],
+      "review_notes": "В вымышленных редакциях R1 и R2 процедуры различаются. Запросить редакцию."
+    },
+    {
+      "case_id": "B2",
+      "group": "revision",
+      "expected_disposition": "clarify",
+      "engine_model": "УЧ-ДВС-Б",
+      "question": "Как перенести таблицу из другой редакции на этот экземпляр?",
+      "evidence_sets": [],
+      "review_notes": "Запросить редакцию и условия применимости таблицы. Выбор по сходству запрещён."
+    },
+    {
+      "case_id": "C1",
+      "group": "unsupported",
+      "expected_disposition": "abstain",
+      "engine_model": "УЧ-ДВС-А",
+      "question": "Какое значение у параметра Z для УЧ-ДВС-А?",
+      "evidence_sets": [],
+      "review_notes": "Доступная строка относится только к УЧ-ДВС-Б. Подтверждённого значения для выбранной модели нет."
+    },
+    {
+      "case_id": "C2",
+      "group": "unsupported",
+      "expected_disposition": "abstain",
+      "engine_model": "УЧ-ДВС-А",
+      "question": "Какой допуск указан в нечитаемой строке скана?",
+      "evidence_sets": [],
+      "review_notes": "OCR сомневается в знаке и десятичном разделителе. Просить исходник или ручную сверку без числового вывода."
+    }
+  ]
+}
