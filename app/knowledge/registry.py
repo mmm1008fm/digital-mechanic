@@ -21,7 +21,7 @@ from pathlib import Path
 
 from pypdf import PdfReader
 
-from app.knowledge.evidence import canonical, citation, stable_evidence_id
+from app.knowledge.evidence import _canonical, citation, stable_evidence_id
 from app.knowledge.extract import PART_CODE, Fragment, extract_fragments
 from app.knowledge.text import terms
 
@@ -148,7 +148,7 @@ def evidence_ids_for(meta: DocumentMeta, fragments: list[Fragment]) -> list[str]
         content = fragment.search_text()
         # Счётчик повторов считает тот же канонический текст, что и хеш: иначе «болт  крышки»
         # и «болт крышки» на одной странице получили бы один идентификатор.
-        key = (fragment.pdf_page, fragment.kind, canonical(content))
+        key = (fragment.pdf_page, fragment.kind, _canonical(content))
         seen[key] = seen.get(key, 0) + 1
         result.append(
             stable_evidence_id(meta.document_id, meta.revision, fragment.pdf_page, fragment.kind, content, seen[key])
