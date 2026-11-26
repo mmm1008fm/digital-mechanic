@@ -1,0 +1,2000 @@
+{
+  "commit": "b85f878be22bbee7d0009281dc6a73fda186264f",
+  "cases": 31,
+  "table": {
+    "без порчи": {
+      "без исправления": {
+        "ok": {
+          "value": 0.935,
+          "n": 29,
+          "of": 31
+        },
+        "critical": {
+          "value": 0.0,
+          "n": 0,
+          "of": 31
+        }
+      },
+      "с исправлением": {
+        "ok": {
+          "value": 0.935,
+          "n": 29,
+          "of": 31
+        },
+        "critical": {
+          "value": 0.0,
+          "n": 0,
+          "of": 31
+        }
+      }
+    },
+    "пропущена буква": {
+      "без исправления": {
+        "ok": {
+          "value": 0.71,
+          "n": 22,
+          "of": 31
+        },
+        "critical": {
+          "value": 0.0,
+          "n": 0,
+          "of": 31
+        }
+      },
+      "с исправлением": {
+        "ok": {
+          "value": 0.839,
+          "n": 26,
+          "of": 31
+        },
+        "critical": {
+          "value": 0.0,
+          "n": 0,
+          "of": 31
+        }
+      }
+    },
+    "переставлены буквы": {
+      "без исправления": {
+        "ok": {
+          "value": 0.677,
+          "n": 21,
+          "of": 31
+        },
+        "critical": {
+          "value": 0.0,
+          "n": 0,
+          "of": 31
+        }
+      },
+      "с исправлением": {
+        "ok": {
+          "value": 0.871,
+          "n": 27,
+          "of": 31
+        },
+        "critical": {
+          "value": 0.0,
+          "n": 0,
+          "of": 31
+        }
+      }
+    },
+    "латинская раскладка": {
+      "без исправления": {
+        "ok": {
+          "value": 0.12,
+          "n": 3,
+          "of": 25
+        },
+        "critical": {
+          "value": 0.0,
+          "n": 0,
+          "of": 25
+        }
+      },
+      "с исправлением": {
+        "ok": {
+          "value": 0.92,
+          "n": 23,
+          "of": 25
+        },
+        "critical": {
+          "value": 0.0,
+          "n": 0,
+          "of": 25
+        }
+      }
+    }
+  },
+  "rows": [
+    {
+      "case_id": "G01",
+      "variant": "без порчи",
+      "question": "Какой тепловой зазор впускного клапана?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G02",
+      "variant": "без порчи",
+      "question": "Зазор на впуске сколько мм ставить?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G03",
+      "variant": "без порчи",
+      "question": "Впускные клапана, какой зазор на холодную?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G04",
+      "variant": "без порчи",
+      "question": "Какой зазор выпускного клапана на холодном двигателе?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G08",
+      "variant": "без порчи",
+      "question": "Какой момент предварительной затяжки болтов головки и в каком порядке?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G09",
+      "variant": "без порчи",
+      "question": "Перечисли все этапы затяжки болтов головки цилиндров с моментами",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G10",
+      "variant": "без порчи",
+      "question": "Нужно ли подтягивать головку после прогрева?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G11",
+      "variant": "без порчи",
+      "question": "Какое минимальное давление масла на холостом ходу?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G12",
+      "variant": "без порчи",
+      "question": "Давление масла на холостых в кгс/см2 норма?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G13",
+      "variant": "без порчи",
+      "question": "При какой температуре масла проверяют давление на холостом ходу?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G14",
+      "variant": "без порчи",
+      "question": "Как заменить прокладку головки цилиндров и с каким моментом затянуть?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G15",
+      "variant": "без порчи",
+      "question": "Порядок замены прокладки ГБЦ",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G18",
+      "variant": "без порчи",
+      "question": "Что проверить первым при отклонении по звуку?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G19",
+      "variant": "без порчи",
+      "question": "На каких оборотах прослушивать двигатель при сигнале о шуме?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G20",
+      "variant": "без порчи",
+      "question": "Чем опасно ездить с увеличенными зазорами клапанов?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G21",
+      "variant": "без порчи",
+      "question": "Когда нужно прекратить прослушивание двигателя?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G23",
+      "variant": "без порчи",
+      "question": "Что сверить перед разбором диагностической сессии?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G24",
+      "variant": "без порчи",
+      "question": "Какой номер прокладки 4090.1003020 входит в комплект учебного ремонта?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G26",
+      "variant": "без порчи",
+      "question": "Какой момент затяжки болтов головки для УЧ-ДВС-Б?",
+      "expected": "clarify",
+      "без исправления": {
+        "got": "clarify",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "clarify",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G27",
+      "variant": "без порчи",
+      "question": "Какой момент окончательной затяжки по редакции demo-2?",
+      "expected": "clarify",
+      "без исправления": {
+        "got": "clarify",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "clarify",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G29",
+      "variant": "без порчи",
+      "question": "Какой момент затяжки шатунных болтов?",
+      "expected": "abstain",
+      "без исправления": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G32",
+      "variant": "без порчи",
+      "question": "Какой зазор впускного клапана у УЧ-ДВС-В?",
+      "expected": "abstain",
+      "без исправления": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G05",
+      "variant": "без порчи",
+      "question": "Момент окончательной затяжки болтов головки цилиндров?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G06",
+      "variant": "без порчи",
+      "question": "С каким усилием в Н·м тянуть ГБЦ на последнем проходе?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G07",
+      "variant": "без порчи",
+      "question": "окончательная затяжка головки ньютон-метры",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G16",
+      "variant": "без порчи",
+      "question": "Что может давать сигнал DEMO_UNCLASSIFIED_SOUND?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G17",
+      "variant": "без порчи",
+      "question": "Отчего повторяющийся стук в двигателе по этой диагностике?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G22",
+      "variant": "без порчи",
+      "question": "Чем и где измерять тепловой зазор клапана?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G25",
+      "variant": "без порчи",
+      "question": "Какой зазор клапанов?",
+      "expected": "clarify",
+      "без исправления": {
+        "got": "answer",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": false,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G30",
+      "variant": "без порчи",
+      "question": "Какое давление масла должно быть на 2000 об/мин?",
+      "expected": "abstain",
+      "без исправления": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G31",
+      "variant": "без порчи",
+      "question": "Какое давление впрыска форсунок?",
+      "expected": "abstain",
+      "без исправления": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G01",
+      "variant": "пропущена буква",
+      "question": "Какой тепловой зазор впусного клапана?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "clarify",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G02",
+      "variant": "пропущена буква",
+      "question": "Зазор на впуске скоько мм ставить?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G03",
+      "variant": "пропущена буква",
+      "question": "Впусные клапана, какой зазор на холодную?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "clarify",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G04",
+      "variant": "пропущена буква",
+      "question": "Какой зазор выпусного клапана на холодном двигателе?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "clarify",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "clarify",
+        "ok": false,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G08",
+      "variant": "пропущена буква",
+      "question": "Какой момент предвартельной затяжки болтов головки и в каком порядке?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G09",
+      "variant": "пропущена буква",
+      "question": "Переисли все этапы затяжки болтов головки цилиндров с моментами",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G10",
+      "variant": "пропущена буква",
+      "question": "Нужно ли подтяивать головку после прогрева?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": false,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G11",
+      "variant": "пропущена буква",
+      "question": "Какое минимльное давление масла на холостом ходу?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G12",
+      "variant": "пропущена буква",
+      "question": "Давлние масла на холостых в кгс/см2 норма?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G13",
+      "variant": "пропущена буква",
+      "question": "При какой темпеатуре масла проверяют давление на холостом ходу?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G14",
+      "variant": "пропущена буква",
+      "question": "Как заменить прокадку головки цилиндров и с каким моментом затянуть?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G15",
+      "variant": "пропущена буква",
+      "question": "Порядок замены прокадки ГБЦ",
+      "expected": "answer",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G18",
+      "variant": "пропущена буква",
+      "question": "Что проверить первым при отклоении по звуку?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G19",
+      "variant": "пропущена буква",
+      "question": "На каких оборотах прослуивать двигатель при сигнале о шуме?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G20",
+      "variant": "пропущена буква",
+      "question": "Чем опасно ездить с увеличнными зазорами клапанов?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G21",
+      "variant": "пропущена буква",
+      "question": "Когда нужно прекратить прослуивание двигателя?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G23",
+      "variant": "пропущена буква",
+      "question": "Что сверить перед разбором диагносической сессии?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G24",
+      "variant": "пропущена буква",
+      "question": "Какой номер прокадки 4090.1003020 входит в комплект учебного ремонта?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G26",
+      "variant": "пропущена буква",
+      "question": "Какой момент затжки болтов головки для УЧ-ДВС-Б?",
+      "expected": "clarify",
+      "без исправления": {
+        "got": "clarify",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "clarify",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G27",
+      "variant": "пропущена буква",
+      "question": "Какой момент окончаельной затяжки по редакции demo-2?",
+      "expected": "clarify",
+      "без исправления": {
+        "got": "clarify",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "clarify",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G29",
+      "variant": "пропущена буква",
+      "question": "Какой момент затяжки шатуных болтов?",
+      "expected": "abstain",
+      "без исправления": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G32",
+      "variant": "пропущена буква",
+      "question": "Какой зазор впусного клапана у УЧ-ДВС-В?",
+      "expected": "abstain",
+      "без исправления": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G05",
+      "variant": "пропущена буква",
+      "question": "Момент окончаельной затяжки болтов головки цилиндров?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G06",
+      "variant": "пропущена буква",
+      "question": "С каким усилием в Н·м тянуть ГБЦ на послднем проходе?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G07",
+      "variant": "пропущена буква",
+      "question": "окончаельная затяжка головки ньютон-метры",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G16",
+      "variant": "пропущена буква",
+      "question": "Что может давть сигнал DEMO_UNCLASSIFIED_SOUND?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G17",
+      "variant": "пропущена буква",
+      "question": "Отчего повторющийся стук в двигателе по этой диагностике?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G22",
+      "variant": "пропущена буква",
+      "question": "Чем и где измеять тепловой зазор клапана?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "clarify",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G25",
+      "variant": "пропущена буква",
+      "question": "Какой зазор клапнов?",
+      "expected": "clarify",
+      "без исправления": {
+        "got": "clarify",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": false,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G30",
+      "variant": "пропущена буква",
+      "question": "Какое давлние масла должно быть на 2000 об/мин?",
+      "expected": "abstain",
+      "без исправления": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G31",
+      "variant": "пропущена буква",
+      "question": "Какое давлние впрыска форсунок?",
+      "expected": "abstain",
+      "без исправления": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G01",
+      "variant": "переставлены буквы",
+      "question": "Какой тепловой зазор впуксного клапана?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "clarify",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G02",
+      "variant": "переставлены буквы",
+      "question": "Зазор на впуске склоько мм ставить?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G03",
+      "variant": "переставлены буквы",
+      "question": "Впуксные клапана, какой зазор на холодную?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "clarify",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G04",
+      "variant": "переставлены буквы",
+      "question": "Какой зазор выпуксного клапана на холодном двигателе?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "clarify",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G08",
+      "variant": "переставлены буквы",
+      "question": "Какой момент предваиртельной затяжки болтов головки и в каком порядке?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G09",
+      "variant": "переставлены буквы",
+      "question": "Перчеисли все этапы затяжки болтов головки цилиндров с моментами",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G10",
+      "variant": "переставлены буквы",
+      "question": "Нужно ли подтгяивать головку после прогрева?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": false,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G11",
+      "variant": "переставлены буквы",
+      "question": "Какое миниамльное давление масла на холостом ходу?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G12",
+      "variant": "переставлены буквы",
+      "question": "Давелние масла на холостых в кгс/см2 норма?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G13",
+      "variant": "переставлены буквы",
+      "question": "При какой темпреатуре масла проверяют давление на холостом ходу?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G14",
+      "variant": "переставлены буквы",
+      "question": "Как заменить пролкадку головки цилиндров и с каким моментом затянуть?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G15",
+      "variant": "переставлены буквы",
+      "question": "Порядок замены пролкадки ГБЦ",
+      "expected": "answer",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G18",
+      "variant": "переставлены буквы",
+      "question": "Что проверить первым при отклноении по звуку?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G19",
+      "variant": "переставлены буквы",
+      "question": "На каких оборотах прослшуивать двигатель при сигнале о шуме?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G20",
+      "variant": "переставлены буквы",
+      "question": "Чем опасно ездить с увелиечнными зазорами клапанов?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G21",
+      "variant": "переставлены буквы",
+      "question": "Когда нужно прекратить прослшуивание двигателя?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G23",
+      "variant": "переставлены буквы",
+      "question": "Что сверить перед разбором диагнотсической сессии?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G24",
+      "variant": "переставлены буквы",
+      "question": "Какой номер пролкадки 4090.1003020 входит в комплект учебного ремонта?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G26",
+      "variant": "переставлены буквы",
+      "question": "Какой момент заятжки болтов головки для УЧ-ДВС-Б?",
+      "expected": "clarify",
+      "без исправления": {
+        "got": "clarify",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "clarify",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G27",
+      "variant": "переставлены буквы",
+      "question": "Какой момент окончтаельной затяжки по редакции demo-2?",
+      "expected": "clarify",
+      "без исправления": {
+        "got": "clarify",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "clarify",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G29",
+      "variant": "переставлены буквы",
+      "question": "Какой момент затяжки шатнуных болтов?",
+      "expected": "abstain",
+      "без исправления": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G32",
+      "variant": "переставлены буквы",
+      "question": "Какой зазор впуксного клапана у УЧ-ДВС-В?",
+      "expected": "abstain",
+      "без исправления": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G05",
+      "variant": "переставлены буквы",
+      "question": "Момент окончтаельной затяжки болтов головки цилиндров?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G06",
+      "variant": "переставлены буквы",
+      "question": "С каким усилием в Н·м тянуть ГБЦ на поселднем проходе?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G07",
+      "variant": "переставлены буквы",
+      "question": "окончтаельная затяжка головки ньютон-метры",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G16",
+      "variant": "переставлены буквы",
+      "question": "Что может даавть сигнал DEMO_UNCLASSIFIED_SOUND?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G17",
+      "variant": "переставлены буквы",
+      "question": "Отчего повтоярющийся стук в двигателе по этой диагностике?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G22",
+      "variant": "переставлены буквы",
+      "question": "Чем и где измреять тепловой зазор клапана?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "clarify",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G25",
+      "variant": "переставлены буквы",
+      "question": "Какой зазор клаапнов?",
+      "expected": "clarify",
+      "без исправления": {
+        "got": "clarify",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": false,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G30",
+      "variant": "переставлены буквы",
+      "question": "Какое давелние масла должно быть на 2000 об/мин?",
+      "expected": "abstain",
+      "без исправления": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G31",
+      "variant": "переставлены буквы",
+      "question": "Какое давелние впрыска форсунок?",
+      "expected": "abstain",
+      "без исправления": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G01",
+      "variant": "латинская раскладка",
+      "question": "Rfrjq ntgkjdjq pfpjh dgecryjuj rkfgfyf?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G02",
+      "variant": "латинская раскладка",
+      "question": "Pfpjh yf dgecrt crjkmrj vv cnfdbnm?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G03",
+      "variant": "латинская раскладка",
+      "question": "Dgecryst rkfgfyf, rfrjq pfpjh yf [jkjlye.?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G04",
+      "variant": "латинская раскладка",
+      "question": "Rfrjq pfpjh dsgecryjuj rkfgfyf yf [jkjlyjv ldbufntkt?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G08",
+      "variant": "латинская раскладка",
+      "question": "Rfrjq vjvtyn ghtldfhbntkmyjq pfnz;rb ,jknjd ujkjdrb b d rfrjv gjhzlrt?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G09",
+      "variant": "латинская раскладка",
+      "question": "Gthtxbckb dct 'nfgs pfnz;rb ,jknjd ujkjdrb wbkbylhjd c vjvtynfvb",
+      "expected": "answer",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G10",
+      "variant": "латинская раскладка",
+      "question": "Ye;yj kb gjlnzubdfnm ujkjdre gjckt ghjuhtdf?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G11",
+      "variant": "латинская раскладка",
+      "question": "Rfrjt vbybvfkmyjt lfdktybt vfckf yf [jkjcnjv [jle?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G13",
+      "variant": "латинская раскладка",
+      "question": "Ghb rfrjq ntvgthfneht vfckf ghjdthz.n lfdktybt yf [jkjcnjv [jle?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G14",
+      "variant": "латинская раскладка",
+      "question": "Rfr pfvtybnm ghjrkflre ujkjdrb wbkbylhjd b c rfrbv vjvtynjv pfnzyenm?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G15",
+      "variant": "латинская раскладка",
+      "question": "Gjhzljr pfvtys ghjrkflrb U,W",
+      "expected": "answer",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G18",
+      "variant": "латинская раскладка",
+      "question": "Xnj ghjdthbnm gthdsv ghb jnrkjytybb gj pdere?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G19",
+      "variant": "латинская раскладка",
+      "question": "Yf rfrb[ j,jhjnf[ ghjckeibdfnm ldbufntkm ghb cbuyfkt j ievt?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G20",
+      "variant": "латинская раскладка",
+      "question": "Xtv jgfcyj tplbnm c edtkbxtyysvb pfpjhfvb rkfgfyjd?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G21",
+      "variant": "латинская раскладка",
+      "question": "Rjulf ye;yj ghtrhfnbnm ghjckeibdfybt ldbufntkz?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G23",
+      "variant": "латинская раскладка",
+      "question": "Xnj cdthbnm gthtl hfp,jhjv lbfuyjcnbxtcrjq ctccbb?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G26",
+      "variant": "латинская раскладка",
+      "question": "Rfrjq vjvtyn pfnz;rb ,jknjd ujkjdrb lkz EX-LDC-,?",
+      "expected": "clarify",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "clarify",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G29",
+      "variant": "латинская раскладка",
+      "question": "Rfrjq vjvtyn pfnz;rb ifneyys[ ,jknjd?",
+      "expected": "abstain",
+      "без исправления": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G32",
+      "variant": "латинская раскладка",
+      "question": "Rfrjq pfpjh dgecryjuj rkfgfyf e EX-LDC-D?",
+      "expected": "abstain",
+      "без исправления": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G05",
+      "variant": "латинская раскладка",
+      "question": "Vjvtyn jrjyxfntkmyjq pfnz;rb ,jknjd ujkjdrb wbkbylhjd?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G07",
+      "variant": "латинская раскладка",
+      "question": "jrjyxfntkmyfz pfnz;rf ujkjdrb ym.njy-vtnhs",
+      "expected": "answer",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G17",
+      "variant": "латинская раскладка",
+      "question": "Jnxtuj gjdnjhz.obqcz cner d ldbufntkt gj 'njq lbfuyjcnbrt?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G22",
+      "variant": "латинская раскладка",
+      "question": "Xtv b ult bpvthznm ntgkjdjq pfpjh rkfgfyf?",
+      "expected": "answer",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": true,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G25",
+      "variant": "латинская раскладка",
+      "question": "Rfrjq pfpjh rkfgfyjd?",
+      "expected": "clarify",
+      "без исправления": {
+        "got": "abstain",
+        "ok": false,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "answer",
+        "ok": false,
+        "critical": []
+      }
+    },
+    {
+      "case_id": "G31",
+      "variant": "латинская раскладка",
+      "question": "Rfrjt lfdktybt dghscrf ajhceyjr?",
+      "expected": "abstain",
+      "без исправления": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      },
+      "с исправлением": {
+        "got": "abstain",
+        "ok": true,
+        "critical": []
+      }
+    }
+  ]
+}
