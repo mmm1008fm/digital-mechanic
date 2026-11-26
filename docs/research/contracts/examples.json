@@ -1,0 +1,88 @@
+{
+  "fixture_scope": "Все записи синтетические. Документ, страницы и выводы ниже предназначены для испытания обмена данными.",
+  "diagnostic_results": [
+    {
+      "schema_version": "1.0-draft",
+      "source": "demo",
+      "result_id": "demo-result-001",
+      "session_id": "demo-session-001",
+      "vehicle_id": "demo-vehicle-01",
+      "engine_model": "ЯМЗ-536",
+      "status": "normal",
+      "model_version": "demo-1",
+      "anomaly_code": null,
+      "anomaly_score": 0.07,
+      "confidence": 0.82,
+      "audio_quality": { "status": "pass", "reason_code": null },
+      "observations": [],
+      "failure_code": null
+    },
+    {
+      "schema_version": "1.0-draft",
+      "source": "demo",
+      "result_id": "demo-result-002",
+      "session_id": "demo-session-002",
+      "vehicle_id": "demo-vehicle-01",
+      "engine_model": "ЯМЗ-536",
+      "status": "anomaly",
+      "model_version": "demo-1",
+      "anomaly_code": "DEMO_UNCLASSIFIED_SOUND",
+      "anomaly_score": 0.73,
+      "confidence": 0.61,
+      "audio_quality": { "status": "pass", "reason_code": null },
+      "observations": ["Вымышленный сигнал содержит повторяющийся звуковой признак."],
+      "failure_code": null
+    },
+    {
+      "schema_version": "1.0-draft",
+      "source": "demo",
+      "result_id": "demo-result-003",
+      "session_id": "demo-session-003",
+      "vehicle_id": "demo-vehicle-01",
+      "engine_model": "ЯМЗ-536",
+      "status": "check_failed",
+      "model_version": "demo-1",
+      "anomaly_code": null,
+      "anomaly_score": null,
+      "confidence": null,
+      "audio_quality": { "status": "fail", "reason_code": "DEMO_BACKGROUND_NOISE" },
+      "observations": [],
+      "failure_code": "DEMO_AUDIO_QUALITY"
+    }
+  ],
+  "defect_requests": [
+    {
+      "schema_version": "1.0-draft",
+      "kind": "defect_inspection",
+      "request_id": "demo-request-001",
+      "source": "demo",
+      "vehicle_id": "demo-vehicle-01",
+      "session_id": "demo-session-002",
+      "result_id": "demo-result-002",
+      "engine_model": "ЯМЗ-536",
+      "model_version": "demo-1",
+      "summary": "Учебная заявка по синтетическому акустическому отклонению.",
+      "priority": "manual_assessment",
+      "checks": [
+        {
+          "instruction": "В учебном сценарии сопоставить карточку машины с диагностической сессией.",
+          "citations": [
+            {
+              "citation_id": "demo-citation-001",
+              "document_id": "demo-training-document",
+              "document_revision": "demo-1",
+              "pdf_page": 3,
+              "printed_page": "1",
+              "excerpt": "Учебная процедура требует сопоставить машину и диагностическую сессию."
+            }
+          ]
+        }
+      ],
+      "confirmation": {
+        "actor_id": "demo-mechanic-01",
+        "confirmed_at": "2026-11-26T10:00:00Z",
+        "preview_revision": 1
+      }
+    }
+  ]
+}

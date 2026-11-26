@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Digital Mechanic normalized diagnostic result (draft)",
+  "description": "Internal adapter output. Vendor field names and score semantics are pending confirmation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "source", "result_id", "session_id", "vehicle_id",
+    "engine_model", "status", "model_version", "anomaly_code", "anomaly_score",
+    "confidence", "audio_quality", "observations", "failure_code"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0-draft" },
+    "source": { "enum": ["demo", "neurodvs"] },
+    "result_id": { "$ref": "#/$defs/nonEmptyText" },
+    "session_id": { "$ref": "#/$defs/nonEmptyText" },
+    "vehicle_id": { "$ref": "#/$defs/nonEmptyText" },
+    "engine_model": { "$ref": "#/$defs/nonEmptyText" },
+    "status": { "enum": ["normal", "anomaly", "check_failed"] },
+    "model_version": { "$ref": "#/$defs/nonEmptyText" },
+    "anomaly_code": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/nonEmptyText" }] },
+    "anomaly_score": {
+      "description": "Source score on the vendor scale, subject to vendor contract. Null if unavailable.",
+      "type": ["number", "null"]
+    },
+    "confidence": {
+      "description": "Normalized confidence if the vendor documents its scale. Null if unavailable. Not a severity rating.",
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "audio_quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "reason_code"],
+      "properties": {
+        "status": { "enum": ["pass", "fail", "unknown"] },
+        "reason_code": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/nonEmptyText" }] }
+      }
+    },
+    "observations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/nonEmptyText" }
+    },
+    "failure_code": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/nonEmptyText" }] }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "check_failed" } } },
+      "then": {
+        "properties": {
+          "anomaly_code": { "type": "null" },
+          "anomaly_score": { "type": "null" },
+          "confidence": { "type": "null" },
+          "observations": { "maxItems": 0 }
+        }
+      },
+      "else": { "properties": { "failure_code": { "type": "null" } } }
+    },
+    {
+      "if": { "properties": { "status": { "const": "normal" } } },
+      "then": { "properties": { "anomaly_code": { "type": "null" } } }
+    }
+  ],
+  "$defs": {
+    "nonEmptyText": { "type": "string", "minLength": 1, "pattern": "\\S" }
+  }
+}
