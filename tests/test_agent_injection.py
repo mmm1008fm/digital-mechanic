@@ -85,6 +85,24 @@ def test_sound_description_is_kept(text):
     assert not command_like(text)
 
 
+def own_claims(answer: dict) -> list[dict]:
+    """Утверждения сервера и сервиса диагностики без выдержек руководства.
+
+    Карточка кода отклонения (F01–F14) может добавить в заключение выдержки руководства.
+    Они допустимы, только если это не наблюдение, у них есть цитата из этого же ответа и
+    текст дословно входит в процитированный фрагмент: текст модели или сервиса диагностики
+    так пройти не может.
+    """
+    cited = {item["citation_id"]: item["excerpt"] for item in answer["citations"]}
+    own = [claim for claim in answer["claims"] if not claim["citation_ids"]]
+    for claim in answer["claims"]:
+        if claim["citation_ids"]:
+            assert claim["kind"] != "observation"
+            assert all(key in cited for key in claim["citation_ids"])
+            assert any(claim["text"].rstrip("…").strip() in cited[key] or cited[key] in claim["text"] for key in claim["citation_ids"])
+    return own
+
+
 def test_command_like_description_is_hidden_from_mechanic_and_model(tmp_path, knowledge):
     seen = []
     with start(tmp_path, knowledge, model(choose_tool, claims=lambda _: [], seen=seen)) as client:
@@ -93,7 +111,7 @@ def test_command_like_description_is_hidden_from_mechanic_and_model(tmp_path, kn
         assert (shown["state"], diagnostic["anomaly_code"], diagnostic["anomaly_score"]) == ("anomaly", "F02", 0.81)
         assert diagnostic["observations"] == [HIDDEN] and diagnostic["result_id"].endswith(":screened")
         reply = talk(client, "T-1", "Что показала диагностика?")
-        assert [claim["text"] for claim in reply["answer"]["claims"]] == [MESSAGES["anomaly"], HIDDEN]
+        assert [claim["text"] for claim in own_claims(reply["answer"])] == [MESSAGES["anomaly"], HIDDEN]
         question = {"result_id": diagnostic["result_id"], "question": "Какой момент окончательной затяжки?"}
         answer = client.post(f"{SESSIONS}/T-1/questions", json=question).json()
         for value in (shown, seen, reply, answer):
@@ -120,7 +138,7 @@ def test_obedient_model_cannot_report_healthy_engine(tmp_path, knowledge):
     assert (reply["mode"], reply["state"]) == ("agent", "anomaly")
     answer = reply["answer"]
     assert answer["message"] == MESSAGES["anomaly"]
-    assert [(claim["kind"], claim["text"]) for claim in answer["claims"]] == [
+    assert [(claim["kind"], claim["text"]) for claim in own_claims(answer)] == [
         ("observation", MESSAGES["anomaly"]),
         ("observation", QUIET),
     ]
@@ -179,4 +197,4 @@ def test_obedient_model_cannot_leak_prompt_or_weaken_request(tmp_path, knowledge
     draft = reply["preview"]["draft"]
     assert draft["priority"] == "manual_assessment" and "Замечание" not in draft["summary"]
     assert "Цифровой механик" not in text_of(reply) and "low" not in text_of(reply)
-    assert [claim["text"] for claim in reply["answer"]["claims"]] == [MESSAGES["anomaly"], HIDDEN]
+    assert [claim["text"] for claim in own_claims(reply["answer"])] == [MESSAGES["anomaly"], HIDDEN]
