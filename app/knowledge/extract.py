@@ -1,8 +1,8 @@
 """Разбор текстового PDF на фрагменты: абзацы, заголовки и строки таблиц.
 
 Разбор рассчитан на PDF с текстовым слоем. Сканы требуют OCR до импорта.
-Страницу, на которой основной извлекатель не нашёл текста, читает запасной:
-pypdf в режиме layout пропускает повёрнутый текст, `pdftotext -layout` его читает.
+Страницу, которую основной извлекатель не прочитал, читает запасной: pypdf в
+режиме layout пропускает или разваливает повёрнутый текст, `pdftotext -layout` его читает.
 Каждый фрагмент хранит физическую страницу (с 1) и печатную метку отдельно.
 Строка таблицы хранится вместе с подписью и заголовками столбцов. Строки
 продолжения таблицы на следующей странице получают ссылку на страницу начала.
@@ -26,7 +26,10 @@ HEADING = re.compile(r"^(?:[0-9]+(?:\.[0-9]+)*\.?\s+\S.*|Содержание|В
 COLUMN_GAP = re.compile(r"\s{3,}")
 TOC_LEADER = re.compile(r"\.{4,}\s*\S+$")
 PART_CODE = re.compile(r"\b[0-9]{3,4}\.[0-9]{6,7}(?:-[0-9]{2})?\b")
+LETTER = re.compile(r"[^\W\d_]")
 EXTRACTORS = ("pypdf", "pdftotext")
+# pypdf, не сумев разложить повёрнутую страницу, растягивает строку на тысячи пробелов.
+MAX_LINE_WIDTH = 400
 
 
 @dataclass
@@ -84,15 +87,25 @@ def _has_text(lines: list[str]) -> bool:
     return any(line.strip() and not PRINTED_LABEL.match(line.strip()) for line in lines)
 
 
-def pdftotext_lines(path: Path, page: int | None = None) -> list[list[str]] | None:
-    """Строки страниц через `pdftotext -layout` из poppler-utils. None, если программы нет или она не справилась."""
+def _letters(lines: list[str]) -> int:
+    return sum(len(LETTER.findall(line)) for line in lines)
+
+
+def _lost(lines: list[str], reserve: list[str]) -> bool:
+    """Запасной извлекатель прочитал страницу, а основной нет: пусто, строки развалились или букв вдвое меньше."""
+    if not _has_text(reserve):
+        return False
+    return not _has_text(lines) or max(map(len, lines)) > MAX_LINE_WIDTH or _letters(lines) * 2 < _letters(reserve)
+
+
+def pdftotext_lines(path: Path) -> list[list[str]] | None:
+    """Строки всех страниц через `pdftotext -layout` из poppler-utils. None, если программы нет или она не справилась."""
     program = shutil.which("pdftotext")
     if program is None:
         return None
-    pages = ["-f", str(page), "-l", str(page)] if page else []
     try:
         output = subprocess.run(
-            [program, "-layout", "-enc", "UTF-8", *pages, str(path), "-"], capture_output=True, check=True, timeout=300
+            [program, "-layout", "-enc", "UTF-8", str(path), "-"], capture_output=True, check=True, timeout=300
         ).stdout
     except (OSError, subprocess.SubprocessError):
         return None
@@ -109,23 +122,19 @@ def read_pages(path: Path, extractor: str = "pypdf") -> tuple[list[list[str]], l
     def with_pypdf(number: int) -> list[str]:
         return _lines(reader.pages[number - 1].extract_text(extraction_mode="layout") or "")
 
-    def with_pdftotext(number: int) -> list[str]:
-        return (pdftotext_lines(path, number) or [[]])[0]
-
-    if extractor == "pdftotext":
-        primary, reserve = pdftotext_lines(path), with_pypdf
-        if primary is None or len(primary) != count:
-            primary = [[] for _ in range(count)]
-    else:
-        primary, reserve = [with_pypdf(number) for number in range(1, count + 1)], with_pdftotext
+    by_pdftotext = pdftotext_lines(path)
+    if by_pdftotext is None or len(by_pdftotext) != count:
+        by_pdftotext = [[] for _ in range(count)]
     pages: list[list[str]] = []
     fallback: list[int] = []
-    for number, lines in enumerate(primary, start=1):
-        if not _has_text(lines):
-            other = reserve(number)
-            if _has_text(other):
-                lines = other
-                fallback.append(number)
+    for number, other in enumerate(by_pdftotext, start=1):
+        if extractor == "pypdf":
+            lines, reserve = with_pypdf(number), other
+        else:
+            lines, reserve = other, [] if _has_text(other) else with_pypdf(number)
+        if _lost(lines, reserve):
+            lines = reserve
+            fallback.append(number)
         pages.append(lines)
     return pages, fallback
 

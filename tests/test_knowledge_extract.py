@@ -85,6 +85,24 @@ def test_page_without_pypdf_text_is_read_by_pdftotext(manual):
     ]
 
 
+def test_page_that_pypdf_read_by_half_is_read_by_pdftotext(manual, monkeypatch):
+    full = ["Upright synthetic page. Oil pressure 400 kPa.", "Coolant temperature 90 C. Belt deflection 10 mm."]
+    monkeypatch.setattr(extract, "pdftotext_lines", lambda path: [full + ["Valve clearance 0.25 mm."], full[:1], [], []])
+    pages, fallback = extract.read_pages(manual)
+    assert pages[0] == full + ["Valve clearance 0.25 mm."]
+    assert pages[1] == full[:1]
+    assert fallback == [1, 2]
+    monkeypatch.setattr(extract, "pdftotext_lines", lambda path: [full[:1] + ["Checked."], [], [], []])
+    assert extract.read_pages(manual)[1] == []
+
+
+def test_page_with_scattered_lines_counts_as_lost():
+    reserve = ["Давление масла 400 кПа"]
+    assert extract._lost(["Давление" + " " * 500 + "масла"], reserve)
+    assert not extract._lost(["Давление масла 400 кПа"], reserve)
+    assert not extract._lost(["Давление" + " " * 500 + "масла"], ["7"])
+
+
 def test_missing_pdftotext_leaves_page_empty_and_import_reports_it(manual, store, no_pdftotext, capsys):
     result = store.import_document(META, manual)
     assert (result.outcome, result.fragments) == ("imported", 1)
@@ -176,6 +194,17 @@ def test_identifiers_that_break_page_links_are_rejected(manual, store, document_
     with pytest.raises(RegistryError, match="document_id|revision"):
         store.import_document(meta, manual)
     assert store.document(document_id, revision) is None
+
+
+def test_demo_fragments_do_not_depend_on_pdftotext(store, tmp_path, monkeypatch):
+    store.import_manifest(DEMO / "manifest.json")
+    monkeypatch.setattr(extract.shutil, "which", lambda program: None)
+    bare = KnowledgeStore(tmp_path / "bare.sqlite3")
+    bare.initialize()
+    bare.import_manifest(DEMO / "manifest.json")
+    with store.connect() as first, bare.connect() as second:
+        query = "SELECT evidence_id, search_text FROM fragments ORDER BY evidence_id"
+        assert [tuple(row) for row in first.execute(query)] == [tuple(row) for row in second.execute(query)]
 
 
 def test_demo_probe_ids_match_committed_run(store):
