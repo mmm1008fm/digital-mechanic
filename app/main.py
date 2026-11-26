@@ -18,6 +18,7 @@ from app.diagnostics.adapter import (
     InvalidDiagnosticResult,
 )
 from app.diagnostics.assessment import Assessor, abstaining_assessor
+from app.diagnostics.neurodvs import NeuroDvsAdapter
 from app.storage.snapshots import SnapshotStore
 
 
@@ -34,7 +35,7 @@ def create_app(
     assessor: Assessor | None = None,
 ) -> FastAPI:
     if adapter is None:
-        adapter = DemoAdapter()
+        adapter = NeuroDvsAdapter.from_environment() if os.environ.get("MOCK_ML_URL") else DemoAdapter()
     if assessor is None:
         assessor = abstaining_assessor
     if db_path is None:
