@@ -1,4 +1,6 @@
-from fastapi import APIRouter
+from typing import Annotated
+
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
 from app.api.session_context import load_current
@@ -7,6 +9,8 @@ from app.diagnostics.assessment import Assessor
 from app.diagnostics.models import SessionSummary, SessionView, VehicleSummary
 from app.diagnostics.presentation import present_result, session_state
 from app.storage.snapshots import SnapshotStore
+from app.storage.workorders import WorkorderStore
+from app.workorders.context import Actor, current_actor
 
 
 class VehicleList(BaseModel):
@@ -17,7 +21,9 @@ class SessionList(BaseModel):
     items: list[SessionSummary]
 
 
-def diagnostic_router(adapter: DiagnosticAdapter, store: SnapshotStore, assessor: Assessor) -> APIRouter:
+def diagnostic_router(
+    adapter: DiagnosticAdapter, store: SnapshotStore, assessor: Assessor, workorders: WorkorderStore
+) -> APIRouter:
     router = APIRouter(prefix="/api/vehicles", tags=["Диагностика"])
 
     @router.get("")
@@ -29,9 +35,14 @@ def diagnostic_router(adapter: DiagnosticAdapter, store: SnapshotStore, assessor
         return SessionList(items=adapter.list_sessions(vehicle_id))
 
     @router.get("/{vehicle_id}/sessions/{session_id}")
-    def get_session(vehicle_id: str, session_id: str) -> SessionView:
+    def get_session(
+        vehicle_id: str, session_id: str, actor: Annotated[Actor, Depends(current_actor)]
+    ) -> SessionView:
         result = load_current(adapter, store, vehicle_id, session_id)
         assessment = assessor(result) if session_state(result) == "anomaly" else None
-        return present_result(result, assessment)
+        revision, request_id = workorders.preview_state(actor, result.result_id)
+        return present_result(result, assessment).model_copy(
+            update={"preview_revision": revision, "defect_request_id": request_id}
+        )
 
     return router

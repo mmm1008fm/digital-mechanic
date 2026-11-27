@@ -7,10 +7,17 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic_ai.models import Model
 
+from app.agent.chat import ChatAgent
+from app.agent.settings import llm_from_env, timeout_from_env
+from app.agent.usage import UsageStore
+from app.agent.workorders import StoredPreviews
 from app.api.chat import chat_router
 from app.api.diagnostics import diagnostic_router
 from app.api.errors import ApiError, error_response
+from app.api.fleet import fleet_router
+from app.api.health import health_router
 from app.api.manuals import ManualNotFound, ManualUnavailable, manual_router
 from app.api.questions import question_router
 from app.api.workorders import workorder_router
@@ -24,11 +31,15 @@ from app.diagnostics.adapter import (
     InvalidDiagnosticResult,
 )
 from app.diagnostics.assessment import Assessor, manual_assessor
+from app.diagnostics.history import PastRequest
 from app.diagnostics.neurodvs import NeuroDvsAdapter
+from app.diagnostics.screening import ScreenedAdapter
 from app.knowledge.registry import STATUSES, KnowledgeStore
 from app.knowledge.search import applicable_revisions
 from app.storage.snapshots import SnapshotStore
 from app.storage.workorders import WorkorderStore
+from app.workorders.context import current_actor
+from app.workorders.toir import ToirClient
 
 
 WEB_ROOT = Path(__file__).resolve().parent / "web"
@@ -47,9 +58,16 @@ def create_app(
     assessor: Assessor | None = None,
     knowledge: KnowledgeStore | None = None,
     manuals_manifest: Path | None = None,
+    toir: ToirClient | None = None,
+    llm: Model | None = None,
 ) -> FastAPI:
+    """`llm` подменяет модель агента в тестах. Без него модель берётся из окружения."""
     if adapter is None:
         adapter = NeuroDvsAdapter.from_environment() if os.environ.get("MOCK_ML_URL") else DemoAdapter()
+    demo = isinstance(adapter, DemoAdapter)
+    # Проба готовности различает режим по исходному адаптеру, до обёртки отсева.
+    source = adapter
+    adapter = ScreenedAdapter(adapter)
     if db_path is None:
         db_path = Path(os.environ.get("DIGITAL_MECHANIC_DB", "data/digital-mechanic.sqlite3"))
     if knowledge is None:
@@ -60,21 +78,47 @@ def create_app(
         manuals_manifest = Path(os.environ["DIGITAL_MECHANIC_MANUALS"])
     if assessor is None:
         assessor = manual_assessor(knowledge)
+    if toir is None and os.environ.get("MOCK_TOIR_URL"):
+        toir = ToirClient(timeout=float(os.environ.get("MOCK_TOIR_TIMEOUT") or 10))
     store = SnapshotStore(db_path)
     workorders = WorkorderStore(db_path)
+    usage = UsageStore(db_path)
+    agent = ChatAgent(
+        adapter,
+        store,
+        assessor,
+        knowledge,
+        StoredPreviews(workorders, assessor),
+        usage,
+        llm or llm_from_env(),
+        timeout_from_env(),
+    )
+
+    def past_requests(vehicle_id: str) -> list[PastRequest]:
+        """Подтверждённые заявки машины для истории: из того же хранилища, что у `POST defect-requests`."""
+        return [
+            PastRequest(
+                request_id=request.request_id,
+                session_id=request.session_id,
+                confirmed_at=request.confirmation.confirmed_at,
+                summary=request.summary,
+            )
+            for request in workorders.vehicle_requests(current_actor(), vehicle_id)
+        ]
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         store.initialize()
         workorders.initialize()
+        usage.initialize()
         knowledge.initialize()
         if manuals_manifest is not None:
             knowledge.import_manifest(manuals_manifest)
-        elif isinstance(adapter, DemoAdapter) and not applicable_revisions(
-            knowledge, DEMO_VEHICLE.engine_model, STATUSES
-        ).revisions:
+        elif demo and not applicable_revisions(knowledge, DEMO_VEHICLE.engine_model, STATUSES).revisions:
             knowledge.import_manifest(DEMO_MANIFEST)
         yield
+        if toir is not None:
+            toir.close()
 
     application = FastAPI(title="Цифровой механик", lifespan=lifespan)
 
@@ -101,11 +145,23 @@ def create_app(
     async def handle_manual_unavailable(_: Request, __: ManualUnavailable) -> JSONResponse:
         return error_response(410, "manual_unavailable", "Файл руководства недоступен или не совпадает с реестром.")
 
-    application.include_router(diagnostic_router(adapter, store, assessor))
+    application.include_router(diagnostic_router(adapter, store, assessor, workorders))
     application.include_router(question_router(adapter, store, knowledge))
-    application.include_router(workorder_router(adapter, store, workorders, assessor))
-    application.include_router(chat_router(adapter, store, assessor))
+    application.include_router(workorder_router(adapter, store, workorders, assessor, knowledge, toir))
+    application.include_router(chat_router(agent))
     application.include_router(manual_router(knowledge))
+    application.include_router(fleet_router(adapter, past_requests))
+    application.include_router(health_router(source, store, knowledge))
+
+    @application.api_route(
+        "/api/{path:path}",
+        methods=["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"],
+        include_in_schema=False,
+    )
+    async def unknown_api_path(path: str) -> None:
+        """Неизвестный путь API отвечает общим конвертом ошибки, а не ответом раздачи статики."""
+        raise ApiError(404, "not_found", "Такого пути API нет.")
+
     application.mount("/", StaticFiles(directory=WEB_ROOT, html=True), name="web")
     return application
 

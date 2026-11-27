@@ -54,6 +54,8 @@ def test_confirmation_saves_server_payload(client, path):
     assert response.status_code == 201
     body = response.json()
     assert body["delivery_status"] == "local"
+    assert (body["ticket_id"], body["delivery_retry"]) == (None, "none")
+    assert body["delivery_message"] == "Заявка сохранена в приложении, в ТОиР не передавалась."
     payload = body["payload"]
     assert list(payload) == SCHEMA_FIELDS
     assert payload["request_id"] == body["request_id"]
@@ -149,7 +151,8 @@ def test_manual_assessment_request_without_sources(path):
     with TestClient(create_app(db_path=path, assessor=abstaining_assessor)) as client:
         put(client, None)
         payload = confirm(client, 1).json()["payload"]
-    assert payload["checks"] == []
+    [work] = payload["checks"]
+    assert work["citations"] == [] and "Ссылки на руководство нет" in work["instruction"]
     assert payload["priority"] == "manual_assessment"
 
 
@@ -176,3 +179,15 @@ def test_confirmed_request_is_immutable(client, path):
     confirm(client, 1)
     with closing(sqlite3.connect(path)) as database, pytest.raises(sqlite3.IntegrityError):
         database.execute("UPDATE defect_requests SET payload = '{}'")
+
+
+def test_confirmed_request_appears_in_vehicle_history(client):
+    history = "/api/vehicles/demo-vehicle-01/history"
+    assert client.get(history).json()["requests"] == []
+    put(client, None)
+    body = confirm(client, 1).json()
+    shown = client.get(history).json()
+    assert [(item["request_id"], item["session_id"]) for item in shown["requests"]] == [
+        (body["request_id"], "demo-session-002")
+    ]
+    assert shown["memory"]["requests_total"] == 1 and "Заявок по машине: 1." in shown["memory"]["summary"]

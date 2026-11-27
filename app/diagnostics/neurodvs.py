@@ -6,7 +6,16 @@ from pathlib import Path
 from typing import Annotated, Literal, Self
 
 import httpx2
-from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, StringConstraints, ValidationError, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    FiniteFloat,
+    StringConstraints,
+    ValidationError,
+    model_validator,
+)
 
 from app.diagnostics.adapter import DiagnosticNotFound, DiagnosticUnavailable, InvalidDiagnosticResult
 from app.diagnostics.models import (
@@ -27,6 +36,8 @@ SIGNAL_QUALITY = {
     "bad": AudioQuality(status="fail", reason_code="NEURODVS_SIGNAL_BAD"),
 }
 DEFAULT_TIMEOUT = 5.0
+# Меняется при каждой смене сопоставления ответа ML с `DiagnosticResult`, чтобы старые снимки не совпали по `result_id`.
+MAPPING_VERSION = 2
 
 
 class Diagnosis(BaseModel):
@@ -58,7 +69,7 @@ class Diagnosis(BaseModel):
 
 class CatalogSession(BaseModel):
     session_id: NonBlank
-    checked_at: datetime
+    checked_at: AwareDatetime
 
 
 class CatalogVehicle(BaseModel):
@@ -66,7 +77,9 @@ class CatalogVehicle(BaseModel):
     garage_no: str | None
     make: NonBlank
     model: str | None
+    vehicle_type: str | None = None
     engine_model: NonBlank
+    fuel: str | None = None
     sessions: list[CatalogSession]
 
 
@@ -84,10 +97,36 @@ def session_label(session: CatalogSession) -> str:
     return f"{session.checked_at:%d.%m.%Y %H:%M} · {session.session_id}"
 
 
-def normalize(diagnosis: Diagnosis, engine_model: str) -> DiagnosticResult:
-    """`result_id` зависит от ответа сервиса и модели двигателя: новый ответ даёт новый снимок."""
+def optional_text(value: str | None) -> str | None:
+    return (value.strip() or None) if value else None
+
+
+def vehicle_summary(vehicle: CatalogVehicle) -> VehicleSummary:
+    return VehicleSummary(
+        vehicle_id=vehicle.vehicle_id,
+        engine_model=vehicle.engine_model,
+        label=vehicle_label(vehicle),
+        garage_no=optional_text(vehicle.garage_no),
+        make=vehicle.make,
+        model=optional_text(vehicle.model),
+        vehicle_type=optional_text(vehicle.vehicle_type),
+        fuel=optional_text(vehicle.fuel),
+    )
+
+
+def normalize(diagnosis: Diagnosis, engine_model: str, checked_at: datetime | None) -> DiagnosticResult:
+    """`result_id` зависит от ответа сервиса, карточки проверки и версии сопоставления.
+
+    Описание от ML остаётся недоверенным текстом: при отклонении это наблюдение, при сбое записи причина
+    отбраковки. В сообщения сервера оно не попадает.
+    """
     canonical = json.dumps(
-        {"engine_model": engine_model, "response": diagnosis.model_dump(mode="json")},
+        {
+            "checked_at": checked_at.isoformat() if checked_at else None,
+            "engine_model": engine_model,
+            "mapping": MAPPING_VERSION,
+            "response": diagnosis.model_dump(mode="json"),
+        },
         ensure_ascii=False,
         separators=(",", ":"),
         sort_keys=True,
@@ -110,6 +149,9 @@ def normalize(diagnosis: Diagnosis, engine_model: str) -> DiagnosticResult:
         audio_quality=SIGNAL_QUALITY["bad" if failed else diagnosis.signal_quality],
         observations=[diagnosis.description] if anomaly and diagnosis.description.strip() else [],
         failure_code="NEURODVS_CHECK_FAILED" if failed else None,
+        anomaly_title=optional_text(diagnosis.anomaly_title),
+        failure_reason=optional_text(diagnosis.description) if failed else None,
+        checked_at=checked_at,
     )
 
 
@@ -136,22 +178,20 @@ class NeuroDvsAdapter:
         return cls(os.environ["MOCK_ML_URL"], Path(path), timeout)
 
     def list_vehicles(self) -> list[VehicleSummary]:
-        return [
-            VehicleSummary(vehicle_id=vehicle.vehicle_id, engine_model=vehicle.engine_model, label=vehicle_label(vehicle))
-            for vehicle in self._vehicles.values()
-        ]
+        return [vehicle_summary(vehicle) for vehicle in self._vehicles.values()]
 
     def list_sessions(self, vehicle_id: str) -> list[SessionSummary]:
         if vehicle_id not in self._vehicles:
             raise DiagnosticNotFound
         return [
-            SessionSummary(session_id=session.session_id, label=session_label(session))
+            SessionSummary(session_id=session.session_id, label=session_label(session), checked_at=session.checked_at)
             for session in self._vehicles[vehicle_id].sessions
         ]
 
     def get_result(self, vehicle_id: str, session_id: str) -> DiagnosticResult:
         vehicle = self._vehicles.get(vehicle_id)
-        if vehicle is None or all(session.session_id != session_id for session in vehicle.sessions):
+        session = next((item for item in vehicle.sessions if item.session_id == session_id), None) if vehicle else None
+        if vehicle is None or session is None:
             raise DiagnosticNotFound
         try:
             response = self._client.post("/diagnose", json={"vehicle_id": vehicle_id, "session_id": session_id})
@@ -167,6 +207,6 @@ class NeuroDvsAdapter:
             diagnosis = Diagnosis.model_validate_json(response.content)
             if (diagnosis.vehicle_id, diagnosis.session_id) != (vehicle_id, session_id):
                 raise InvalidDiagnosticResult("Result belongs to another session")
-            return normalize(diagnosis, vehicle.engine_model)
+            return normalize(diagnosis, vehicle.engine_model, session.checked_at)
         except ValidationError as error:
             raise InvalidDiagnosticResult from error

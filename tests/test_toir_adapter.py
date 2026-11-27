@@ -5,6 +5,7 @@ import pytest
 
 from app.diagnostics.models import DiagnosticResult
 from app.workorders.toir import (
+    NO_MANUAL_REFERENCE,
     URGENCY,
     Delivered,
     NotTransferable,
@@ -84,6 +85,14 @@ def test_maps_all_fields_and_collapses_duplicate_references():
     }
 
 
+def test_manual_work_without_citations_names_no_manual():
+    work = {"instruction": "Ручная дефектовка по коду F08. Ссылки на руководство нет.", "citations": []}
+    ticket = ticket_request(confirmed(checks=[work], priority="manual_assessment"), diagnostic(), {})
+    assert ticket.operations == [work["instruction"]] and ticket.spare_parts == [] and ticket.urgency == "medium"
+    assert ticket.model_dump()["references"] == [{"manual": NO_MANUAL_REFERENCE, "pdf_page": 1}]
+    assert "Ссылки на руководство нет" in NO_MANUAL_REFERENCE
+
+
 @pytest.mark.parametrize(("priority", "urgency"), list(URGENCY.items()))
 def test_priority_maps_to_urgency(priority, urgency):
     assert ticket_request(confirmed(priority=priority), diagnostic(), MANUALS).urgency == urgency
@@ -102,8 +111,7 @@ def test_priority_maps_to_urgency(priority, urgency):
         ({"confirmation": None}, "F08", MANUALS, "не соответствует схеме"),
         ({"confirmation": {"actor_id": "demo-mechanic-01", "confirmed_at": "2026-11-26T10:00:00Z"}}, "F08", MANUALS,
          "не соответствует схеме"),
-        ({"checks": [{"instruction": "Проверить форсунки.", "citations": []}]}, "F08", MANUALS,
-         "не соответствует схеме"),
+        ({"checks": [{"instruction": " ", "citations": []}]}, "F08", MANUALS, "не соответствует схеме"),
     ],
 )
 def test_refuses_request_that_toir_would_reject(request_changes, anomaly_code, manuals, reason):

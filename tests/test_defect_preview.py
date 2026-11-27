@@ -128,7 +128,10 @@ def test_without_sources_only_manual_assessment(path):
     with TestClient(create_app(db_path=path, assessor=abstaining_assessor)) as client:
         response = put(client, None)
         assert response.status_code == 200
-        assert response.json()["draft"]["checks"] == []
+        [work] = response.json()["draft"]["checks"]
+        assert work["citations"] == []
+        assert work["instruction"].startswith("Ручная дефектовка по коду DEMO_UNCLASSIFIED_SOUND.")
+        assert "Ссылки на руководство нет" in work["instruction"]
         assert response.json()["draft"]["priority"] == "manual_assessment"
         assert put(client, 1, priority="manual_assessment").json()["preview_revision"] == 2
         for priority in ("routine", "priority_review"):
@@ -196,3 +199,39 @@ def test_invalid_preview_input(client, path, body):
     assert response.status_code == 422
     assert error_code(response) == "invalid_input"
     assert stored(path) == []
+
+
+def only(*kinds):
+    """Заключение `sourced_assessor`, в котором остались утверждения только этих типов."""
+
+    def assess(result):
+        answer = sourced_assessor(result)
+        extra = [Claim(kind=kind, text=f"Текст {kind}.", citation_ids=["demo-citation-2"]) for kind in kinds]
+        claims = [claim for claim in (*answer.claims, *extra) if claim.kind in (*kinds, "observation")]
+        return answer.model_copy(update={"claims": claims})
+
+    return assess
+
+
+@pytest.mark.parametrize(
+    ("kinds", "works"),
+    [
+        (("cause", "repair", "norm"), ["Возможный ремонт по руководству: Текст repair."]),
+        (
+            ("cause", "norm", "risk"),
+            [
+                "Проверить возможную причину по руководству: Возможная учебная причина.",
+                "Проверить возможную причину по руководству: Текст cause.",
+                "Сверить с нормативом руководства: Текст norm.",
+                "Учесть ограничение из руководства: Текст risk.",
+            ],
+        ),
+    ],
+)
+def test_without_checks_works_come_from_other_sourced_claims(path, kinds, works):
+    with TestClient(create_app(db_path=path, assessor=only(*kinds))) as client:
+        draft = put(client, None).json()["draft"]
+        assert [check["instruction"] for check in draft["checks"]] == works
+        assert all(check["citations"] for check in draft["checks"])
+        assert draft["priority"] == "manual_assessment"
+        assert put(client, 1, priority="routine").json()["draft"]["priority"] == "routine"
