@@ -4,7 +4,7 @@
 фрагмента, полученного в этом же запросе от инструмента. Фрагмент относится к
 утверждённой редакции руководства на двигатель этой машины. Своих слов модели в
 ответе нет, поэтому число, единица и условие приходят из руководства без изменений.
-Наблюдения берутся только из результата диагностики, текст сообщения составляет сервер.
+Наблюдения диагностики и истории, а также сравнение замера с допуском добавляет сервер.
 """
 
 import re
@@ -12,6 +12,7 @@ import re
 from pydantic import BaseModel, ConfigDict
 
 from app.agent.tools import NOT_SENT, Session, confirmed_text
+from app.diagnostics.fleet import GROUPS
 from app.diagnostics.models import Answer, Citation, Claim, ClaimKind, DiagnosticResult
 from app.diagnostics.presentation import MESSAGES, session_state, state_message
 from app.knowledge.search import applicable_revisions
@@ -91,6 +92,8 @@ def checked_answer(session: Session, draft: Draft) -> Answer:
     result = session.result
     state = session_state(result)
     bad = state in BAD_RECORDING
+    if bad and session.history_view is not None:
+        return recording_reply(result)
     known = dict(session.found)
     claims: list[Claim] = []
     if session.view is not None and not bad:
@@ -101,7 +104,20 @@ def checked_answer(session: Session, draft: Draft) -> Answer:
         if session.view.assessment is not None:
             known.update({citation.citation_id: citation for citation in session.view.assessment.citations})
             claims += session.view.assessment.claims
-    checked = confirmed(draft, known, applicable(session))
+    if session.history_view is not None:
+        claims.append(Claim(kind="observation", text=session.history_view.memory.summary, citation_ids=[]))
+        if session.history_view.requests:
+            numbers = ", ".join(request.request_id for request in session.history_view.requests[-5:])
+            claims.append(Claim(kind="observation", text=f"Последние подтверждённые заявки: {numbers}.", citation_ids=[]))
+        if session.fleet_item is not None:
+            item = session.fleet_item
+            status = f"Статус в парке — {GROUPS[item.group]}. {item.reason}"
+            claims.append(Claim(kind="observation", text=status, citation_ids=[]))
+    measurement = session.measurement_answer if not bad else None
+    if measurement is not None and measurement.disposition == "answer":
+        known.update({citation.citation_id: citation for citation in measurement.citations})
+        claims.extend(measurement.claims)
+    checked = confirmed(draft, known, applicable(session)) if draft.claims else []
     if bad:
         checked = [claim for claim in checked if claim.kind == "norm"]
     claims = list({(claim.kind, claim.text): claim for claim in (*claims, *checked)}.values())
@@ -119,10 +135,16 @@ def checked_answer(session: Session, draft: Draft) -> Answer:
         message = session.confirmed_message or confirmed_text(session.confirmed_request_id, None, None)
     elif session.refusal is not None:
         message = session.refusal
+    elif measurement is not None:
+        if not claims:
+            return measurement
+        message = measurement.message
     elif checked:
         message = f"Ответ по руководству на двигатель {result.engine_model}. Утверждения — дословные цитаты источника."
-    elif claims:
+    elif session.view is not None:
         message = state_message(session.view.diagnostic)
+    elif session.history_view is not None:
+        message = session.history_view.memory.summary
     else:
         message = (
             f"В руководствах на двигатель {result.engine_model} подтверждённого ответа нет. "

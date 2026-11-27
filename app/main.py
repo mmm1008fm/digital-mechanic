@@ -32,7 +32,7 @@ from app.diagnostics.adapter import (
     InvalidDiagnosticResult,
 )
 from app.diagnostics.assessment import Assessor, manual_assessor
-from app.diagnostics.history import PastRequest
+from app.diagnostics.history import CheckHistory, PastRequest
 from app.diagnostics.neurodvs import NeuroDvsAdapter
 from app.diagnostics.screening import ScreenedAdapter
 from app.knowledge.registry import STATUSES, KnowledgeStore
@@ -92,17 +92,7 @@ def create_app(
     store = SnapshotStore(db_path)
     workorders = WorkorderStore(db_path)
     usage = UsageStore(db_path)
-    agent = ChatAgent(
-        adapter,
-        store,
-        assessor,
-        knowledge,
-        StoredPreviews(workorders, assessor, knowledge, toir is not None),
-        usage,
-        llm or llm_from_env(),
-        timeout_from_env(),
-        manual_answerer(cards_path),
-    )
+    history = CheckHistory(adapter)
 
     def past_requests(vehicle_id: str) -> list[PastRequest]:
         """Подтверждённые заявки машины для истории: из того же хранилища, что у `POST defect-requests`."""
@@ -115,6 +105,21 @@ def create_app(
             )
             for request in workorders.vehicle_requests(current_actor(), vehicle_id)
         ]
+
+    agent = ChatAgent(
+        adapter,
+        store,
+        assessor,
+        knowledge,
+        StoredPreviews(workorders, assessor, knowledge, toir is not None),
+        usage,
+        llm or llm_from_env(),
+        timeout_from_env(),
+        manual_answerer(cards_path),
+        history=history,
+        requests_source=past_requests,
+        cards_path=cards_path,
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
