@@ -286,6 +286,8 @@ def test_legacy_request_with_only_information_cannot_be_retried(path, kind, stat
         assert found["delivery_error"] == NO_PROCEDURE
         assert found["delivery_status"] == status
         assert found["delivery_retry"] == "none"
+        if status != "local":
+            assert "Повтор передачи недоступен" in found["delivery_message"]
         assert retry(client, body["request_id"], confirm_duplicate_risk=True).json() == found
     assert delivery(path) == original_delivery
     assert toir.sent == []

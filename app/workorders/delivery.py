@@ -43,6 +43,11 @@ RULES: dict[DeliveryStatus, Rule] = {
 }
 # `local` с причиной: заявка не приводится к контракту ТОиР, повтор ничего не изменит.
 NOT_TRANSFERABLE = Rule("none", "Заявка сохранена в приложении и в ТОиР не передана: {reason}.")
+PREVIOUS_ATTEMPT = {
+    "queued": "Исход предыдущей попытки не записан.",
+    "failed": "ТОиР отклонил предыдущую передачу ({reason}).",
+    "pending_reconciliation": "Заявка могла быть создана. Проверьте её статус в ТОиР.",
+}
 
 
 def rule(delivery: Delivery, toir_configured: bool) -> Rule:
@@ -62,7 +67,8 @@ def request_view(
         if delivery.status == "local":
             message = NOT_TRANSFERABLE.message.format(reason=blocked_reason)
         else:
-            message += f" Передача заблокирована: {blocked_reason}."
+            previous = PREVIOUS_ATTEMPT[delivery.status].format(reason=delivery.reason)
+            message = f"{previous} Повтор передачи недоступен. Причина — {blocked_reason}."
     return DefectRequestView(
         request_id=payload.request_id,
         delivery_status=delivery.status,
