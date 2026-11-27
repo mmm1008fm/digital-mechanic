@@ -128,7 +128,30 @@ function renderCitation(citation) {
   node.querySelector(".printed").textContent = citation.printed_page
     ? `печатная стр. ${citation.printed_page}`
     : "без печатного номера";
+  checkPage(citation, node);
   return node;
+}
+
+// Сверяет цитату с реестром: файл на месте, хеш совпадает, редакция не выведена.
+async function checkPage(citation, node) {
+  const path = pdfLink(citation).replace(/\/pdf#page=(\d+)$/, "/pages/$1");
+  const meta = node.querySelector(".citation-meta");
+  try {
+    const { body } = await api(path);
+    if (body.status === "withdrawn") {
+      meta.append(badge("Редакция выведена из выдачи, ссылка для истории", "badge-warn"));
+    } else if (body.status !== "approved") {
+      meta.append(badge("Редакция не подтверждена", "badge-warn"));
+    }
+  } catch (error) {
+    const link = node.querySelector(".page-link");
+    const text = error instanceof ApiError && error.code === "manual_unavailable"
+      ? "Оригинал PDF недоступен или не совпадает с реестром. Сообщите администратору."
+      : error instanceof ApiError && error.status === 404
+        ? "Этой редакции или страницы нет в реестре."
+        : "Не удалось проверить PDF. Проверьте сеть.";
+    link.replaceWith(badge(text, "badge-bad"));
+  }
 }
 
 function renderAnswer(answer, question) {
