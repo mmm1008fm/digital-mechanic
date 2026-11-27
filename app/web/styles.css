@@ -405,6 +405,10 @@ p.page-mark { padding: 4px 8px; border-left: 4px solid var(--warn); }
 a.button { text-decoration: none; display: inline-flex; align-items: center; }
 
 
+/* Шрифты как в коммерческом предложении: Inter для текста, Montserrat для заголовков и подписей (OFL, файлы в репозитории). */
+@font-face { font-family: "Inter"; font-weight: 100 900; font-display: swap; src: url("fonts/Inter.woff2") format("woff2"); }
+@font-face { font-family: "Montserrat"; font-weight: 100 900; font-display: swap; src: url("fonts/Montserrat.woff2") format("woff2"); }
+
 /* Оформление «Ночная мастерская»: графитовый фон с тёплым и мятным светом, матовое стекло панелей.
    Тема тёмная всегда: в ремзоне свет неровный, тёмное стекло не слепит. Контраст текста к стеклу не ниже 7:1. */
 :root, :root[data-look="b"] {
@@ -419,8 +423,10 @@ a.button { text-decoration: none; display: inline-flex; align-items: center; }
   --on-tone: #0b100e;
   --glass: rgba(34,38,45,0.55); --glass-deep: rgba(9,11,14,0.60); --glass-edge: rgba(255,255,255,0.26);
   --glow-a: rgba(255,110,40,0.34); --glow-b: rgba(70,110,170,0.30); --glow-c: rgba(255,170,90,0.10);
-  --font: "IBM Plex Sans", "PT Sans", serif;
-  --w-strong: 600;
+  --font: "Inter", "IBM Plex Sans", serif;
+  --font-head: "Montserrat", "Inter", serif;
+  --w-text: 400;
+  --w-strong: 500;
   --radius: 22px;
 }
 @media (prefers-color-scheme: dark) { :root { --accent: #ff7d3a; --accent-ink: #1c0b02; } }
@@ -500,3 +506,7 @@ select option { background: var(--panel); color: var(--ink); }
   .panel, .topbar { background: var(--panel); }
 }
 @media (prefers-reduced-transparency: reduce) { .panel, .topbar { background: var(--panel); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+h1, h2, h3, .status strong, .brand-mark, .badge, .claim-head .badge, .tile strong, .button { font-family: var(--font-head); }
+h1, #result-body > .status strong, .answer > h3 { letter-spacing: -0.02em; }
+.button { letter-spacing: 0.01em; }
