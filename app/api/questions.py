@@ -14,6 +14,7 @@ from app.diagnostics.presentation import session_state
 from app.diagnostics.questions import answer_question
 from app.knowledge.answer import cards_answer
 from app.knowledge.measured import measured_verdict
+from app.knowledge.spelling import correct_question
 from app.knowledge.registry import KnowledgeStore
 from app.storage.snapshots import SnapshotStore
 
@@ -32,16 +33,30 @@ class QuestionRequest(BaseModel):
     question: Annotated[str, StringConstraints(pattern=r"\S", max_length=1000)]
 
 
-def manual_answerer(cards_path: Path | None, compose: Composer = compose_verbatim) -> ManualAnswerer:
+def manual_answerer(
+    cards_path: Path | None, compose: Composer = compose_verbatim, fix_typos: bool = True
+) -> ManualAnswerer:
     """Ответ по руководствам для маршрута вопросов и для запасного пути чата: один и тот же.
 
     Сначала ответчик по руководству: он знает сессию, отклонение и отвечает короткой
     дословной выдержкой. Если он отказал, вопрос получают карточки проверенных фактов (B1):
     они знают формулировки, которых нет в тексте руководства («ГБЦ», «на последнем проходе»).
     Уточнение ответчика карточки не перебивают.
+
+    Перед этим в вопросе исправляются опечатки и неверная раскладка по словарю руководств
+    этой модели. Если вопрос изменён, ответ начинается с того, как он понят.
     """
 
     def respond(knowledge: KnowledgeStore, result: DiagnosticResult, question: str) -> Answer:
+        if not fix_typos:
+            return decide(knowledge, result, question)
+        fixed, changes = correct_question(knowledge, result.engine_model, question)
+        answer = decide(knowledge, result, fixed)
+        if not changes:
+            return answer
+        return answer.model_copy(update={"message": f"Вопрос понят как: «{fixed}». {answer.message}"})
+
+    def decide(knowledge: KnowledgeStore, result: DiagnosticResult, question: str) -> Answer:
         # Число механика в вопросе («зазор 0,45 мм, это нормально?») сравнивается с нормативом карточки.
         compared = measured_verdict(knowledge, cards_path, result.engine_model, question)
         if compared is not None:
