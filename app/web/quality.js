@@ -98,7 +98,7 @@ function renderSplit(part) {
 async function run() {
   const button = $("quality-run");
   button.disabled = true;
-  $("quality-status").textContent = "Прогоняем эталон на сервере…";
+  $("quality-status").textContent = "Проверяем, это займёт несколько секунд…";
   try {
     const response = await fetch("/api/quality/run", { headers: { Accept: "application/json" } });
     if (!response.ok) throw new Error(`Ошибка сервера ${response.status}`);
@@ -111,9 +111,9 @@ async function run() {
     }
     $("quality-scope").textContent = `${body.scope} Отвечает: ${body.answerer.toLowerCase()}.`;
     $("quality-body").replaceChildren(...body.splits.map(renderSplit));
-    $("quality-status").textContent = `Прогон выполнен в ${new Date().toLocaleTimeString("ru-RU")}.`;
+    $("quality-status").textContent = `Проверено в ${new Date().toLocaleTimeString("ru-RU")}.`;
   } catch (error) {
-    $("quality-status").textContent = `Не удалось прогнать эталон: ${error.message}`;
+    $("quality-status").textContent = `Не удалось проверить. Нажмите «Проверить сейчас» ещё раз. (${error.message})`;
   } finally {
     button.disabled = false;
   }

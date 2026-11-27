@@ -53,7 +53,7 @@ function describeCheck(check) {
 async function toggleHistory(item, button, box) {
   if (!box.hidden) {
     box.hidden = true;
-    button.textContent = "История проверок";
+    button.textContent = "Показать историю";
     return;
   }
   box.hidden = false;
@@ -71,7 +71,7 @@ async function toggleHistory(item, button, box) {
         ` · ${describeCheck(check)}`))));
     box.dataset.loaded = "1";
   } catch (error) {
-    box.replaceChildren(el("p", { class: "quality-why" }, `Не удалось загрузить историю: ${error.message}`));
+    box.replaceChildren(el("p", { class: "quality-why" }, `Не удалось загрузить историю. Нажмите ещё раз. (${error.message})`));
   }
 }
 
@@ -81,7 +81,7 @@ function renderItem(item, groupTitle) {
     [vehicle.make, vehicle.model].filter(Boolean).join(" ") || null].filter(Boolean).join(" · ");
   const latest = item.latest;
   const history = el("div", { class: "fleet-history-box", hidden: true });
-  const button = el("button", { class: "button page-toggle", type: "button" }, "История проверок");
+  const button = el("button", { class: "button page-toggle", type: "button" }, "Показать историю");
   button.addEventListener("click", () => toggleHistory(item, button, history));
   return el("li", { class: `quality-row fleet-${item.group}`, "data-vehicle": vehicle.vehicle_id, "data-group": item.group },
     el("div", { class: "quality-head" },
@@ -126,7 +126,7 @@ async function load() {
     state.summary = await response.json();
     render();
   } catch (error) {
-    $("fleet-status").textContent = `Не удалось загрузить сводку: ${error.message}`;
+    $("fleet-status").textContent = `Не удалось загрузить парк. Обновите страницу чуть позже. (${error.message})`;
   }
 }
 

@@ -44,7 +44,7 @@ with sync_playwright() as p:
         page.click(".fleet-tile[data-group=attention]")
         check(page.locator("#fleet-items .quality-row").count() == 6, f"{tag} повторное нажатие снимает отбор")
         growing = page.locator("[data-vehicle=GROWING]")
-        growing.locator("text=История проверок").click()
+        growing.locator("text=Показать историю").click()
         growing.locator(".fleet-history li").first.wait_for()
         check(growing.locator(".fleet-history li").count() == 4, f"{tag} история: четыре проверки")
         page.screenshot(path=f"{OUT}/{tag}-fleet.png", full_page=True)
