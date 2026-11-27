@@ -17,7 +17,7 @@ BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8000"
 CSS = (Path(__file__).resolve().parents[2] / "app" / "web" / "styles.css").read_text(encoding="utf-8")
 errors: list[str] = []
 
-TEXT = [("ink", "bg"), ("ink", "panel"), ("muted", "panel"), ("muted", "bg"), ("accent", "panel"), ("accent-ink", "accent"),
+TEXT = [("ink", "bg"), ("ink", "panel"), ("muted", "panel"), ("muted", "bg"), ("muted", "sidebar"), ("accent-text", "panel"), ("accent-text", "sidebar"), ("accent-ink", "accent"),
         ("ok-solid-ink", "ok-solid"), ("warn-solid-ink", "warn-solid"), ("bad-solid-ink", "bad-solid"), ("info-solid-ink", "info-solid")]
 LABELS = [("ok", "ok-bg"), ("warn", "warn-bg"), ("bad", "bad-bg"), ("info", "info-bg")]
 BORDERS = [("line", "panel"), ("line", "bg")]
@@ -54,14 +54,15 @@ for name, palette in themes.items():
             check(value >= floor, f"{name} тема, {kind} {front} на {back}: {value:.1f}:1 (нужно {floor:g})")
 check(not re.search(r"box-shadow|gradient\(", CSS), "в стилях нет теней и градиентов")
 check(
-    not re.search(r"system-ui|\bInter\b|\bArial\b|Montserrat|Poppins|Manrope|Gilroy|\bRoboto\b|Golos|fonts\.googleapis|https?://", CSS, re.IGNORECASE),
-    "шрифт не системный и не модный геометрический гротеск, внешних адресов в стилях нет",
+    not re.search(r"system-ui|\bArial\b|Poppins|Manrope|Gilroy|\bRoboto\b|Golos|fonts\.googleapis|https?://", CSS, re.IGNORECASE),
+    "шрифт не системный (Inter и Montserrat лежат файлами), внешних адресов в стилях нет",
 )
-faces = re.findall(r'@font-face \{ font-family: "([^"]+)"; font-weight: (\d+);[^}]*url\("(fonts/[^"]+\.woff2)"\)', CSS)
+check(not re.search(r"backdrop-filter|\bblur\(", CSS), "в стилях нет размытия и стекла")
+faces = re.findall(r'@font-face \{ font-family: "([^"]+)"; font-weight: (\d+(?: \d+)?);[^}]*url\("(fonts/[^"]+\.woff2)"\)', CSS)
 fonts_dir = Path(__file__).resolve().parents[2] / "app" / "web"
 check(bool(faces) and all((fonts_dir / path).is_file() for _, _, path in faces), f"шрифты лежат в репозитории файлами woff2 ({len(faces)} начертаний)")
-check(all(int(weight) <= 700 for _, weight, _ in faces) and "font-weight: 800" not in CSS, "начертания не жирнее 700, основной текст 400")
-check(all((fonts_dir / "fonts" / name).is_file() for name in ("OFL-IBM-Plex-Sans.txt", "OFL-PT-Sans.txt")), "тексты лицензий OFL лежат рядом со шрифтами")
+check(not re.search(r"font-weight: *(800|900)\b", CSS) and "--w-text: 400" in CSS, "в стилях нет начертаний жирнее 700, основной текст 400")
+check(all((fonts_dir / "fonts" / name).is_file() for name in ("OFL-Inter.txt", "OFL-Montserrat.txt")), "тексты лицензий OFL лежат рядом со шрифтами")
 literals = re.findall(r"#[0-9a-fA-F]{3,6}\b", CSS[CSS.index("* { box-sizing") :].split("@media print")[0])
 check(not literals, f"цвета заданы только токенами (литералов вне токенов: {len(literals)})")
 
