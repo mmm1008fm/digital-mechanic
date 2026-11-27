@@ -11,9 +11,9 @@ import re
 
 from pydantic import BaseModel, ConfigDict
 
-from app.agent.tools import NOT_SENT, Session
+from app.agent.tools import NOT_SENT, Session, confirmed_text
 from app.diagnostics.models import Answer, Citation, Claim, ClaimKind, DiagnosticResult
-from app.diagnostics.presentation import MESSAGES, session_state
+from app.diagnostics.presentation import MESSAGES, session_state, state_message
 from app.knowledge.search import applicable_revisions
 
 EDGES = " .,;:!?()[]«»\"'…"
@@ -96,7 +96,7 @@ def checked_answer(session: Session, draft: Draft) -> Answer:
     if session.view is not None and not bad:
         claims += [
             Claim(kind="observation", text=text, citation_ids=[])
-            for text in (session.view.message, *session.view.diagnostic.observations)
+            for text in (state_message(session.view.diagnostic), *session.view.diagnostic.observations)
         ]
         if session.view.assessment is not None:
             known.update({citation.citation_id: citation for citation in session.view.assessment.citations})
@@ -116,13 +116,13 @@ def checked_answer(session: Session, draft: Draft) -> Answer:
             f"{NOT_SENT} Проверьте черновик и подтвердите заявку кнопкой."
         )
     elif session.confirmed_request_id is not None:
-        message = f"Заявка по этому результату уже подтверждена: № {session.confirmed_request_id}."
+        message = session.confirmed_message or confirmed_text(session.confirmed_request_id, None, None)
     elif session.refusal is not None:
         message = session.refusal
     elif checked:
         message = f"Ответ по руководству на двигатель {result.engine_model}. Утверждения — дословные цитаты источника."
     elif claims:
-        message = session.view.message
+        message = state_message(session.view.diagnostic)
     else:
         message = (
             f"В руководствах на двигатель {result.engine_model} подтверждённого ответа нет. "

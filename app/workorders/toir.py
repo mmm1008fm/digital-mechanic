@@ -30,11 +30,18 @@ class _Citation(BaseModel):
     pdf_page: Annotated[int, Field(ge=1)]
 
 
+class _Manual(BaseModel):
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    document_id: NonBlank
+
+
 class _Check(BaseModel):
     model_config = ConfigDict(extra="ignore", frozen=True)
 
     instruction: NonBlank
     citations: list[_Citation]
+    manuals: list[_Manual] = []
 
 
 class _Confirmation(BaseModel):
@@ -106,8 +113,18 @@ def ticket_request(
         if reference not in references:
             references.append(reference)
     if not references:
-        # Контракт ТОиР требует хотя бы одну ссылку. Руководство здесь не называется: источник работы —
-        # результат диагностики, страница 1 стоит только потому, что поле обязательно.
+        # Раздела по отклонению в руководствах нет. Раздел 5 ТЗ требует в `manual` документ из базы знаний,
+        # поэтому называется руководство на двигатель целиком, с первой страницы; текст работы говорит об этом прямо.
+        for manual in (manual for check in confirmed.checks for manual in check.manuals):
+            title = manuals.get(manual.document_id)
+            if not title:
+                raise NotTransferable(f"нет названия документа {manual.document_id}")
+            reference = Reference(manual=title, pdf_page=1)
+            if reference not in references:
+                references.append(reference)
+    if not references:
+        # У двигателя нет утверждённого руководства. Контракт ТОиР требует хотя бы одну ссылку,
+        # документ здесь не называется: источник работы — результат диагностики.
         references = [Reference(manual=NO_MANUAL_REFERENCE, pdf_page=1)]
     return Ticket(
         vehicle_id=confirmed.vehicle_id,

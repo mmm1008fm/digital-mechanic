@@ -41,8 +41,13 @@ def diagnostic_router(
         result = load_current(adapter, store, vehicle_id, session_id)
         assessment = assessor(result) if session_state(result) == "anomaly" else None
         revision, request_id = workorders.preview_state(actor, result.result_id)
+        found = workorders.find_request(actor, result.result_id) if request_id else None
         return present_result(result, assessment).model_copy(
-            update={"preview_revision": revision, "defect_request_id": request_id}
+            update={
+                "preview_revision": revision,
+                "defect_request_id": request_id,
+                "ticket_id": found[1].ticket_id if found else None,
+            }
         )
 
     return router

@@ -44,7 +44,10 @@ class WorkorderPreviewer(Protocol):
     """Сервис заявок для агента. Сохраняет предпросмотр дефектовки и ничего не отправляет в ТОиР."""
 
     def confirmed(self, actor: Actor, result: DiagnosticResult) -> str | None:
-        """Номер уже подтверждённой заявки по этому результату."""
+        """Номер уже подтверждённой заявки по этому результату в приложении."""
+
+    def delivery(self, actor: Actor, result: DiagnosticResult) -> tuple[str | None, str] | None:
+        """Номер заявки в ТОиР, если она туда передана, и сообщение сервера о передаче."""
 
     def preview(self, result: DiagnosticResult, comment: str | None) -> Preview: ...
 
@@ -70,6 +73,9 @@ class Session:
     found: dict[str, Citation] = field(default_factory=dict)
     preview: Preview | None = None
     confirmed_request_id: str | None = None
+    confirmed_ticket_id: str | None = None
+    # Сообщение сервера о подтверждённой заявке: с номером ТОиР или с состоянием передачи.
+    confirmed_message: str | None = None
     refusal: str | None = None
     tools: list[ToolUse] = field(default_factory=list)
 
@@ -94,6 +100,13 @@ def mechanic_words(comment: str | None, said: list[str]) -> str | None:
     """Замечание к заявке, если оно дословно есть в сообщениях механика."""
     text = " ".join((comment or "").split())
     return text if text and any(text.casefold() in " ".join(turn.split()).casefold() for turn in said) else None
+
+
+def confirmed_text(request_id: str, ticket_id: str | None, delivery: str | None) -> str:
+    """Что чат говорит о подтверждённой заявке. Номер ТОиР называется первым: по нему заявку ищут в ТОиР."""
+    if ticket_id is not None:
+        return f"Заявка {ticket_id} создана в ТОиР по этому результату. Номер в приложении: {request_id}."
+    return f"Заявка по этому результату уже подтверждена: № {request_id}." + (f" {delivery}" if delivery else "")
 
 
 def diagnostics(ctx: RunContext[Session]) -> dict:
@@ -160,11 +173,14 @@ def save_defect_preview(session: Session, comment: str | None = None) -> dict:
         return untrusted("prepare_defect_preview", {"status": "not_allowed", "message": NOT_ANOMALY})
     request_id = session.workorders.confirmed(session.actor, result)
     if request_id is not None:
+        ticket_id, delivery = session.workorders.delivery(session.actor, result) or (None, None)
         session.confirmed_request_id = request_id
-        message = f"Заявка по этому результату уже подтверждена: № {request_id}."
+        session.confirmed_ticket_id = ticket_id
+        message = session.confirmed_message = confirmed_text(request_id, ticket_id, delivery)
         session.used("prepare_defect_preview", message)
         return untrusted(
-            "prepare_defect_preview", {"status": "already_confirmed", "message": message, "request_id": request_id}
+            "prepare_defect_preview",
+            {"status": "already_confirmed", "message": message, "request_id": request_id, "ticket_id": ticket_id},
         )
     kept = mechanic_words(comment, session.said)
     session.preview = session.workorders.preview(result, kept)

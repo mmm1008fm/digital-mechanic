@@ -11,7 +11,7 @@ from app.storage.snapshots import SnapshotStore
 from app.storage.workorders import WorkorderStore
 from app.workorders.context import Actor, current_actor
 from app.workorders.delivery import outcome_fields, request_view, ticket_for
-from app.workorders.draft import build_draft
+from app.workorders.draft import build_draft, engine_manuals
 from app.workorders.errors import not_anomaly, request_not_found
 from app.workorders.models import (
     ConfirmInput,
@@ -59,7 +59,9 @@ def workorder_router(
         result = require_current(adapter, store, vehicle_id, session_id, body.result_id)
         if session_state(result) != "anomaly":
             raise not_anomaly()
-        draft = build_draft(result, assessor(result), body.comment, body.priority)
+        draft = build_draft(
+            result, assessor(result), body.comment, body.priority, engine_manuals(knowledge, result.engine_model)
+        )
         return workorders.save_preview(result.result_id, body.expected_preview_revision, body.comment, draft)
 
     @router.post(f"{SESSION}/defect-requests", status_code=201)

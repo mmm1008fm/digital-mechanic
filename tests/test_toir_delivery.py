@@ -13,7 +13,7 @@ from app.main import create_app
 from app.storage.workorders import WorkorderStore
 from app.workorders.context import current_actor
 from app.workorders.delivery import RULES
-from app.workorders.toir import NO_MANUAL_REFERENCE, ToirClient
+from app.workorders.toir import ToirClient
 from test_defect_preview import SESSIONS, error_code, put, sourced_assessor
 from test_defect_requests import confirm
 
@@ -23,7 +23,8 @@ TICKET = {
     "vehicle_id": "demo-vehicle-01",
     "session_id": "demo-session-002",
     "anomaly_type": "F08",
-    "conclusion": "Акустическое отклонение двигателя УЧ-ДВС-А в сессии demo-session-002 (F08).",
+    "conclusion": "Предполагаемая неисправность по акустической диагностике: F08. "
+    "Акустическое отклонение двигателя УЧ-ДВС-А в сессии demo-session-002.",
     "urgency": "high",
     "operations": ["Сверить карточку машины.", "Проверить крепление."],
     "spare_parts": [],
@@ -224,8 +225,13 @@ def test_request_without_manual_data_is_delivered_as_manual_inspection(path):
         }
     [ticket] = toir.sent
     [operation] = ticket["operations"]
-    assert operation.startswith("Ручная дефектовка по коду F08.") and "Ссылки на руководство нет" in operation
-    assert ticket["references"] == [{"manual": NO_MANUAL_REFERENCE, "pdf_page": 1}]
+    assert operation.startswith("Ручная дефектовка по коду F08.") and "Ссылки на раздел руководства нет" in operation
+    assert "указано целиком, с первой страницы: demo-manual-a, demo-scan-a." in operation
+    # Раздел 5 ТЗ: `manual` — документ базы знаний. Раздела нет, поэтому руководства двигателя названы целиком.
+    assert ticket["references"] == [
+        {"manual": MANUAL, "pdf_page": 1},
+        {"manual": "Бюллетень по системе охлаждения УЧ-ДВС-А (скан)", "pdf_page": 1},
+    ]
     assert (ticket["urgency"], ticket["spare_parts"]) == ("medium", [])
 
 
