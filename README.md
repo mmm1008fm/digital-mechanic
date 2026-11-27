@@ -75,6 +75,8 @@ export ANTHROPIC_API_KEY=...    # или вход без ключа: ant auth lo
 DIGITAL_MECHANIC_LLM_PROVIDER=anthropic uv run --locked uvicorn app.main:app --port 8000
 ```
 
+**Стенд:** https://194-87-25-215.sslip.io:2099/ обновляется сам: влили в `main`, примерно через минуту это на стенде (при провале проверки здоровья стенд откатывается на прошлый коммит).
+
 Данные синтетические, внешние сервисы для запуска не нужны. Подключение Mock ML, Mock ТОиР и языковой модели описано в [app/README.md](app/README.md) и [app/agent/README.md](app/agent/README.md), импорт руководств — в [app/knowledge/README.md](app/knowledge/README.md).
 
 ## Документы
