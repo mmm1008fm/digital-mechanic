@@ -148,7 +148,11 @@ def prepare_defect_preview(ctx: RunContext[Session], comment: str | None = None)
     """Сохранить предпросмотр заявки на дефектовку по текущему отклонению. Вызывай, когда механик
     просит создать, оформить или подготовить заявку. `comment` — замечание механика его словами.
     Заявку не отправляет и не подтверждает: это делает механик отдельной кнопкой."""
-    session = ctx.deps
+    return save_defect_preview(ctx.deps, comment)
+
+
+def save_defect_preview(session: Session, comment: str | None = None) -> dict:
+    """Общий путь инструмента и чата без LLM: предпросмотр сохраняется, в ТОиР ничего не уходит."""
     result = session.current()
     if session_state(result) != "anomaly":
         session.refusal = NOT_ANOMALY

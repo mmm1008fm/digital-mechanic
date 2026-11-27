@@ -151,7 +151,8 @@ def test_manual_assessment_request_without_sources(path):
     with TestClient(create_app(db_path=path, assessor=abstaining_assessor)) as client:
         put(client, None)
         payload = confirm(client, 1).json()["payload"]
-    assert payload["checks"] == []
+    [work] = payload["checks"]
+    assert work["citations"] == [] and "Ссылки на руководство нет" in work["instruction"]
     assert payload["priority"] == "manual_assessment"
 
 

@@ -13,6 +13,7 @@ from app.diagnostics.models import DiagnosticResult, NonBlank
 ANOMALY_TYPE = re.compile(r"^F(0[1-9]|1[0-4])$")
 Urgency = Literal["low", "medium", "high"]
 # Приоритет подтверждённой заявки → urgency ТОиР.
+NO_MANUAL_REFERENCE = "Ссылки на руководство нет: ручная дефектовка по результату акустической диагностики"
 URGENCY: dict[str, Urgency] = {"routine": "low", "manual_assessment": "medium", "priority_review": "high"}
 
 
@@ -33,7 +34,7 @@ class _Check(BaseModel):
     model_config = ConfigDict(extra="ignore", frozen=True)
 
     instruction: NonBlank
-    citations: Annotated[list[_Citation], Field(min_length=1)]
+    citations: list[_Citation]
 
 
 class _Confirmation(BaseModel):
@@ -95,7 +96,7 @@ def ticket_request(
     if diagnostic.anomaly_code is None or not ANOMALY_TYPE.fullmatch(diagnostic.anomaly_code):
         raise NotTransferable("в снимке диагностики нет кода неисправности F01…F14")
     if not confirmed.checks:
-        raise NotTransferable("нет работ со ссылкой на руководство")
+        raise NotTransferable("в заявке нет работ")
     references = []
     for citation in (citation for check in confirmed.checks for citation in check.citations):
         manual = manuals.get(citation.document_id)
@@ -105,7 +106,9 @@ def ticket_request(
         if reference not in references:
             references.append(reference)
     if not references:
-        raise NotTransferable("нет ссылок на источники")
+        # Контракт ТОиР требует хотя бы одну ссылку. Руководство здесь не называется: источник работы —
+        # результат диагностики, страница 1 стоит только потому, что поле обязательно.
+        references = [Reference(manual=NO_MANUAL_REFERENCE, pdf_page=1)]
     return Ticket(
         vehicle_id=confirmed.vehicle_id,
         session_id=confirmed.session_id,

@@ -12,15 +12,17 @@ Comment = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
 def require_manual_without_checks(priority: Priority, checks: list["Check"]) -> None:
-    if not checks and priority != "manual_assessment":
+    if not any(check.citations for check in checks) and priority != "manual_assessment":
         raise ValueError("A request without sourced checks needs manual assessment")
 
 
 class Check(BaseModel):
+    """Работа заявки. Пустой `citations` — ручная дефектовка: ссылки на руководство нет."""
+
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     instruction: NonBlank
-    citations: Annotated[list[Citation], Field(min_length=1)]
+    citations: list[Citation]
 
     @model_validator(mode="after")
     def check_unique_citations(self) -> Self:

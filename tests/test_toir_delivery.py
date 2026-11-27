@@ -13,7 +13,7 @@ from app.main import create_app
 from app.storage.workorders import WorkorderStore
 from app.workorders.context import current_actor
 from app.workorders.delivery import RULES
-from app.workorders.toir import ToirClient
+from app.workorders.toir import NO_MANUAL_REFERENCE, ToirClient
 from test_defect_preview import SESSIONS, error_code, put, sourced_assessor
 from test_defect_requests import confirm
 
@@ -215,10 +215,23 @@ def test_without_toir_request_stays_local(path):
         assert retry(configured, body["request_id"]).json()["ticket_id"] == "TKT-0001"
 
 
+def test_request_without_manual_data_is_delivered_as_manual_inspection(path):
+    toir = Toir()
+    with app(path, toir, abstaining_assessor) as client:
+        body = confirmed(client).json()
+        assert delivery_fields(body) == {
+            "delivery_status": "delivered", "ticket_id": "TKT-0001", "delivery_retry": "none",
+        }
+    [ticket] = toir.sent
+    [operation] = ticket["operations"]
+    assert operation.startswith("Ручная дефектовка по коду F08.") and "Ссылки на руководство нет" in operation
+    assert ticket["references"] == [{"manual": NO_MANUAL_REFERENCE, "pdf_page": 1}]
+    assert (ticket["urgency"], ticket["spare_parts"]) == ("medium", [])
+
+
 @pytest.mark.parametrize(
     ("assessor", "code", "reason"),
     [
-        (abstaining_assessor, "F08", "нет работ со ссылкой на руководство"),
         (sourced_assessor, "DEMO_UNCLASSIFIED_SOUND", "в снимке диагностики нет кода неисправности F01…F14"),
     ],
 )

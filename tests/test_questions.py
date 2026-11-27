@@ -376,6 +376,29 @@ def test_rows_under_a_table_group_title_answer_together():
     assert excerpt(page[1], page, question) is None and excerpt(page[7], page, question) is None
 
 
+def test_table_record_wrapped_over_several_lines_answers_as_one_row():
+    """Ячейка с названием детали перенесена вёрсткой на три строки: слова вопроса разнесены по ним."""
+    caption, headers = "Таблица 1 Моменты затяжки", ["Детали крепления", "Момент, Н·м"]
+    lines = [
+        ("Крепёж учебного узла:",),
+        ("Болты крепления", "Предварительный момент затяжки: 40±5"),
+        ("крышки учебной", "Окончательный момент: довернуть на 90°"),
+        ("опоры",),
+        ("Болты крепления", "Момент затяжки: 20–25"),
+        ("учебного насоса",),
+    ]
+    page = [
+        fragment(number, " ".join(cells), "table_row", cells, headers, caption) for number, cells in enumerate(lines)
+    ]
+    question = asked("Какой момент затяжки крышки учебной опоры?")
+    texts = {excerpt(row, page, question).text for row in page[1:4]}
+    body = "Болты крепления Предварительный момент затяжки: 40±5 крышки учебной Окончательный момент: довернуть на 90° опоры"
+    assert len(texts) == 1 and texts.pop().endswith(body)
+    assert excerpt(page[4], page, question) is None and excerpt(page[5], page, question) is None
+    pump = excerpt(page[5], page, asked("Какой момент затяжки болтов учебного насоса?"))
+    assert pump.text.endswith("Болты крепления Момент затяжки: 20–25 учебного насоса") and "крышки" not in pump.text
+
+
 def test_figure_number_is_not_a_unit_and_degrees_written_with_letter_o_are():
     assert not has_unit("Рисунок 3а – Скоростная характеристика двигателя УЧ-ДВС-А-30")
     assert has_unit("поддерживать температуру жидкости в пределах 70…95оС")
