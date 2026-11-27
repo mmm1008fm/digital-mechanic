@@ -405,29 +405,96 @@ p.page-mark { padding: 4px 8px; border-left: 4px solid var(--warn); }
 a.button { text-decoration: none; display: inline-flex; align-items: center; }
 
 
-/* Оформление «Мастерская» (oil-ui): тёмная шапка, панели с тонкой рамкой, подписи разделов капсом,
-   выдержки из руководства как отдельные карточки. Размеры нажатия, контраст и отсутствие теней не тронуты. */
-.topbar { background: var(--chrome); color: var(--chrome-ink); border-bottom: 0; padding: var(--gap) var(--gap-l); }
-.topbar h1 { font-size: var(--fs-xl); letter-spacing: 0.01em; }
-.topbar .subtitle { color: var(--chrome-muted); }
-.topbar .badge { color: var(--chrome-ink); border: 1.5px solid var(--chrome-muted); border-radius: 999px; padding: 6px 14px; }
-.brand-mark { width: 44px; height: 44px; border-radius: 12px; background: var(--accent); color: var(--accent-ink); }
-@media (prefers-color-scheme: dark) { .topbar { border-bottom: 1px solid var(--line-soft); } }
+/* Оформление «Ночная мастерская»: графитовый фон с тёплым и мятным светом, матовое стекло панелей.
+   Тема тёмная всегда: в ремзоне свет неровный, тёмное стекло не слепит. Контраст текста к стеклу не ниже 7:1. */
+:root, :root[data-look="b"] {
+  color-scheme: dark;
+  --bg: #0c110f; --panel: #151b19; --ink: #f2f5f3; --muted: #cbd4cf;
+  --line: #95a39c; --line-soft: rgba(255,255,255,0.13);
+  --accent: #86e0bb; --accent-ink: #06130e;
+  --ok: #a4eab4; --ok-bg: rgba(52,140,86,0.30);
+  --warn: #ffd27a; --warn-bg: rgba(214,150,24,0.26);
+  --bad: #ffb4aa; --bad-bg: rgba(210,70,56,0.30);
+  --info: #b6d8f8; --info-bg: rgba(60,130,210,0.26);
+  --on-tone: #0b100e;
+  --glass: rgba(24,32,29,0.62); --glass-deep: rgba(8,12,10,0.55); --glass-edge: rgba(255,255,255,0.20);
+  --glow-a: rgba(64,196,150,0.30); --glow-b: rgba(255,170,50,0.20); --glow-c: rgba(70,120,200,0.16);
+  --font: "IBM Plex Sans", "PT Sans", serif;
+  --w-strong: 600;
+  --radius: 22px;
+}
+@media (prefers-color-scheme: dark) { :root { --accent: #86e0bb; --accent-ink: #06130e; } }
 
-.panel { border: 1px solid var(--line-soft); border-radius: 18px; }
-h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: var(--gap-l); }
+html { background: var(--bg); }
+body { background: transparent; position: relative; min-height: 100vh; }
+/* Свет за стеклом: три размытых пятна, стекло их преломляет. Фон не двигается, чтобы не мешать чтению. */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1;
+  background:
+    radial-gradient(60vmax 45vmax at 8% 0%, var(--glow-a), transparent 60%),
+    radial-gradient(55vmax 40vmax at 100% 100%, var(--glow-b), transparent 60%),
+    radial-gradient(40vmax 30vmax at 90% 5%, var(--glow-c), transparent 60%),
+    var(--bg);
+}
+
+.topbar {
+  position: sticky; top: 0; z-index: 5; background: var(--glass-deep); color: var(--ink);
+  -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%);
+  border-bottom: 1px solid var(--line-soft);
+}
+.topbar h1 { font-size: var(--fs-xl); letter-spacing: 0.01em; }
+.topbar .subtitle { color: var(--muted); }
+.topbar .badge {
+  color: var(--warn); background: var(--warn-bg); border: 1px solid var(--line-soft); border-radius: 999px; padding: 6px 14px;
+}
+.brand-mark {
+  width: 44px; height: 44px; border-radius: 14px; color: var(--accent); background: var(--glass);
+  border: 1.5px solid var(--accent); letter-spacing: 0.04em;
+}
+
+.panel {
+  background: var(--glass); border: 1px solid var(--line-soft); border-radius: var(--radius);
+  -webkit-backdrop-filter: blur(26px) saturate(160%); backdrop-filter: blur(26px) saturate(160%);
+  box-shadow: inset 0 1px 0 var(--glass-edge);
+}
+h2 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: var(--gap-l); color: var(--muted); }
+h3 { color: var(--ink); }
+
+select, textarea, input {
+  background: var(--glass-deep); color: var(--ink); border: 1px solid var(--line); border-radius: 14px;
+}
+select option { background: var(--panel); color: var(--ink); }
+::placeholder { color: var(--muted); opacity: 0.85; }
 
 .facts { border-top: 1px solid var(--line-soft); padding-top: var(--gap); margin-top: var(--gap); }
-.facts div { align-items: baseline; }
-.facts dd { color: var(--ink); font-weight: var(--w-strong); }
+.facts dd { color: var(--ink); font-weight: var(--w-strong); font-variant-numeric: tabular-nums; }
 
-#result-body > .status { border-radius: 16px; border-left-width: 8px; }
-#result-body > .status strong { letter-spacing: -0.005em; }
+.status { border: 1px solid var(--line-soft); border-left: 8px solid var(--tone); border-radius: 18px; background: var(--tone-bg); }
+.status-icon { box-shadow: 0 0 0 6px var(--tone-bg); }
+#result-body > .status strong { font-size: var(--fs-status); letter-spacing: -0.01em; }
 
-.excerpt { background: var(--bg); border-left: 4px solid var(--accent); border-radius: 0 10px 10px 0; padding: var(--gap); color: var(--ink); }
-.claim-head .badge { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.78rem; }
+.metrics { font-variant-numeric: tabular-nums; }
+.excerpt {
+  background: var(--glass-deep); border-left: 3px solid var(--accent); border-radius: 0 14px 14px 0;
+  padding: var(--gap); color: var(--ink);
+}
+.claim { border-top-color: var(--line-soft); }
+.claim-head .badge { text-transform: uppercase; letter-spacing: 0.09em; font-size: 0.76rem; }
 .answer > h3 { font-size: var(--fs-xl); }
+.page-link, .page-view a, .footer-link a { color: var(--accent); }
 
-.button { border-radius: 12px; }
-.hint-chip { border-radius: 12px; }
-.hint-chip:hover { background: var(--panel); }
+.button { border-radius: 14px; background: var(--glass-deep); color: var(--ink); border: 1px solid var(--line); }
+.button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.button.danger { color: var(--bad); border-color: var(--bad); }
+#voice-button { border-color: var(--accent); color: var(--accent); }
+.hint-chip { border-radius: 14px; background: var(--glass-deep); border: 1px solid var(--line-soft); color: var(--ink); }
+.hint-chip:hover { border-color: var(--accent); background: var(--glass); }
+.layout:has(#order-panel:not([hidden])) .ask-form .button.primary { background: var(--glass-deep); color: var(--accent); }
+.page-view, .tile { background: var(--glass-deep); }
+.page-view table { background: transparent; }
+
+/* Без стекла (старый браузер или экономия): панели становятся плотными, читаемость не страдает. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .panel, .topbar { background: var(--panel); }
+}
+@media (prefers-reduced-transparency: reduce) { .panel, .topbar { background: var(--panel); -webkit-backdrop-filter: none; backdrop-filter: none; } }
