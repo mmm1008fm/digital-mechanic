@@ -116,7 +116,8 @@ function render() {
     : [el("li", { class: "hint" }, "В этой группе машин нет.")]));
   $("fleet-rules").replaceChildren(...summary.rules.map((rule) =>
     el("li", {}, el("span", { class: `badge ${GROUP_CSS[rule.group] || "badge-muted"}` }, titles[rule.group] || rule.group), " ", rule.description)));
-  $("fleet-status").textContent = `Машин в парке: ${summary.total}. Нажмите на группу, чтобы оставить только её. Сначала идут машины, которым нужно внимание.`;
+  const need = summary.items.filter((item) => item.group === "quarantine" || item.group === "attention").length;
+  $("fleet-status").textContent = summary.total ? (need ? `Внимания требуют ${need} из ${summary.total}. Нажмите на группу, чтобы отфильтровать.` : `Все ${summary.total} в порядке. Нажмите на группу, чтобы отфильтровать.`) : "В парке пока нет машин.";
 }
 
 async function load() {

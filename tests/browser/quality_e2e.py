@@ -19,7 +19,7 @@ def check(cond: bool, msg: str) -> None:
 
 
 with sync_playwright() as p:
-    browser = p.chromium.launch()
+    browser = p.chromium.launch(executable_path="/home/tim/.cache/ms-playwright/chromium-1140/chrome-linux/chrome", args=["--no-sandbox"])
     for width, tag in [(1280, "wide"), (375, "narrow")]:
         page = browser.new_page(viewport={"width": width, "height": 900})
         page.on("pageerror", lambda e: errors.append(f"js: {e}"))

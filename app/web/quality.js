@@ -81,17 +81,24 @@ function renderRow(row) {
 }
 
 function renderSplit(part) {
-  const misses = part.rows.filter((row) => !row.ok).length;
+  const sorted = [...part.rows].sort((a, b) => Number(a.ok) - Number(b.ok));
+  const misses = sorted.filter((row) => !row.ok);
+  const goods = sorted.filter((row) => row.ok);
+  const total = part.rows.length;
   return el("section", { class: "panel", "data-split": part.split },
-    el("h2", {}, `${part.title}: ${part.cases} вопросов за ${Math.round(part.elapsed_ms)} мс`),
-    el("div", { class: "tiles" }, TILES.map(([key, label]) => tile(key, label, part.summary[key]))),
-    el("p", { class: "hint" }, misses
-      ? `Промахов: ${misses}. Они показаны первыми, с причиной.`
-      : "Промахов нет."),
-    part.skipped_no_vehicle.length
-      ? el("p", { class: "hint" }, `Не прогонялись (вопрос без выбранной машины, на экране так спросить нельзя): ${part.skipped_no_vehicle.map((item) => item.case_id).join(", ")}.`)
+    el("h2", {}, part.title),
+    el("p", { class: `page-verdict ${misses.length ? "verdict-miss" : "verdict-ok"}` },
+      el("strong", {}, `${goods.length} из ${total}`), misses.length ? ` верно, промахов ${misses.length}` : " верно, промахов нет"),
+    misses.length ? el("ul", { class: "quality-rows" }, misses.map(renderRow)) : null,
+    goods.length
+      ? el("details", { class: "page-fold" }, el("summary", {}, `Верные ответы (${goods.length})`),
+          el("ul", { class: "quality-rows" }, goods.map(renderRow)))
       : null,
-    el("ul", { class: "quality-rows" }, [...part.rows].sort((a, b) => Number(a.ok) - Number(b.ok)).map(renderRow)),
+    el("details", { class: "page-fold" }, el("summary", {}, "Показатели по видам"),
+      el("div", { class: "tiles" }, TILES.map(([key, label]) => tile(key, label, part.summary[key])))),
+    part.skipped_no_vehicle.length
+      ? el("p", { class: "hint" }, `Не прогонялись (вопрос без выбранной машины): ${part.skipped_no_vehicle.map((item) => item.case_id).join(", ")}.`)
+      : null,
   );
 }
 
