@@ -123,7 +123,8 @@ def test_groups_and_priority_order(client):
     ]
     assert [rule["rule"] for rule in summary["rules"]] == [rule.code for rule in RULES]
     critical = summary["items"][0]
-    assert critical["vehicle"] == {"vehicle_id": "CRITICAL", "engine_model": "ТЕСТ-ДВС-1", "label": "Машина CRITICAL"}
+    shown = {key: value for key, value in critical["vehicle"].items() if value is not None}
+    assert shown == {"vehicle_id": "CRITICAL", "engine_model": "ТЕСТ-ДВС-1", "label": "Машина CRITICAL"}
     assert critical["latest"]["session_id"] == "CRITICAL-2"
     assert (critical["latest"]["anomaly_code"], critical["latest"]["anomaly_title"]) == (
         "F03",
@@ -366,7 +367,11 @@ def test_neurodvs_history_has_check_time_and_fault_title(tmp_path):
     ]
     assert checks[1]["label"] == "02.10.2026 09:30 · T-2"
     assert (checks[1]["anomaly_code"], checks[1]["anomaly_title"]) == ("F08", "Дизельная топливоподача")
-    assert listed[0] == {"session_id": "T-1", "label": "01.10.2026 09:30 · T-1"}
+    assert listed[0] == {
+        "session_id": "T-1",
+        "label": "01.10.2026 09:30 · T-1",
+        "checked_at": "2026-10-01T09:30:00+03:00",
+    }
 
 
 def test_edge_fleets_do_not_break_summary(tmp_path):
