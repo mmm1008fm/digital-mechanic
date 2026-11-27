@@ -124,3 +124,5 @@
 @media (prefers-reduced-motion: reduce) {
   .quality *, .topbar * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+.quality-lead { margin: 0 0 var(--gap-s); }
+.quality-lead { font-size: var(--fs-base); color: var(--ink); }
