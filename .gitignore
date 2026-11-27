@@ -36,3 +36,4 @@ Thumbs.db
 
 # Запасной ролик показа кладётся рядом со стендом, в Git не хранится
 /app/web/demo.webm
+/app/web/cost-calculator.xlsx
