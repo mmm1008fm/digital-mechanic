@@ -24,14 +24,17 @@
 
   // ---------- Двигатель: готовая иллюстрация разреза (Wikimedia Commons, CC BY-SA 3.0, см. docs/credits.md) ----------
   // Красные пометки накладываются поверх по координатам узлов в пикселях картинки 329×558.
-  const IMG = { src: "img/engine-cutaway.png", w: 329, h: 558 };
+  // Общий вид целого двигателя: разрез рядного шестицилиндрового дизеля Mercedes-Benz OM 352
+  // (Wikimedia Commons, CC BY-SA 3.0 de, см. docs/credits.md), в серых тонах. Координаты в пикселях 1600×1206.
+  // Распредвал у этого двигателя в блоке и на виде не показан: для него пометки нет, только подпись списком.
+  const IMG = { src: "img/engine-om352.jpg", w: 1600, h: 1206 };
   const SPOTS = {
-    valves: [[129, 139], [199, 139]],
-    cam: [[86, 30], [250, 30]],
-    head: [[272, 84]],
-    pistons: [[166, 205]],
-    crank: [[172, 478]],
-    pan: [[40, 505]],
+    valves: [[644, 198], [585, 332]],
+    head: [[765, 285]],
+    pistons: [[615, 540]],
+    crank: [[652, 720]],
+    pan: [[738, 1100]],
+    cam: [],
   };
 
   function engine(active, kind) {
@@ -39,8 +42,11 @@
     wrap.className = `engine-wrap ${kind}`;
     const img = document.createElement("img");
     img.src = IMG.src; img.alt = ""; img.width = IMG.w; img.height = IMG.h; img.decoding = "async";
+    // Картинка проявляется после загрузки, без вспышки пустого места.
+    const ready = () => img.classList.add("is-ready");
+    if (img.complete) ready(); else img.addEventListener("load", ready, { once: true });
     const overlay = svg("svg", { viewBox: `0 0 ${IMG.w} ${IMG.h}`, class: "engine-marks", role: "img",
-      "aria-label": "Разрез двигателя" + (active.size ? `. Отмечено: ${names(active)}` : "") });
+      "aria-label": "Общий вид двигателя" + (active.size ? `. Отмечено: ${names(active)}` : "") });
     active.forEach((id) => (SPOTS[id] || []).forEach(([x, y]) => {
       overlay.append(kind === "top" ? wave(x, y) : dot(x, y));
     }));
@@ -51,12 +57,12 @@
   const topView = (active) => engine(active, "top");
 
   function dot(x, y) {
-    return svg("g", { class: "mark" }, svg("circle", { cx: x, cy: y, r: 22, class: "halo" }), svg("circle", { cx: x, cy: y, r: 9 }));
+    return svg("g", { class: "mark" }, svg("circle", { cx: x, cy: y, r: 42, class: "halo" }), svg("circle", { cx: x, cy: y, r: 25 }));
   }
 
   function wave(x, y) {
-    const d = [-12, 0, 12].map((dx) => `M${x + dx} ${y - 16} q7 8 0 16 q-7 8 0 16`).join(" ");
-    return svg("g", { class: "mark" }, svg("circle", { cx: x, cy: y, r: 30, class: "halo" }), svg("path", { d, class: "wave" }));
+    const d = [-28, 0, 28].map((dx) => `M${x + dx} ${y - 38} q16 19 0 38 q-16 19 0 38`).join(" ");
+    return svg("g", { class: "mark" }, svg("circle", { cx: x, cy: y, r: 70, class: "halo" }), svg("path", { d, class: "wave" }));
   }
 
   const names = (active) => {
@@ -89,6 +95,12 @@
     lastKey = key;
 
     $("hero").replaceChildren(sideView(active));
+    // Подпись: это общий вид, а не конкретный цилиндр; узлы, которых нет на виде, перечисляются словами.
+    const hidden = PARTS.filter((p) => active.has(p.id) && !(SPOTS[p.id] || []).length).map((p) => p.name.toLowerCase());
+    const note = "Общий вид дизельного двигателя (рядный, шесть цилиндров), а не ваш двигатель точь‑в‑точь." +
+      (hidden.length ? ` На этом виде не показаны: ${hidden.join(", ")}.` : "");
+    $("hero-note").textContent = note;
+    $("nodes-note").textContent = note;
     $("topview").replaceChildren(topView(active));
     $("home-model").textContent = vehicle ? vehicle.engine_model : "";
     $("home-model-sub").textContent = vehicle
@@ -98,14 +110,15 @@
     const meta = view && typeof STATES !== "undefined" ? STATES[view.state] : null;
     const d = view && view.diagnostic;
     $("row-result").textContent = meta
-      ? (view.state === "anomaly" ? `Отклонение · уверенность ${pct(d.confidence)}` : meta.title)
-      : "Выберите сеанс";
-    $("row-nodes").textContent = active.size ? names(active) : (view ? "Отметок нет" : "");
-    $("row-ask").textContent = view ? "Вопросы по руководству" : "";
+      ? (view.state === "anomaly" ? `Найдено отклонение, модель уверена на ${pct(d.confidence)}`
+        : view.state === "normal" ? "Отклонений нет, машину можно выпускать" : meta.title)
+      : "Выберите проверку вверху";
+    $("row-nodes").textContent = active.size ? names(active) : (view ? "Ничего не отмечено" : "");
+    $("row-ask").textContent = view ? "Спросить о двигателе своими словами" : "";
     $("row-order").textContent = orderLine(view);
     const citations = view && view.assessment ? view.assessment.citations || [] : [];
     const docs = [...new Set(citations.map((c) => c.document_id))];
-    $("row-manual").textContent = citations.length ? `Выдержек ${citations.length} · ${docs.length === 1 ? docs[0] : "документов " + docs.length}` : (view ? "Выдержек нет" : "");
+    $("row-manual").textContent = citations.length ? `Мест в руководстве ${citations.length}, ${docs.length === 1 ? docs[0] : "документов " + docs.length}` : (view ? "Выдержек нет" : "");
 
     // Главное действие белым, остальные серым, как в образце.
     const lead = !view ? null : view.state === "anomaly" ? "order" : view.state === "normal" ? "ask" : "repeat";
@@ -113,7 +126,7 @@
 
     $("nodes-value").textContent = d ? pct(d.anomaly_score) : "—";
     $("nodes-line").textContent = d
-      ? `Индекс отклонения · уверенность ${pct(d.confidence)}`
+      ? `Насколько звук отличается от нормы. Модель уверена на ${pct(d.confidence)}`
       : "";
     const heading = [...document.querySelectorAll("#result-body h3")].find((h) => /руководств/i.test(h.textContent));
     if (heading && heading.id !== "manual") {
@@ -128,37 +141,55 @@
     const request = typeof state !== "undefined" ? state.request : null;
     if (view.ticket_id) return `Передана, номер ${view.ticket_id}`;
     if (request || view.defect_request_id) return "Подтверждена механиком";
-    if (view.can_preview) return "Не создана";
+    if (view.can_preview) return "Ещё не создана";
     return "Недоступна для этого сеанса";
   }
 
   // ---------- История проверок ----------
   let historyFor = null;
+  let lastChecks = null;
+  window.addEventListener("resize", () => { if (lastChecks && !$("scr-history").hidden) drawHistory(...lastChecks); });
   async function loadHistory() {
     const vehicle = typeof state !== "undefined" ? state.vehicle : null;
-    if (!vehicle || window.CONTRACT_DEMO) { $("scr-history").hidden = !vehicle; if (!vehicle) return; }
+    if (!vehicle) { $("scr-history").hidden = true; return; }
     const sessionId = typeof state !== "undefined" ? state.sessionId : null;
     const key = vehicle.vehicle_id + "|" + sessionId;
     if (historyFor === key) return;
     historyFor = key;
+    const base = `/api/vehicles/${encodeURIComponent(vehicle.vehicle_id)}`;
+    let checks = null;
     try {
-      const response = await fetch(`/api/vehicles/${encodeURIComponent(vehicle.vehicle_id)}/history`);
-      if (!response.ok) throw new Error(String(response.status));
-      const body = await response.json();
-      if (historyFor !== key) return;
-      drawHistory(body.checks || [], sessionId);
-      $("scr-history").hidden = false;
-    } catch {
-      $("scr-history").hidden = true;
+      const response = await fetch(`${base}/history`);
+      if (response.ok) checks = (await response.json()).checks || [];
+    } catch { /* соберём из сеансов ниже */ }
+    // Нет маршрута истории (учебные контрактные ответы): собираем её из сеансов машины.
+    if (!checks) {
+      try {
+        const list = await (await fetch(`${base}/sessions`)).json();
+        checks = (await Promise.all((list.items || []).map(async (item) => {
+          try {
+            const r = await fetch(`${base}/sessions/${encodeURIComponent(item.session_id)}`);
+            if (!r.ok) return { session_id: item.session_id, label: item.label, state: "error", anomaly_score: null, confidence: null };
+            const v = await r.json();
+            return { session_id: item.session_id, label: item.label, state: v.state,
+              anomaly_score: v.diagnostic.anomaly_score, confidence: v.diagnostic.confidence };
+          } catch { return null; }
+        }))).filter(Boolean);
+      } catch { checks = null; }
     }
+    if (historyFor !== key) return;
+    if (!checks || !checks.length) { $("scr-history").hidden = true; return; }
+    $("scr-history").hidden = false;
+    drawHistory(checks, sessionId);
   }
 
   function drawHistory(checks, current) {
     const scored = checks.filter((c) => typeof c.anomaly_score === "number");
     const now = scored.find((c) => c.session_id === current) || scored[scored.length - 1];
     $("hist-value").textContent = now ? num(now.anomaly_score) : "—";
-    $("hist-unit").textContent = now ? ` из 1 · ${now.label}` : "";
-    const W = 360, H = 220, padX = 24, top = 20, bottom = 186;
+    $("hist-unit").textContent = now ? ` из 1, проверка «${now.label}»` : "";
+    // Ширина по контейнеру: подписи остаются 16 px и на широком экране.
+    const W = Math.max(320, Math.round($("hist-chart").clientWidth || 360)), H = 220, padX = 24, top = 20, bottom = 186;
     const x = (i) => padX + (scored.length < 2 ? (W - 2 * padX) / 2 : (i * (W - 2 * padX)) / (scored.length - 1));
     const y = (v) => bottom - v * (bottom - top);
     const chart = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart-svg", role: "img",
@@ -167,8 +198,8 @@
     scored.forEach((c, i) => chart.append(svg("path", { d: `M${x(i)} ${top} V${bottom}`, class: "grid v" })));
     const threshold = 0.5;
     chart.append(svg("path", { d: `M0 ${y(threshold)} H${W}`, class: "threshold" }));
-    const t = svg("text", { x: W - 4, y: y(threshold) - 6, class: "tick end" });
-    t.textContent = "порог 0,5";
+    const t = svg("text", { x: 10, y: y(threshold) - 8, class: "tick start" });
+    t.textContent = "граница нормы";
     chart.append(t);
     if (scored.length) {
       const line = scored.map((c, i) => `${i ? "L" : "M"}${x(i)} ${y(c.anomaly_score)}`).join(" ");
@@ -183,6 +214,7 @@
       });
     }
     $("hist-chart").replaceChildren(chart);
+    lastChecks = [checks, current];
     $("hist-list").replaceChildren(...checks.map((c) => {
       const tone = c.state === "anomaly" ? "bad" : c.state === "normal" ? "ok" : "info";
       const li = document.createElement("li");
@@ -211,6 +243,7 @@
     if (ALL) return;
     const name = currentRoute();
     document.body.dataset.route = name;
+    if (name === "history" && lastChecks) requestAnimationFrame(() => drawHistory(...lastChecks));
     document.querySelectorAll(".screen").forEach((node) => node.classList.toggle("is-open", node.id === SCREENS[name]));
     document.querySelectorAll(".pill a[data-pill]").forEach((p) => p.classList.toggle("on", p.dataset.pill === (PILL[name] || "")));
     document.querySelectorAll(".row[data-row]").forEach((r) => {

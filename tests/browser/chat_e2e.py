@@ -52,7 +52,7 @@ with sync_playwright() as p:
     # С #150 команда в чате без модели готовит предпросмотр тем же путём, что инструмент агента,
     # но заявку создаёт только кнопка подтверждения.
     ask(page, "Создай заявку")
-    page.wait_for_selector("#order-panel >> text=Предпросмотр, версия 1")
+    page.wait_for_selector("#order-panel >> text=Черновик заявки, версия 1")
     check(page.is_visible("#confirm-button"), "без модели: команда в чате готовит предпросмотр с кнопкой подтверждения")
     check(not page.is_visible("#order-panel >> text=подтверждена"), "без модели: заявка не создана без подтверждения")
     page.select_option("#session", "demo-session-001")
@@ -64,8 +64,8 @@ with sync_playwright() as p:
         page = open_anomaly(browser, AGENT)
         answer = ask(page, "Создай заявку, замечание: стук слышен на холодную")
         check(answer.locator(".chat-mode >> text=Ответил помощник").count() == 1, "модель: пометка режима")
-        check(answer.locator(".chat-tools >> text=Предпросмотр заявки").count() >= 1, "модель: показан вызванный инструмент")
-        page.wait_for_selector("#order-panel >> text=Предпросмотр, версия 1")
+        check(answer.locator(".chat-tools >> text=Черновик заявки").count() >= 1, "модель: показан вызванный инструмент")
+        page.wait_for_selector("#order-panel >> text=Черновик заявки, версия 1")
         check(page.is_visible("#confirm-button"), "модель: предпросмотр из чата с кнопкой подтверждения")
         check(not page.is_visible("#order-panel >> text=подтверждена"), "модель: заявка не создана без подтверждения")
         page.click("#confirm-button")

@@ -88,23 +88,23 @@ with sync_playwright() as p:
         if tag == "narrow":
             # Тот же результат уже подтверждён на широком экране: вторая заявка не создаётся.
             # Экран либо сам показывает прежнюю заявку, либо отвечает отказом на предпросмотр.
-            if page.is_visible("text=Сформировать предпросмотр"):
-                page.click("text=Сформировать предпросмотр")
+            if page.is_visible("text=Подготовить заявку"):
+                page.click("text=Подготовить заявку")
             page.wait_for_selector("#order-panel >> text=уже")
             check(
                 not page.is_visible("#confirm-button"),
                 f"{tag} повторная заявка по тому же результату не создаётся",
             )
         else:
-            page.click("text=Сформировать предпросмотр")
-            page.wait_for_selector("text=Предпросмотр, версия 1")
+            page.click("text=Подготовить заявку")
+            page.wait_for_selector("text=Черновик заявки, версия 1")
             page.fill("#preview-comment", "стук слышен на холодную")
-            page.click("text=Обновить предпросмотр")
-            page.wait_for_selector("text=Предпросмотр, версия 2")
+            page.click("text=Сохранить изменения")
+            page.wait_for_selector("text=Черновик заявки, версия 2")
             # Правка только приоритета не должна стирать замечание из заявки.
             page.select_option("#preview-priority", "routine")
-            page.click("text=Обновить предпросмотр")
-            page.wait_for_selector("text=Предпросмотр, версия 3")
+            page.click("text=Сохранить изменения")
+            page.wait_for_selector("text=Черновик заявки, версия 3")
             check(
                 page.is_visible(".preview-box >> text=стук слышен на холодную"),
                 f"{tag} замечание остаётся после правки приоритета",

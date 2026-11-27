@@ -358,3 +358,198 @@ body.car[data-route] .screen-head .icon-btn.square { visibility: visible; }
 .car .status-error { --tone: var(--ink); --tone-bg: #232428; --tone-solid: #6e6f73; --tone-ink: #ffffff; }
 .car .home-line .pick-dot[data-state="retry"] { background: var(--warn-solid); }
 .car .status-error .actions > .button:only-child, .car .status-error .button { background: #ffffff; color: #141414; }
+
+/* ======================================================================================
+   Правка Тимофея 28.11: без тёмной темы, подсветки, подчёркиваний, цветных блоков и точек.
+   Текст в одном стиле: один шрифт Inter, два размера (16 и 22), цвет #111 или #555.
+   Структура экранов, навигация и двигатель не меняются: блок только переопределяет вид.
+   ====================================================================================== */
+.car {
+  --bg: #ffffff; --panel: #ffffff; --sidebar: #ffffff; --fill: #f2f2f2;
+  --ink: #111111; --muted: #555555; --faint: #555555;
+  --line: #d6d6d6; --line-soft: #ebebeb; --box: #d6d6d6;
+  --accent: #111111; --accent-ink: #ffffff; --accent-text: #111111;
+  --fault: #111111; --fault-bg: transparent;
+  --ok: #111111; --ok-bg: transparent; --ok-solid: #111111; --ok-solid-ink: #ffffff;
+  --warn: #111111; --warn-bg: transparent; --warn-solid: #111111; --warn-solid-ink: #ffffff;
+  --bad: #111111; --bad-bg: transparent; --bad-solid: #111111; --bad-solid-ink: #ffffff;
+  --info: #111111; --info-bg: transparent; --info-solid: #111111; --info-solid-ink: #ffffff;
+  --font: "Inter", sans-serif; --font-head: "Inter", sans-serif;
+  --t: 16px; --h: 22px;
+  --fs-base: var(--t); --fs-small: var(--t); --fs-foot: var(--t); --fs-l: var(--t); --fs-xl: var(--h); --fs-status: var(--h);
+  color-scheme: light; background: #ffffff; color: #111111;
+}
+/* Два размера: заголовки и крупные значения 22, всё остальное 16. */
+.car, .car * { font-family: "Inter", sans-serif; }
+.car :where(*:not(svg):not(svg *)) { font-size: 16px !important; }
+.car h1, .car h2, .car .screen-head h2, .car .page-head h1, .car #result-body > .status strong, .car .status strong,
+.car .hist-big, .car .hist-big span, .car .bar-value, .car .bar-value span, .car .model-mark, .car .preview-box h3 { font-size: 22px !important; }
+.car .hist-big small { font-size: 16px !important; }
+.car .bar-value { font-weight: 400; }
+.car h1, .car h2, .car h3, .car strong, .car b, .car .row-title { font-weight: 600; }
+.car .row-sub, .car .hint, .car .home-line, .car .session-pick, .car .home-gray, .car .credit, .car dt,
+.car .hist-label, .car .hist-gray, .car .nodes-line, .car .boxlist .nm, .car .boxlist .val, .car .chat-notice, .car .answer-time { color: #555555; }
+.car .model-mark { letter-spacing: 0.12em; font-weight: 400; }
+
+/* Ссылки и раскрытия без подчёркивания: выделены весом. */
+.car a, .car .page-toggle, .car .button.page-toggle, .car details > summary, .car .show-ok-label, .car .metrics-fold > summary { color: #111111; text-decoration: none; font-weight: 600; }
+.car .row:hover .row-title, .car .row[aria-current="page"] .row-title { text-decoration: none; }
+.car a:hover { color: #555555; }
+.car .credit a { font-weight: 400; color: #555555; }
+
+/* Плашки состояния без цвета и значка: заголовок словом, ниже текст. */
+.car .status, .car #result-body > .status { display: block; background: none; padding: 0; margin: 0 0 var(--gap-l); border: 0; }
+.car .status-icon { display: none; }
+.car .status p, .car #result-body > .status p { color: #555555; }
+.car .badge, .car .badge-ok, .car .badge-bad, .car .badge-muted { border: 0; background: none; padding: 0; min-height: 0; color: #555555; font-weight: 400; }
+
+/* Без цветных точек и квадратов. */
+.car .pick-dot, .car .home-line .pick-dot, .car .sq { display: none; }
+.car .boxlist li { grid-template-columns: auto minmax(0, 1fr) auto; }
+.car .boxlist li.current, .car.page .quality .tile-active, .car.page #fleet-tiles .tile-active { background: #f2f2f2; }
+.car.page .quality .tile strong, .car.page #fleet-tiles .tile strong, .car.page .quality .tile-good strong, .car.page .quality .tile-miss strong,
+.car.page .fleet-tile[data-group="quarantine"] strong, .car.page #fleet-tiles .tile[data-group="quarantine"] strong { color: #111111; font-size: 22px !important; }
+
+/* Кнопки: главная чёрная, остальные светло-серые. */
+.car .button { background: #f2f2f2; color: #111111; border-color: transparent; }
+.car .button.primary, .car #confirm-button, .car .status .actions > .button:only-child, .car .ask-form .button.primary,
+.car .status-error .button, .car .fleet-quarantine .quality-row .actions .button.primary { background: #111111; color: #ffffff; }
+.car #voice-button { background: #f2f2f2; color: #111111; }
+.car .button.danger { background: none; border: 1.5px solid #d6d6d6; color: #111111; }
+.car textarea, .car select:not(.pick-select), .car input { background: #ffffff; border-color: #d6d6d6; color: #111111; }
+.car .hint-chip { background: #ffffff; color: #111111; }
+
+/* Значки и элементы, где цвет был задан числом. */
+.avatar, .car .avatar { background: #f2f2f2; color: #555555; }
+.icon-btn.square { background: #f2f2f2; }
+.car .icon-btn, .car .row, .car .bar-btn { color: #111111; }
+.row > svg, .car .quick-btn, .car .arrow { color: #555555; }
+.car .quick-btn.lead, .car .quick-btn:hover { color: #111111; }
+.pill { background: #f2f2f2; }
+.pill a { color: #555555; }
+.pill a.on { color: #111111; }
+.pill a.on::after { background: #111111; }
+
+/* График: тонкие серые линии, без цветной точки. */
+.car .chart-svg .grid { stroke: #e0e0e0; }
+.car .chart-svg .axis { stroke: #cfcfcf; }
+.car .chart-svg .threshold { stroke: #8a8a8a; }
+.car .chart-svg .area { fill: rgba(0, 0, 0, 0.05); }
+.car .chart-svg .line { stroke: #111111; }
+.car .chart-svg .pt, .car .chart-svg .pt.bad { fill: #111111; stroke: #ffffff; }
+.car .chart-svg text { fill: #555555; font-size: 16px; font-weight: 400; }
+
+/* Двигатель: пометки узлов тёмные, без красного. */
+.car .engine-marks .mark circle { fill: #111111; }
+.car .engine-marks .mark .halo { fill: rgba(0, 0, 0, 0.12); }
+.car .engine-marks .mark:has(.wave) .halo { fill: rgba(255, 255, 255, 0.7); }
+.car .engine-marks .wave { stroke: #111111; }
+
+/* Страница руководства: без подсветки фоном, место ответа отмечено тонкой линией слева. */
+.car .page-mark, .car tr.page-mark td { background: none; }
+.car p.page-mark, .car tr.page-mark td:first-child { border-left: 2px solid #111111; }
+.car .excerpt { background: none; color: #555555; border-left: 1px solid #d6d6d6; }
+.car a, .car a *, .car .page-link, .car .page-toggle, .car summary, .car .show-ok-label { text-decoration: none !important; }
+.car a.row { font-weight: 400; }
+.car .row-title { font-weight: 600; color: #111111; }
+.car .row-sub { font-weight: 400; color: #555555; }
+
+/* ======================================================================================
+   Доводка 28.11: тонкие анимации 150–300 мс с плавным замедлением, единые радиусы и границы,
+   отступы по сетке 8, состояния наведения и фокуса, без скачков при загрузке.
+   ====================================================================================== */
+.car {
+  --r: 12px;                 /* один радиус для карточек, полей, кнопок и квадратных значков */
+  --b: 1px solid #e6e6e6;     /* одна тонкая граница */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --fast: 150ms; --mid: 220ms; --slow: 300ms;
+}
+
+/* Единые радиусы и тонкие границы. */
+.car .button, .car textarea, .car select:not(.pick-select), .car input, .car .icon-btn.square, .car .period,
+.car .boxlist, .car .preview-box, .car #answers .answer, .car .ask:has(#answers .answer) #answers .answer,
+.car.page .quality .quality-row, .car.page .quality .tiles, .car.page #fleet-tiles.tiles { border-radius: var(--r); }
+.car .boxlist, .car .period, .car .preview-box, .car.page .quality .tiles, .car.page #fleet-tiles.tiles,
+.car .ask:has(#answers .answer) #answers .answer, .car .ask:has(#answers .answer) #answers .answer:first-child,
+.car.page .quality .quality-row { border: var(--b); }
+.car .boxlist li + li, .car.page .quality .tile, .car.page #fleet-tiles .tile { border-top: var(--b); }
+.car .hint-chip { border: var(--b); border-top: 0; }
+.car .hints > .hint-chip:first-of-type { border-top: var(--b); border-radius: var(--r) var(--r) 0 0; }
+.car .hints > .hint-chip:last-of-type { border-radius: 0 0 var(--r) var(--r); }
+.car .screen, .car .home-foot, .car .meta, .car .chart { border-color: #ececec; }
+.car textarea, .car select:not(.pick-select), .car input { border: var(--b); }
+
+/* Ритм по сетке 8: заголовок экрана, промежутки между блоками. */
+.car .screen-head { min-height: 64px; margin-bottom: 8px; }
+.car .rows { margin-top: 16px; }
+.car .row { min-height: 64px; padding: 8px 0; }
+.car .quick { margin-top: 8px; }
+.car .hist-section, .car .hints { margin-top: 32px; }
+.car #answers { gap: 16px; margin-top: 24px; }
+
+/* Наведение и фокус: мягко и одинаково. */
+.car .button, .car .hint-chip, .car .quick-btn, .car .icon-btn, .car .bar-btn, .car .arrow, .car .pill a, .car .row, .car a, .car .avatar {
+  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease), opacity var(--fast) var(--ease), transform var(--fast) var(--ease);
+}
+.car .button:hover { background: #e9e9e9; }
+.car .button.primary:hover, .car #confirm-button:hover, .car .status .actions > .button:only-child:hover { background: #2b2b2b; }
+.car .hint-chip:hover { background: #f7f7f7; }
+.car .row:hover { opacity: 0.72; }
+.car .icon-btn:hover, .car .avatar:hover { background: #e9e9e9; }
+.car :focus-visible { outline: 2px solid #111111 !important; outline-offset: 2px; }
+.car .title-pick:has(select:focus-visible), .car .session-pick:has(select:focus-visible) { outline: 2px solid #111111; outline-offset: 2px; border-radius: 8px; }
+
+/* Нажатие: лёгкое сжатие. */
+.car .button:active, .car .hint-chip:active, .car .quick-btn:active, .car .icon-btn:active, .car .bar-btn:active,
+.car .arrow:active, .car .pill a:active, .car .avatar:active { transform: scale(0.97); }
+
+/* Без скачков при загрузке: место под подписи строк и картинку занято заранее. */
+.car .row-sub:empty { display: block; min-height: 1.5em; }
+.car .engine-wrap img { opacity: 0; transition: opacity var(--slow) var(--ease); }
+.car .engine-wrap img.is-ready { opacity: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Появление экрана и смена раздела: проявление со сдвигом на 8 px. */
+  @keyframes dm-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes dm-fade { from { opacity: 0; } to { opacity: 1; } }
+  body.car[data-route] .screen.is-open, body.car[data-route] .home { animation: dm-in var(--mid) var(--ease) both; }
+  body.car[data-route="home"] #scr-result { animation: none; }
+  .car #result-body > *, .car #order-body > *, .car #answers > .answer:first-child { animation: dm-fade var(--mid) var(--ease) both; }
+  /* Раскрытие списков: содержимое проявляется. */
+  .car details[open] > :not(summary) { animation: dm-in var(--mid) var(--ease) both; }
+  .car .fleet-history li { animation: dm-fade var(--mid) var(--ease) both; }
+  .car .page-view:not([hidden]) { animation: dm-fade var(--mid) var(--ease) both; }
+  .car .pill a.on::after { animation: dm-fade var(--fast) var(--ease) both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .car *, .car *::before, .car *::after { animation: none !important; transition: none !important; }
+  .car .engine-wrap img { opacity: 1; }
+}
+.car [tabindex="-1"]:focus, .car [tabindex="-1"]:focus-visible { outline: none !important; }
+.car .result .answer .claims, .car .result .claims:first-child { border-top: 0; padding-top: 0; }
+
+/* Понятность для новичка: фраза под заголовком экрана, подписи под действиями, одна главная кнопка. */
+.car .screen-lead { margin: 0 0 24px; color: #555555; max-width: 60ch; }
+.home .screen-lead { margin: 16px 0 0; }
+.car .home-main { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; margin-top: 16px; border-radius: var(--r); background: #111111; color: #ffffff !important; font-weight: 600; text-decoration: none; }
+.car .home-main:hover { background: #2b2b2b; color: #ffffff !important; }
+.car .quick-btn { display: grid; justify-items: center; align-content: center; gap: 6px; height: auto; min-height: 72px; padding: 8px 2px; }
+.car .quick-label { color: inherit; line-height: 1.2; text-align: center; }
+.car .pick-prefix { color: #555555; }
+.screen-nodes .screen-head h2 { text-align: left; padding-left: 8px; }
+.car .bar-btn span { color: inherit; }
+.car .row-sub { white-space: normal; overflow: visible; text-overflow: clip; }
+@media (max-width: 1099px) {
+  body.car[data-route="nodes"] .topview .engine-wrap, body.car[data-route="nodes"] .topview .engine { height: min(380px, 42svh); }
+  body.car[data-route="nodes"] .screen-nodes { padding-bottom: 104px; }
+}
+.car .chart-svg text.start { text-anchor: start; }
+
+/* Общий вид двигателя (горизонтальная картинка): ширина по колонке, высота по пропорции 1280×965. */
+.car .hero, .car .topview { height: auto; min-height: 0; display: block; margin-left: 0; margin-right: 0; }
+.car .engine-wrap, .car .hero .engine-wrap, body.car[data-route="nodes"] .topview .engine-wrap { width: 100%; height: auto; max-width: 720px; aspect-ratio: 1600 / 1206; }
+.car .hero-note { margin: 8px 0 0; color: #555555; }
+.car .topview + .hero-note { text-align: center; }
+.car .engine-marks .mark .halo { fill: rgba(255, 255, 255, 0.9); stroke: #111111; stroke-width: 2; }
+.car .engine-marks .mark circle:not(.halo) { fill: #111111; }
+.car .engine-marks .mark:has(.wave) .halo { fill: rgba(255, 255, 255, 0.85); stroke: #111111; stroke-width: 2; }

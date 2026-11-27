@@ -5,7 +5,7 @@
 // запросы отбрасываются и не появляются в новом контексте.
 
 const KIND_LABELS = {
-  observation: ["Наблюдение ML", "badge-muted"],
+  observation: ["Что услышала диагностика", "badge-muted"],
   cause: ["Вероятная причина", "badge-warn"],
   check: ["Проверка", "badge-info"],
   risk: ["Риск", "badge-bad"],
@@ -376,7 +376,7 @@ async function loadVehicles() {
     );
     select.disabled = false;
     syncPicks();
-    $("result-body").replaceChildren(el("div", { class: "empty" }, "Выберите машину и сеанс."));
+    $("result-body").replaceChildren(el("div", { class: "empty" }, "Выберите машину и проверку вверху экрана."));
     // Ссылка со страницы парка (?vehicle=…&session=…) открывает нужный разбор. Без ссылки экран сразу
     // показывает первую машину и её сеанс с отклонением, чтобы с первой секунды было видно заключение.
     const wanted = new URLSearchParams(location.search);
@@ -418,7 +418,7 @@ function syncPicks() {
   const sessionItem = (state.sessions || []).find((item) => item.session_id === session.value);
   $("session-sub").textContent = sessionItem && sessionItem.checked_at
     ? "Проверка " + new Date(sessionItem.checked_at).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })
-    : (session.value || session.disabled ? "" : "Выберите сеанс");
+    : (session.value || session.disabled ? "" : "Выберите проверку");
   // Состояние точки атрибутом, а не классом status-*: класс состояния есть только у плашки заключения.
   $("session-dot").dataset.state = meta ? meta.css.replace("status-", "") : "";
   $("vehicle-pick").classList.toggle("is-disabled", vehicle.disabled);
@@ -434,22 +434,22 @@ async function selectVehicle(vehicleId) {
   if (!state.vehicle) {
     select.replaceChildren(el("option", {}, "Сначала выберите машину"));
     syncPicks();
-    $("result-body").replaceChildren(el("div", { class: "empty" }, "Выберите машину и сеанс."));
+    $("result-body").replaceChildren(el("div", { class: "empty" }, "Выберите машину и проверку вверху экрана."));
     return;
   }
   select.replaceChildren(el("option", {}, "Загрузка…"));
-  $("result-body").replaceChildren(el("p", { class: "spinner" }, "Загружаем сеансы…"));
+  $("result-body").replaceChildren(el("p", { class: "spinner" }, "Загружаем проверки…"));
   try {
     const { body } = await api(`/api/vehicles/${encodeURIComponent(vehicleId)}/sessions`);
     if (generation !== state.generation) return;
     state.sessions = body.items;
     select.replaceChildren(
-      el("option", { value: "" }, "Выберите сеанс"),
+      el("option", { value: "" }, "Выберите проверку"),
       ...body.items.map((item) => el("option", { value: item.session_id }, item.label)),
     );
     select.disabled = false;
     syncPicks();
-    $("result-body").replaceChildren(el("div", { class: "empty" }, "Выберите сеанс диагностики."));
+    $("result-body").replaceChildren(el("div", { class: "empty" }, "Выберите проверку двигателя вверху экрана."));
   } catch (error) {
     if (generation !== state.generation) return;
     select.replaceChildren(el("option", {}, "Не загрузилось"));
@@ -466,7 +466,7 @@ async function selectSession(sessionId) {
   const generation = resetContext();
   state.sessionId = sessionId || null;
   if (!state.sessionId) {
-    $("result-body").replaceChildren(el("div", { class: "empty" }, "Выберите сеанс диагностики."));
+    $("result-body").replaceChildren(el("div", { class: "empty" }, "Выберите проверку двигателя вверху экрана."));
     return;
   }
   $("result-body").replaceChildren(el("p", { class: "spinner" }, "Загружаем результат диагностики…"));
@@ -704,7 +704,7 @@ const HISTORY_LIMIT = 20;
 const TOOL_TITLES = {
   diagnostics: "Результат диагностики",
   search_manuals: "Поиск по руководствам",
-  prepare_defect_preview: "Предпросмотр заявки",
+  prepare_defect_preview: "Черновик заявки",
 };
 
 // Вопрос идёт помощнику. Если чата на сервере нет, остаётся прежний маршрут вопросов по руководству.
@@ -744,7 +744,7 @@ function renderChatReply(reply, question) {
     tools.length ? el("ul", { class: "chat-tools hint" }, tools) : null,
     reply.preview
       ? el("p", { class: "chat-preview" },
-          `Предпросмотр заявки, версия ${reply.preview.preview_revision}, показан ниже. Заявка не отправлена: её подтверждаете вы.`)
+          `Черновик заявки, версия ${reply.preview.preview_revision}, показан ниже. Заявка не отправлена: её подтверждаете вы.`)
       : null,
     reply.confirmed_request_id
       ? el("p", { class: "chat-preview" }, "По этому результату заявка уже подтверждена, она показана ниже.")
@@ -796,8 +796,8 @@ function renderOrder() {
   }
   if (!state.preview) {
     body.replaceChildren(
-      el("p", {}, "Сформируйте предпросмотр заявки. В ТОиР ничего не уходит до явного подтверждения."),
-      el("div", { class: "actions" }, el("button", { class: "button primary", type: "button", onclick: () => savePreview() }, "Сформировать предпросмотр")),
+      el("p", {}, "Нажмите кнопку ниже: появится черновик заявки. Его можно поправить перед отправкой."),
+      el("div", { class: "actions" }, el("button", { class: "button primary", type: "button", onclick: () => savePreview() }, "Подготовить заявку")),
     );
     return;
   }
@@ -817,7 +817,7 @@ function renderPreview() {
       el("option", { value, selected: value === draft.priority ? true : null }, label)));
   return el("div", { class: "preview-grid" },
     el("div", { class: "preview-box" },
-      el("h3", {}, `Предпросмотр, версия ${state.preview.preview_revision}`),
+      el("h3", {}, `Черновик заявки, версия ${state.preview.preview_revision}`),
       el("p", {}, draft.summary),
       el("p", {}, "Приоритет: ", el("strong", {}, PRIORITIES[draft.priority] || draft.priority)),
       checks.length ? el("ul", { class: "claims" }, checks) : el("p", { class: "hint" }, "Проверок с источником нет. Нужна ручная оценка."),
@@ -827,7 +827,7 @@ function renderPreview() {
       el("label", { class: "field" }, el("span", {}, "Замечание"), comment),
       el("label", { class: "field" }, el("span", {}, "Приоритет"), priority),
       el("div", { class: "actions" },
-        el("button", { class: "button", type: "button", onclick: () => savePreview(comment.value, priority.value) }, "Обновить предпросмотр"),
+        el("button", { class: "button", type: "button", onclick: () => savePreview(comment.value, priority.value) }, "Сохранить изменения"),
         el("button", { class: "button danger", type: "button", onclick: cancelPreview }, "Отменить")),
       el("div", { class: "actions" },
         el("button", { class: "button primary", type: "button", id: "confirm-button", onclick: confirmRequest },
@@ -933,7 +933,7 @@ const DELIVERY = {
 };
 // Запасной текст, если сервер не прислал delivery_message.
 const DELIVERY_TEXT = {
-  local: "Заявка сохранена на сервере, во внешнюю ТОиР не отправлялась.",
+  local: "Заявка сохранена здесь, в систему ремонта (ТОиР) не отправлялась.",
   queued: "Попытка передачи началась, но её исход не записан. Обновите статус.",
   delivered: "ТОиР приняла заявку.",
   failed: "ТОиР отклонила заявку. Причина ниже.",

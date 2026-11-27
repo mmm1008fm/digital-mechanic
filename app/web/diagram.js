@@ -67,7 +67,7 @@
     const fold = document.createElement("details");
     fold.className = "metrics-fold";
     const sum = document.createElement("summary");
-    sum.textContent = "Код и оценки модели";
+    sum.textContent = "Технические подробности для специалиста";
     metrics.before(fold);
     fold.append(sum, metrics);
   }
