@@ -13,6 +13,14 @@
     { id: "pan", name: "масляный поддон", re: /поддон|уровень масла|давление масла/i },
   ];
 
+  const LABELS = [
+    { id: "head", word: "головка", x: 290, y: 24, ly: 12 },
+    { id: "cam", word: "распредвал", x: 283, y: 38, ly: 40 },
+    { id: "valves", word: "клапаны", x: 256, y: 66, ly: 68 },
+    { id: "pistons", word: "поршни", x: 266, y: 105, ly: 105 },
+    { id: "crank", word: "коленвал", x: 289, y: 160, ly: 150 },
+    { id: "pan", word: "поддон", x: 270, y: 177, ly: 180 },
+  ];
   const NS = "http://www.w3.org/2000/svg";
   const CYL = [78, 160, 242];
   const svgNode = (tag, attrs = {}, ...kids) => {
@@ -24,7 +32,7 @@
 
   function buildSvg(active) {
     const g = (id, ...kids) => svgNode("g", { "data-part": id, class: active.has(id) ? "on" : "off" }, ...kids);
-    const svg = svgNode("svg", { viewBox: "0 0 320 190", role: "img", class: "machine-svg",
+    const svg = svgNode("svg", { viewBox: "0 0 400 190", role: "img", class: "machine-svg",
       "aria-label": `Схема двигателя. Подсвечено: ${PARTS.filter((p) => active.has(p.id)).map((p) => p.name).join(", ")}` },
       // блок цилиндров, всегда спокойным контуром
       svgNode("rect", { class: "frame", x: 30, y: 70, width: 260, height: 78, rx: 6 }),
@@ -38,6 +46,12 @@
         ...CYL.map((x) => svgNode("circle", { cx: x, cy: 160, r: 9 }))),
       g("pan", svgNode("path", { d: "M44 170 H276 L262 184 H58 Z" })),
     );
+    // Подписи прямо у узлов: тонкая линия и короткое слово. Только у подсвеченных.
+    LABELS.filter((l) => active.has(l.id)).forEach((l) => {
+      const text = svgNode("text", { x: 306, y: l.ly + 4.5, class: "lbl" });
+      text.textContent = l.word;
+      svg.append(svgNode("path", { d: `M${l.x} ${l.y} L296 ${l.ly} H300`, class: "lead" }), text);
+    });
     return svg;
   }
 
@@ -58,14 +72,20 @@
     if (old) old.remove();
     if (!active.size || !heading) return;
     const model = document.getElementById("fact-model");
-    const names = PARTS.filter((p) => active.has(p.id)).map((p) => p.name);
     const figure = document.createElement("figure");
     figure.className = "machine";
     figure.dataset.key = key;
     const caption = document.createElement("figcaption");
     const lead = document.createElement("strong");
     lead.textContent = "Где искать";
-    caption.append(lead, ` ${names.join(", ")}. Схема условная${model && model.textContent ? `, двигатель ${model.textContent}` : ""}.`);
+    caption.append(lead, " Подсвечено то, что названо в заключении. Схема условная");
+    if (model && model.textContent) {
+      const name = document.createElement("span");
+      name.className = "nowrap";
+      name.textContent = model.textContent;
+      caption.append(", двигатель ", name);
+    }
+    caption.append(".");
     figure.append(buildSvg(active), caption);
     heading.before(figure);
   }
