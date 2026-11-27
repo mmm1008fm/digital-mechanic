@@ -17,12 +17,13 @@ from pathlib import Path
 
 from app.diagnostics.adapter import DemoAdapter
 from app.diagnostics.questions import answer_question
+from app.knowledge.answer import cards_answer
 from app.knowledge.registry import KnowledgeStore
 from quality.measure_b0 import DEMO_MANIFEST, git_commit, share
 from quality.measure_b1 import check_case
 
 
-def measure_stand(store: KnowledgeStore, gold: dict) -> dict:
+def measure_stand(store: KnowledgeStore, gold: dict, cards_path: Path | None = None) -> dict:
     base = DemoAdapter().get_result("demo-vehicle-01", "demo-session-002")
     rows, skipped = [], []
     for case in gold["cases"]:
@@ -30,14 +31,16 @@ def measure_stand(store: KnowledgeStore, gold: dict) -> dict:
             skipped.append(case["case_id"])
             continue
         result = base.model_copy(update={"engine_model": case["engine_model"]})
-        response = answer_question(store, result, case["question"]).model_dump()
+        # Тот же порядок, что в маршруте вопросов: сначала карточки, если заданы, затем ответчик стенда.
+        by_card = cards_answer(store, cards_path, case["engine_model"], case["question"]) if cards_path else None
+        response = by_card or answer_question(store, result, case["question"]).model_dump()
         rows.append(check_case(case, response))
     answers = [row for row in rows if row["expected"] == "answer"]
     # Знаменатель как в measure_b1: все вопросы с ожидаемым нормативом, а не только те, на которые дан ответ.
     with_norm = {case["case_id"] for case in gold["cases"] if case.get("expected_norm")}
     norms = [row for row in rows if row["case_id"] in with_norm]
     return {
-        "answerer": "stand (B0 и дословные выдержки, без карточек)",
+        "answerer": "stand: карточки B1, затем B0 и дословные выдержки" if cards_path else "stand (B0 и дословные выдержки, без карточек)",
         "gold": gold["split"],
         "commit": git_commit(),
         "cases": len(rows),
@@ -60,13 +63,14 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("gold", type=Path)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--cards", type=Path, help="карточки B1 перед ответчиком стенда")
     args = parser.parse_args()
     gold = json.loads(args.gold.read_text(encoding="utf-8"))
     with tempfile.TemporaryDirectory() as directory:
         store = KnowledgeStore(Path(directory) / "knowledge.sqlite3")
         store.initialize()
         store.import_manifest(DEMO_MANIFEST)
-        report = measure_stand(store, gold)
+        report = measure_stand(store, gold, args.cards)
     text = json.dumps(report, ensure_ascii=False, indent=2)
     if args.out:
         args.out.write_text(text + "\n", encoding="utf-8")

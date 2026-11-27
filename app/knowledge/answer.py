@@ -197,11 +197,11 @@ def answer(store: KnowledgeStore, card_sets: list[CardSet], engine_model: str | 
         chosen = [card for priority, card in top if priority]
     else:
         clarify = top[0][1]
-        return _response("clarify", clarify.text, clarify_needed=clarify.discriminator)
+        return _response("clarify", clarify.text, clarify_needed=clarify.discriminator, basis="card")
     for card in chosen:
         for rule in card.excludes:
             if any(_matches(stems, key) for key in rule["keys"]):
-                return _response("abstain", rule["message"])
+                return _response("abstain", rule["message"], basis="card")
     seen: dict[str, None] = {}
     for card in chosen:
         for evidence_id in card.evidence_ids:
@@ -214,7 +214,7 @@ def answer(store: KnowledgeStore, card_sets: list[CardSet], engine_model: str | 
          if len([card for card in chosen if card.family == name]) > 1),
         None,
     ) or "Ответ по подтверждённой редакции руководства."
-    return _response("answer", message, claims, citations, card_ids=[card.card_id for card in chosen])
+    return _response("answer", message, claims, citations, card_ids=[card.card_id for card in chosen], basis="card")
 
 
 def _fallback(store: KnowledgeStore, engine_model: str, question: str) -> dict:
@@ -227,3 +227,39 @@ def _fallback(store: KnowledgeStore, engine_model: str, question: str) -> dict:
     )
     return _response("abstain", "Подтверждённого ответа нет. Похожие места, которые стоит посмотреть самому "
                      f"или передать мотористу: {places}.", related=[hit.evidence_id for hit in hits])
+
+
+def cards_answer(store: KnowledgeStore, cards_path: Path, engine_model: str, question: str) -> dict | None:
+    """Ответ по карточкам для ответчика стенда или None, если решать должен он.
+
+    Возвращается только то, что решила сама карточка: ответ, уточнение по
+    семейству («какой клапан?») или отказ по условию норматива. Чужая модель,
+    спорная редакция и вопросы без карточки остаются прежнему ответчику.
+    Карточки читаются при каждом вопросе: статус редакции и сверка фрагментов
+    могли измениться после запуска. Негодный набор карточек не ломает ответ.
+    """
+    if not cards_path.exists():
+        return None
+    try:
+        card_sets = [load_cards(store, cards_path)]
+    except RegistryError:
+        return None
+    response = answer(store, card_sets, engine_model, question)
+    if response.get("basis") != "card":
+        return None
+    # На стенде норматив показывается дословно, как в источнике: пересказ карточки
+    # заменяется выдержкой, если у утверждения ровно одна цитата.
+    excerpts = {item["citation_id"]: item["excerpt"] for item in response["citations"]}
+    claims = [
+        {**claim, "text": excerpts[claim["citation_ids"][0]]}
+        if claim["kind"] == "norm" and len(claim["citation_ids"]) == 1
+        else claim
+        for claim in response["claims"]
+    ]
+    return {
+        "disposition": response["disposition"],
+        "message": response["message"],
+        "claims": claims,
+        "citations": response["citations"],
+    }
+
