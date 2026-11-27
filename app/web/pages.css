@@ -138,3 +138,5 @@
 .quality .tile strong { white-space: nowrap; }
 .quality .tile { grid-template-columns: minmax(72px, max-content) minmax(0, 1fr); }
 @media (max-width: 300px) { .quality .tile { grid-template-columns: minmax(0, 1fr); } }
+.pagenav { flex-wrap: wrap; max-width: 100%; }
+@media (max-width: 300px) { .pagenav { gap: 0 var(--gap-s); } .pagenav a { padding-inline: 0; } .topbar { padding-inline: var(--gap-s); } }
