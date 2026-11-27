@@ -43,6 +43,11 @@ const state = {
   request: null,
   restoring: false,
   asking: false,
+  // Чат с помощником (POST …/chat). null — ещё не проверяли, false — на сервере его нет, вопросы идут в /questions.
+  // В режиме подставных ответов чат не используется.
+  chat: new URLSearchParams(location.search).get("demo") === "contract" ? false : null,
+  // Прошлые реплики этого сеанса для помощника: сообщения механика и тексты ответов сервера.
+  history: [],
   orderBusy: false,
 };
 
@@ -197,6 +202,7 @@ function resetContext() {
   state.restoring = false;
   state.asking = false;
   state.orderBusy = false;
+  state.history = [];
   const askButton = $("ask-form").querySelector("button");
   if (askButton) askButton.disabled = false;
   const note = $("demo-note");
@@ -379,13 +385,11 @@ async function ask(event) {
   const pending = el("p", { class: "spinner" }, "Ищем в руководстве…");
   $("answers").prepend(pending);
   try {
-    const { body } = await api(`${sessionPath()}/questions`, {
-      method: "POST",
-      body: JSON.stringify({ result_id: state.view.diagnostic.result_id, question }),
-    });
+    const reply = await askServer(question);
     if (generation !== state.generation) return;
-    pending.replaceWith(renderAnswer(body, question));
+    pending.replaceWith(reply.chat ? renderChatReply(reply.chat, question) : renderAnswer(reply.answer, question));
     $("question").value = "";
+    if (reply.chat) applyChatReply(reply.chat, question);
   } catch (error) {
     if (generation !== state.generation) return;
     if (error instanceof ApiError && error.code === "stale_result") {
@@ -401,6 +405,80 @@ async function ask(event) {
       state.asking = false;
       button.disabled = false;
     }
+  }
+}
+
+const HISTORY_LIMIT = 20;
+const TOOL_TITLES = {
+  diagnostics: "Результат диагностики",
+  search_manuals: "Поиск по руководствам",
+  prepare_defect_preview: "Предпросмотр заявки",
+};
+
+// Вопрос идёт помощнику. Если чата на сервере нет, остаётся прежний маршрут вопросов по руководству.
+async function askServer(question) {
+  const resultId = state.view.diagnostic.result_id;
+  if (state.chat !== false) {
+    try {
+      const { body } = await api(`${sessionPath()}/chat`, {
+        method: "POST",
+        body: JSON.stringify({ result_id: resultId, message: question, history: state.history.slice(-HISTORY_LIMIT) }),
+      });
+      state.chat = true;
+      return { chat: body };
+    } catch (error) {
+      // 404 без кода ошибки приложения — маршрута чата нет в этой сборке.
+      const missing = error instanceof ApiError && (error.status === 404 || error.status === 405) && error.code === "http_error";
+      if (!missing) throw error;
+      state.chat = false;
+    }
+  }
+  const { body } = await api(`${sessionPath()}/questions`, {
+    method: "POST",
+    body: JSON.stringify({ result_id: resultId, question }),
+  });
+  return { answer: body };
+}
+
+function renderChatReply(reply, question) {
+  const node = renderAnswer(reply.answer, question);
+  const tools = (reply.tools || []).map((tool) =>
+    el("li", {}, el("strong", {}, tool.title || TOOL_TITLES[tool.name] || tool.name), tool.detail ? ` — ${tool.detail}` : ""));
+  const extras = [
+    el("p", { class: "chat-mode" },
+      badge(reply.mode === "agent" ? "Ответил помощник" : "Без языковой модели", reply.mode === "agent" ? "badge-ok" : "badge-muted")),
+    reply.notice ? el("p", { class: "hint chat-notice" }, reply.notice) : null,
+    tools.length ? el("ul", { class: "chat-tools hint" }, tools) : null,
+    reply.preview
+      ? el("p", { class: "chat-preview" },
+          `Предпросмотр заявки, версия ${reply.preview.preview_revision}, показан ниже. Заявка не отправлена: её подтверждаете вы.`)
+      : null,
+    reply.confirmed_request_id
+      ? el("p", { class: "chat-preview" }, "По этому результату заявка уже подтверждена, она показана ниже.")
+      : null,
+  ].filter(Boolean);
+  const anchor = node.querySelector(".answer-question");
+  if (anchor) anchor.after(...extras); else node.prepend(...extras);
+  return node;
+}
+
+// Предпросмотр из чата становится текущим: подтверждение и правки идут обычным путём блока заявки.
+function applyChatReply(reply, question) {
+  state.history.push({ role: "user", content: question });
+  if (reply.answer && reply.answer.message) state.history.push({ role: "assistant", content: reply.answer.message });
+  state.history = state.history.slice(-HISTORY_LIMIT);
+  if (reply.confirmed_request_id && !state.request) {
+    state.restoring = true;
+    state.preview = null;
+    renderOrder();
+    restoreRequest(reply.confirmed_request_id);
+  } else if (reply.preview && !state.request) {
+    state.preview = reply.preview;
+    state.previewRevision = reply.preview.preview_revision;
+    state.previewComment = "";
+    state.orderBusy = false;
+    renderOrder();
+    $("order-panel").scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 }
 
