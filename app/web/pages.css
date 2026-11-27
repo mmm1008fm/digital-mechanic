@@ -131,3 +131,10 @@
 .pagenav a[aria-current="page"] { color: var(--ink); text-decoration: none; font-weight: var(--w-strong); }
 .quality-lead { margin: 0 0 var(--gap-s); }
 .quality-lead { font-size: var(--fs-base); color: var(--ink); }
+
+/* Одна оранжевая кнопка на экране: у второй и следующих машин в карантине это обычная ссылка. */
+.quality-row.fleet-quarantine ~ .quality-row.fleet-quarantine .actions .button.primary { background: none; color: var(--accent-text); padding: 0; text-decoration: underline; text-underline-offset: 3px; font-weight: var(--w-medium); }
+/* Число вида «0 из 22» не переносится. */
+.quality .tile strong { white-space: nowrap; }
+.quality .tile { grid-template-columns: minmax(72px, max-content) minmax(0, 1fr); }
+@media (max-width: 300px) { .quality .tile { grid-template-columns: minmax(0, 1fr); } }
