@@ -32,7 +32,7 @@
 
   function buildSvg(active) {
     const g = (id, ...kids) => svgNode("g", { "data-part": id, class: active.has(id) ? "on" : "off" }, ...kids);
-    const svg = svgNode("svg", { viewBox: "0 0 400 190", role: "img", class: "machine-svg",
+    const svg = svgNode("svg", { viewBox: "0 0 410 190", role: "img", class: "machine-svg",
       "aria-label": `Схема двигателя. Подсвечено: ${PARTS.filter((p) => active.has(p.id)).map((p) => p.name).join(", ")}` },
       // блок цилиндров, всегда спокойным контуром
       svgNode("rect", { class: "frame", x: 30, y: 70, width: 260, height: 78, rx: 6 }),
@@ -90,12 +90,8 @@
     heading.before(figure);
   }
 
-  let busy = false;
-  function schedule() {
-    if (busy) return;
-    busy = true;
-    requestAnimationFrame(() => { busy = false; render(); });
-  }
+  // Рисунок вставляется в той же задаче, что и заключение, до первой отрисовки: страница не прыгает.
+  const schedule = render;
   document.addEventListener("DOMContentLoaded", () => {
     const body = document.getElementById("result-body");
     if (body) new MutationObserver(schedule).observe(body, { childList: true });
