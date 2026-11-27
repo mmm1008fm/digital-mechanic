@@ -107,7 +107,7 @@ function render() {
     el("button", {
       class: `tile fleet-tile ${state.group === group.group ? "tile-active" : ""}`, type: "button", "data-group": group.group,
       "aria-pressed": String(state.group === group.group),
-      onclick: () => { state.group = state.group === group.group ? null : group.group; render(); },
+      onclick: () => { state.group = state.group === group.group ? null : group.group; render(); const again = document.querySelector(`.fleet-tile[data-group="${group.group}"]`); if (again) again.focus(); },
     }, el("strong", {}, group.count), el("span", {}, group.title))));
   const items = summary.items.filter((item) => !state.group || item.group === state.group);
   $("fleet-title").textContent = state.group ? `${titles[state.group]}: ${items.length}` : `Все машины: ${items.length}`;
