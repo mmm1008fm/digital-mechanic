@@ -261,3 +261,20 @@ p.page-mark { padding: 4px 6px; border-radius: 4px; }
 .citation { min-width: 0; }
 
 .answer-time { margin-top: 6px; }
+
+/* Страница парка */
+.fleet-tile { font: inherit; text-align: left; background: var(--panel, #fff); color: inherit; cursor: pointer; }
+.fleet-tile[data-group="quarantine"] strong { color: var(--bad); }
+.fleet-tile[data-group="attention"] strong { color: var(--warn); }
+.fleet-tile[data-group="ready"] strong { color: var(--ok); }
+.tile-active { outline: 3px solid var(--accent); outline-offset: -1px; }
+.fleet-quarantine { border-left-color: var(--bad); }
+.fleet-attention { border-left-color: var(--warn); }
+.fleet-ready { border-left-color: var(--ok); }
+.fleet-no_data { border-left-color: var(--muted); }
+.fleet-reason { margin: 0; }
+.fleet-history { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; font-size: 0.9rem; }
+.fleet-history-box[hidden] { display: none; }
+.fleet-rules { padding-left: 18px; display: grid; gap: 6px; font-size: 0.9rem; }
+.quality-head .badge { justify-self: start; }
+a.button { text-decoration: none; display: inline-flex; align-items: center; }

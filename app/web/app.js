@@ -300,9 +300,18 @@ async function loadVehicles() {
     );
     select.disabled = false;
     $("result-body").replaceChildren(el("div", { class: "empty" }, "Выберите машину и сеанс."));
-    if (body.items.length === 1) {
-      select.value = body.items[0].vehicle_id;
-      await selectVehicle(body.items[0].vehicle_id);
+    // Ссылка со страницы парка: ?vehicle=…&session=… сразу открывает нужный разбор.
+    const wanted = new URLSearchParams(location.search);
+    const linked = body.items.find((item) => item.vehicle_id === wanted.get("vehicle"));
+    const first = linked || (body.items.length === 1 ? body.items[0] : null);
+    if (first) {
+      select.value = first.vehicle_id;
+      await selectVehicle(first.vehicle_id);
+      const session = linked && wanted.get("session");
+      if (session && [...$("session").options].some((option) => option.value === session)) {
+        $("session").value = session;
+        await selectSession(session);
+      }
     }
   } catch (error) {
     select.replaceChildren(el("option", {}, "Не загрузилось"));
