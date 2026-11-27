@@ -16,6 +16,7 @@ from app.agent.workorders import StoredPreviews
 from app.api.chat import chat_router
 from app.api.diagnostics import diagnostic_router
 from app.api.errors import ApiError, error_response
+from app.api.fleet import fleet_router
 from app.api.manuals import ManualNotFound, ManualUnavailable, manual_router
 from app.api.questions import question_router
 from app.api.workorders import workorder_router
@@ -29,12 +30,14 @@ from app.diagnostics.adapter import (
     InvalidDiagnosticResult,
 )
 from app.diagnostics.assessment import Assessor, manual_assessor
+from app.diagnostics.history import PastRequest
 from app.diagnostics.neurodvs import NeuroDvsAdapter
 from app.diagnostics.screening import ScreenedAdapter
 from app.knowledge.registry import STATUSES, KnowledgeStore
 from app.knowledge.search import applicable_revisions
 from app.storage.snapshots import SnapshotStore
 from app.storage.workorders import WorkorderStore
+from app.workorders.context import current_actor
 from app.workorders.toir import ToirClient
 
 
@@ -88,6 +91,18 @@ def create_app(
         timeout_from_env(),
     )
 
+    def past_requests(vehicle_id: str) -> list[PastRequest]:
+        """Подтверждённые заявки машины для истории: из того же хранилища, что у `POST defect-requests`."""
+        return [
+            PastRequest(
+                request_id=request.request_id,
+                session_id=request.session_id,
+                confirmed_at=request.confirmation.confirmed_at,
+                summary=request.summary,
+            )
+            for request in workorders.vehicle_requests(current_actor(), vehicle_id)
+        ]
+
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         store.initialize()
@@ -132,6 +147,7 @@ def create_app(
     application.include_router(workorder_router(adapter, store, workorders, assessor, knowledge, toir))
     application.include_router(chat_router(agent))
     application.include_router(manual_router(knowledge))
+    application.include_router(fleet_router(adapter, past_requests))
     application.mount("/", StaticFiles(directory=WEB_ROOT, html=True), name="web")
     return application
 

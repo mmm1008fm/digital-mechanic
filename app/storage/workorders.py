@@ -143,6 +143,18 @@ class WorkorderStore:
         with closing(sqlite3.connect(self.path)) as database:
             return stored(database, actor, "request_id", request_id)
 
+    def vehicle_requests(self, actor: Actor, vehicle_id: str) -> list[DefectRequest]:
+        """Подтверждённые заявки машины от ранней к поздней. До `initialize` заявок нет."""
+        with closing(sqlite3.connect(self.path)) as database:
+            try:
+                rows = database.execute(
+                    "SELECT payload FROM defect_requests WHERE fleet_id = ? ORDER BY rowid", (actor.fleet_id,)
+                ).fetchall()
+            except sqlite3.OperationalError:
+                return []
+        requests = [DefectRequest.model_validate_json(row[0]) for row in rows]
+        return [request for request in requests if request.vehicle_id == vehicle_id]
+
     def claim_delivery(
         self, actor: Actor, request_id: str, confirm_duplicate_risk: bool
     ) -> tuple[DefectRequest, Delivery, bool] | None:
