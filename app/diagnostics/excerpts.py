@@ -18,6 +18,7 @@ MAX_CHARS = 400
 MAX_UNITS = 3
 UNIT_CHARS = 220
 LABEL_CHARS = 200
+MAX_WRAPPED = 5  # строк страницы в одной записи таблицы
 # Абзац длиннее — сбой разбора PDF: страница слилась в один фрагмент вместе с подписями чертежей.
 MAX_FRAGMENT = 20000
 
@@ -267,16 +268,57 @@ def table_excerpt(row: sqlite3.Row, page: list[sqlite3.Row], asked: Asked, stric
             continued += 1
     if position < continued:
         return None
+    group = next((clean(item["text"]) for item in reversed(table[continued:position]) if is_group(item)), None)
+    single = cells_excerpt(row, page, asked, strict, headers, cells, None, group)
+    if single is not None:
+        return single
+    # Строка сама вопрос не покрыла: возможно, её ячейку вёрстка разбила на несколько строк.
+    wrapped = wrapped_row(table, position, continued)
+    if len(wrapped) < 2:
+        return None
+    merged = [cell for item in wrapped for cell in json.loads(item["cells"])]
+    joined = clean(" ".join(item["text"] for item in wrapped))
+    return cells_excerpt(row, page, asked, strict, headers, merged, joined, group)
+
+
+def wrapped_row(table: list[sqlite3.Row], position: int, first: int) -> list[sqlite3.Row]:
+    """Строки одной записи таблицы, чью ячейку вёрстка перенесла на следующие строки: «Болты крепления … /
+    крышки опоры … / вала». Запись начинается с прописной буквы, перенос — со строчной."""
+
+    def carried(item: sqlite3.Row) -> bool:
+        return item["text"].strip()[:1].islower() and not is_group(item)
+
+    start = position
+    while start > first and carried(table[start]) and position - start < MAX_WRAPPED:
+        start -= 1
+    if is_group(table[start]):
+        start += 1
+    stop = position + 1
+    while stop < len(table) and carried(table[stop]) and stop - start < MAX_WRAPPED:
+        stop += 1
+    return table[start:stop]
+
+
+def cells_excerpt(
+    row: sqlite3.Row,
+    page: list[sqlite3.Row],
+    asked: Asked,
+    strict: bool,
+    headers: list[str],
+    cells: list[str],
+    whole: str | None,
+    group: str | None,
+) -> Excerpt | None:
+    """Выдержка из ячеек одной записи таблицы. `whole` — текст записи, собранной из нескольких строк страницы."""
     found = marks(asked, " ".join(cells))
     in_cells, extra = tightness(found)
     if asked and not in_cells:
         return None  # заголовки столбцов без предмета вопроса в самой строке ответа не дают
-    paired = len(cells) == len(headers)
-    body = clean(
+    paired = whole is None and len(cells) == len(headers)
+    body = whole or clean(
         "; ".join(f"{head}: {cell}" for head, cell in zip(headers, cells, strict=True)) if paired else " — ".join(cells)
     )
     heads = "" if paired else clean(" ".join(headers))
-    group = next((clean(item["text"]) for item in reversed(table[continued:position]) if is_group(item)), None)
     caption = clean(row["table_caption"] or "")
     top = page_label(row, page)
     own = set(terms(body))

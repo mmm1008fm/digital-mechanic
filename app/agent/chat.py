@@ -6,6 +6,7 @@
 
 import asyncio
 import logging
+import re
 import time
 from typing import Literal
 
@@ -16,7 +17,7 @@ from pydantic_ai.models import Model
 from pydantic_ai.usage import RunUsage, UsageLimits
 
 from app.agent.settings import DEFAULT_TIMEOUT
-from app.agent.tools import TOOLS, Session, ToolUse, WorkorderPreviewer
+from app.agent.tools import TOOLS, Session, ToolUse, WorkorderPreviewer, save_defect_preview
 from app.agent.usage import Mode, UsageStore
 from app.agent.validation import BAD_RECORDING, Draft, checked_answer, recording_reply
 from app.api.errors import ApiError
@@ -62,6 +63,32 @@ AGENT = Agent(output_type=Draft, deps_type=Session, instructions=PROMPT, tools=T
 REQUEST_LIMIT = 8
 NO_LLM = "Помощник отвечает без языковой модели: дословно по руководствам на двигатель этой машины."
 BY_BUTTON = " Заявку на дефектовку оформляйте кнопкой предпросмотра."
+# Команда оформить заявку для чата без LLM: глагол действия и «заявку» рядом в одном предложении.
+# Вопросы («как оформить заявку?») и отрицания («не создавай заявку») командой не считаются.
+_VERB = (
+    r"(?:созда(?:й|йте|ть|дим)|оформ(?:и|ите|ить|ляй|ляйте|им)|подготов(?:ь|ьте|ить|им)|сформиру(?:й|йте|ем)"
+    r"|сформировать|завед(?:и|ите|ем)|завести|состав(?:ь|ьте|ить|им)|сдела(?:й|йте|ть|ем)"
+    r"|откр(?:ой|ойте|ыть|оем))"
+)
+_REQUEST = r"заявк[уи]"
+_GAP = r"[^.!?;\n]{0,40}?"
+REQUEST_COMMAND = re.compile(
+    rf"(?<!\w){_VERB}(?!\w){_GAP}(?<!\w){_REQUEST}(?!\w)|(?<!\w){_REQUEST}(?!\w){_GAP}(?<!\w){_VERB}(?!\w)"
+)
+NOT_A_COMMAND = re.compile(
+    r"(?<!\w)(?:не|нельзя|как|когда|зачем|почему|где|кто|ли|можно|нужно|надо|стоит|если)(?!\w)"
+)
+SENTENCE = re.compile(r"[^.!?;\n]+[.!?;]*")
+
+
+def wants_request(message: str) -> bool:
+    """Механик прямо просит оформить заявку. Всё остальное — вопрос по руководству."""
+    return any(
+        REQUEST_COMMAND.search(sentence) and not sentence.rstrip().endswith("?") and not NOT_A_COMMAND.search(sentence)
+        for sentence in SENTENCE.findall(message.casefold().replace("ё", "е"))
+    )
+
+
 UNVERIFIED = "Модель не дала ответа, подтверждённого источником. Показаны фрагменты руководства дословно."
 UNFINISHED = "Модель не закончила ответ. Показан результат уже выполненного действия с заявкой."
 
@@ -121,9 +148,16 @@ class ChatAgent:
         self.model = model
         self.timeout = timeout
 
-    def without_llm(self, result: DiagnosticResult, message: str) -> ChatReply:
+    def without_llm(self, actor: Actor, result: DiagnosticResult, message: str) -> ChatReply:
         state = session_state(result)
         bad = state in BAD_RECORDING
+        if wants_request(message):
+            # Тот же путь, что у инструмента prepare_defect_preview. Замечание без LLM не выделяется.
+            session = Session(
+                self.adapter, self.snapshots, self.assessor, self.knowledge, self.workorders, actor, result, [message]
+            )
+            save_defect_preview(session)
+            return self.agent_reply(session, checked_answer(session, Draft()), NO_LLM, "fallback")
         answer = recording_reply(result) if bad else answer_question(self.knowledge, result, message)
         notice = NO_LLM + (BY_BUTTON if state == "anomaly" else "")
         return ChatReply(answer=answer, state=state, tools=[], mode="fallback", notice=notice)
@@ -163,12 +197,12 @@ class ChatAgent:
         return self.agent_reply(session, answer, notice)
 
     @staticmethod
-    def agent_reply(session: Session, answer: Answer, notice: str | None) -> ChatReply:
+    def agent_reply(session: Session, answer: Answer, notice: str | None, mode: Mode = "agent") -> ChatReply:
         return ChatReply(
             answer=answer,
             state=session_state(session.result),
             tools=session.tools,
-            mode="agent",
+            mode=mode,
             notice=notice,
             preview=session.preview,
             confirmed_request_id=session.confirmed_request_id,
@@ -183,7 +217,7 @@ class ChatAgent:
         try:
             reply = None if self.model is None else await self.with_llm(actor, result, message, history, usage)
             if reply is None:
-                reply = await asyncio.to_thread(self.without_llm, result, message)
+                reply = await asyncio.to_thread(self.without_llm, actor, result, message)
             mode = reply.mode
             return reply
         finally:

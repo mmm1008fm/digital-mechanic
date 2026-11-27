@@ -6,7 +6,7 @@ def stale_preview() -> ApiError:
 
 
 def invalid_priority() -> ApiError:
-    return ApiError(422, "invalid_input", "Без проверок с источником доступна только ручная оценка.")
+    return ApiError(422, "invalid_input", "Без работ со ссылкой на руководство доступна только ручная оценка.")
 
 
 def already_confirmed() -> ApiError:

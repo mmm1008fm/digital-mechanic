@@ -188,10 +188,50 @@ def test_timeout_and_llm_error_use_manual_fallback(tmp_path, knowledge, monkeypa
         assert reply["answer"]["citations"][0]["pdf_page"] == 6
 
 
-def test_without_llm_request_command_creates_nothing(tmp_path, knowledge):
-    reply = ask(tmp_path, knowledge, None, "Создай заявку").json()
+def test_without_llm_request_command_saves_preview_and_sends_nothing(tmp_path, knowledge):
+    with demo_client(tmp_path, knowledge) as client:
+        reply = chat(client, "Создай заявку").json()
+        assert (reply["mode"], reply["confirmed_request_id"]) == ("fallback", None)
+        assert [tool["name"] for tool in reply["tools"]] == ["prepare_defect_preview"]
+        preview = reply["preview"]
+        assert (preview["result_id"], preview["preview_revision"]) == ("demo-result-002", 1)
+        assert preview["draft"]["checks"] and "Замечание" not in preview["draft"]["summary"]
+        assert "не отправлена" in reply["answer"]["message"] and "без языковой модели" in reply["notice"]
+        assert (rows(tmp_path, "defect_previews"), rows(tmp_path, "defect_requests")) == (1, 0)
+
+        again = chat(client, "Что с двигателем? Оформи, пожалуйста, заявку на дефектовку.").json()["preview"]
+        assert again["preview_revision"] == 2
+        button = {"result_id": "demo-result-002", "preview_revision": 2}
+        confirmed = client.post(f"{SESSIONS}/demo-session-002/defect-requests", json=button).json()
+        after = chat(client, "Создай заявку").json()
+        assert (after["preview"], after["confirmed_request_id"]) == (None, confirmed["request_id"])
+        assert (rows(tmp_path, "defect_previews"), rows(tmp_path, "defect_requests")) == (2, 1)
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "Как оформить заявку?",
+        "Не создавай заявку",
+        "Можно ли создать заявку",
+        "Нужно ли оформлять заявку",
+        "Заявка уже создана?",
+        "Что указано в заявке",
+        TORQUE,
+    ],
+)
+def test_without_llm_questions_about_requests_create_nothing(tmp_path, knowledge, message):
+    reply = ask(tmp_path, knowledge, None, message).json()
+    assert (reply["mode"], reply["tools"], reply["preview"]) == ("fallback", [], None)
+    assert "кнопкой предпросмотра" in reply["notice"]
+    assert rows(tmp_path, "defect_previews") == 0
+
+
+@pytest.mark.parametrize("number", [1, 3, 4])
+def test_without_llm_request_command_is_refused_without_usable_anomaly(tmp_path, knowledge, number):
+    reply = ask(tmp_path, knowledge, None, "Создай заявку", number).json()
     assert (reply["mode"], reply["preview"], reply["confirmed_request_id"]) == ("fallback", None, None)
-    assert reply["answer"]["disposition"] != "answer" and "кнопкой предпросмотра" in reply["notice"]
+    assert reply["answer"]["disposition"] != "answer" or "только по пригодной записи" in reply["answer"]["message"]
     assert rows(tmp_path, "defect_previews") == 0
 
 
