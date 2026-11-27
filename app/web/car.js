@@ -134,23 +134,40 @@
 
   // ---------- История проверок ----------
   let historyFor = null;
+  let lastChecks = null;
+  window.addEventListener("resize", () => { if (lastChecks && !$("scr-history").hidden) drawHistory(...lastChecks); });
   async function loadHistory() {
     const vehicle = typeof state !== "undefined" ? state.vehicle : null;
-    if (!vehicle || window.CONTRACT_DEMO) { $("scr-history").hidden = !vehicle; if (!vehicle) return; }
+    if (!vehicle) { $("scr-history").hidden = true; return; }
     const sessionId = typeof state !== "undefined" ? state.sessionId : null;
     const key = vehicle.vehicle_id + "|" + sessionId;
     if (historyFor === key) return;
     historyFor = key;
+    const base = `/api/vehicles/${encodeURIComponent(vehicle.vehicle_id)}`;
+    let checks = null;
     try {
-      const response = await fetch(`/api/vehicles/${encodeURIComponent(vehicle.vehicle_id)}/history`);
-      if (!response.ok) throw new Error(String(response.status));
-      const body = await response.json();
-      if (historyFor !== key) return;
-      drawHistory(body.checks || [], sessionId);
-      $("scr-history").hidden = false;
-    } catch {
-      $("scr-history").hidden = true;
+      const response = await fetch(`${base}/history`);
+      if (response.ok) checks = (await response.json()).checks || [];
+    } catch { /* соберём из сеансов ниже */ }
+    // Нет маршрута истории (учебные контрактные ответы): собираем её из сеансов машины.
+    if (!checks) {
+      try {
+        const list = await (await fetch(`${base}/sessions`)).json();
+        checks = (await Promise.all((list.items || []).map(async (item) => {
+          try {
+            const r = await fetch(`${base}/sessions/${encodeURIComponent(item.session_id)}`);
+            if (!r.ok) return { session_id: item.session_id, label: item.label, state: "error", anomaly_score: null, confidence: null };
+            const v = await r.json();
+            return { session_id: item.session_id, label: item.label, state: v.state,
+              anomaly_score: v.diagnostic.anomaly_score, confidence: v.diagnostic.confidence };
+          } catch { return null; }
+        }))).filter(Boolean);
+      } catch { checks = null; }
     }
+    if (historyFor !== key) return;
+    if (!checks || !checks.length) { $("scr-history").hidden = true; return; }
+    $("scr-history").hidden = false;
+    drawHistory(checks, sessionId);
   }
 
   function drawHistory(checks, current) {
@@ -158,7 +175,8 @@
     const now = scored.find((c) => c.session_id === current) || scored[scored.length - 1];
     $("hist-value").textContent = now ? num(now.anomaly_score) : "—";
     $("hist-unit").textContent = now ? ` из 1 · ${now.label}` : "";
-    const W = 360, H = 220, padX = 24, top = 20, bottom = 186;
+    // Ширина по контейнеру: подписи остаются 13 px и на широком экране.
+    const W = Math.max(320, Math.round($("hist-chart").clientWidth || 360)), H = 220, padX = 24, top = 20, bottom = 186;
     const x = (i) => padX + (scored.length < 2 ? (W - 2 * padX) / 2 : (i * (W - 2 * padX)) / (scored.length - 1));
     const y = (v) => bottom - v * (bottom - top);
     const chart = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart-svg", role: "img",
@@ -183,6 +201,7 @@
       });
     }
     $("hist-chart").replaceChildren(chart);
+    lastChecks = [checks, current];
     $("hist-list").replaceChildren(...checks.map((c) => {
       const tone = c.state === "anomaly" ? "bad" : c.state === "normal" ? "ok" : "info";
       const li = document.createElement("li");
@@ -211,6 +230,7 @@
     if (ALL) return;
     const name = currentRoute();
     document.body.dataset.route = name;
+    if (name === "history" && lastChecks) requestAnimationFrame(() => drawHistory(...lastChecks));
     document.querySelectorAll(".screen").forEach((node) => node.classList.toggle("is-open", node.id === SCREENS[name]));
     document.querySelectorAll(".pill a[data-pill]").forEach((p) => p.classList.toggle("on", p.dataset.pill === (PILL[name] || "")));
     document.querySelectorAll(".row[data-row]").forEach((r) => {
