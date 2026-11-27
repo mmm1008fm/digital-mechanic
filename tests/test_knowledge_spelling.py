@@ -1,13 +1,16 @@
 """Опечатки и раскладка: исправляется только то, чего нет в руководствах модели, и это видно механику."""
 
 import json
+import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 from app.knowledge.registry import KnowledgeStore
-from app.knowledge.spelling import correct_question, one_edit, vocabulary
+from app.knowledge.spelling import Vocabulary, correct_question, one_edit, vocabulary
+from app.knowledge.text import terms
 from app.main import create_app
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -61,12 +64,49 @@ def test_typos_and_wrong_layout_are_fixed(store, question, fixed):
         "Зазор впускного клапана 0,45 мм, это нормально?",
         "Какое давление впрыска форсунок?",
         "Порядок замены прокладки ГБЦ",
+        "Можно ли ехать на базу?",
         "Можно ли доехать до базы?",
         "Создай заявку, замечание: стук слышен на холодную",
     ],
 )
 def test_codes_numbers_and_ordinary_words_are_left_alone(store, question):
     assert correct_question(store, MODEL, question) == (question, [])
+
+
+@pytest.mark.parametrize(
+    ("question", "manual_word"),
+    [
+        ("Можно ли ехать на базу?", "фазу"),
+        ("Можно ли доехать до базы?", "фазы"),
+    ],
+)
+def test_drive_destination_is_preserved_even_if_a_close_word_exists(store, monkeypatch, question, manual_word):
+    vocab = Vocabulary()
+    vocab.words[manual_word] = 10
+    monkeypatch.setattr("app.knowledge.spelling.vocabulary", lambda *_: vocab)
+
+    assert correct_question(store, MODEL, question) == (question, [])
+
+
+def test_parallel_stemming_and_correction_match_serial_results(store):
+    cases = [
+        (MODEL, "Какой зазр впускного клапна?"),
+        ("УЧ-ДВС-Б", "Порядок замены прокладки головки цилиндров"),
+        ("НЕТ-ТАКОЙ", "Давление масла на холстом ходу"),
+    ] * 24
+
+    def normalize(case):
+        model, question = case
+        return terms(question), correct_question(store, model, question)
+
+    expected = [normalize(case) for case in cases[:3]] * 24
+    previous_interval = sys.getswitchinterval()
+    try:
+        sys.setswitchinterval(0.0001)
+        with ThreadPoolExecutor(max_workers=8) as executor:
+            assert list(executor.map(normalize, cases)) == expected
+    finally:
+        sys.setswitchinterval(previous_interval)
 
 
 def test_no_question_of_the_gold_set_is_changed(store):

@@ -9,10 +9,11 @@
 from __future__ import annotations
 
 import re
+from threading import local
 
 import snowballstemmer
 
-_STEMMER = snowballstemmer.stemmer("russian")
+_STEMMERS = local()
 
 # Порядок важен: длинные написания раньше коротких.
 UNITS = [
@@ -64,6 +65,14 @@ def join_hyphenation(text: str) -> str:
     return HYPHENATION.sub(r"\1\2 \2", text)
 
 
+def stem_word(word: str) -> str:
+    """Snowball меняет внутреннее состояние, поэтому каждому потоку нужен свой экземпляр."""
+    stemmer = getattr(_STEMMERS, "russian", None)
+    if stemmer is None:
+        stemmer = _STEMMERS.russian = snowballstemmer.stemmer("russian")
+    return stemmer.stemWord(word)
+
+
 def terms(text: str) -> list[str]:
     """Основы слов, числа и единицы без стоп-слов."""
     text = PART_CODE.sub(" ", normalize_units(join_hyphenation(text)))
@@ -79,7 +88,7 @@ def terms(text: str) -> list[str]:
         elif len(token) == 1:
             continue
         else:
-            result.append(_STEMMER.stemWord(token))
+            result.append(stem_word(token))
     return result
 
 
