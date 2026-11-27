@@ -65,10 +65,11 @@ def request_view(payload: DefectRequest, delivery: Delivery, toir_configured: bo
 def manual_titles(knowledge: KnowledgeStore, payload: DefectRequest) -> dict[str, str]:
     """Названия документов из реестра руководств для `references.manual`."""
     titles = {}
-    for citation in (citation for check in payload.checks for citation in check.citations):
-        record = knowledge.document(citation.document_id, citation.document_revision)
-        if record is not None:
-            titles[citation.document_id] = record.meta.title
+    for check in payload.checks:
+        for source in (*check.citations, *check.manuals):
+            record = knowledge.document(source.document_id, source.document_revision)
+            if record is not None:
+                titles[source.document_id] = record.meta.title
     return titles
 
 

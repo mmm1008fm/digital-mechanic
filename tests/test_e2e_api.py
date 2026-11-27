@@ -98,7 +98,7 @@ def test_anomaly_to_confirmed_request(client, db):
     draft = preview(client, None).json()
     assert draft["preview_revision"] == 1
     assert draft["draft"]["checks"] == [
-        {"instruction": claim["text"], "citations": [cited[key] for key in claim["citation_ids"]]}
+        {"instruction": claim["text"], "citations": [cited[key] for key in claim["citation_ids"]], "manuals": []}
         for claim in checks
     ]
 

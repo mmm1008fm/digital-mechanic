@@ -1,3 +1,4 @@
+import re
 import sqlite3
 from collections.abc import Callable
 from pathlib import Path
@@ -27,6 +28,11 @@ SEARCH_DEPTH = 30
 # Фрагмент длиннее страницы текста — сбой разбора PDF, в заключение он не идёт.
 MAX_FRAGMENT = 4000
 QUOTE_LENGTH = 600
+# Отточие оглавления: «Сезонное обслуживание . . . . . 27».
+CONTENTS_LINE = re.compile(r"(?:\.\s?){5,}")
+HEADING_WORDS = 12
+SENTENCE_MARKS = re.compile(r"[.,;:!?]|\d")
+ACTION = re.compile(r"\w(?:ать|ять|ить|еть|уть|ыть)(?:ся)?\b", re.IGNORECASE)
 
 
 def abstaining_assessor(result: DiagnosticResult) -> Answer:
@@ -73,11 +79,24 @@ def flat(text: str) -> str:
     return " ".join(text.split()).lower().replace("ё", "е")
 
 
+def without_content(text: str) -> bool:
+    """Строка оглавления или заголовок без текста под ним: страницу называет, а что делать, не говорит.
+
+    Оглавление узнаётся по отточию. Заголовок — короткая строка без знаков препинания, чисел и глагола действия.
+    Такой фрагмент не идёт ни в заключение, ни в работы заявки, ни в рекомендацию вердикта.
+    """
+    body = " ".join(text.split()).strip("… ")
+    if CONTENTS_LINE.search(body):
+        return True
+    return len(body.split()) <= HEADING_WORDS and not SENTENCE_MARKS.search(body) and not ACTION.search(body)
+
+
 def pick(hits: list[SearchHit], require: list[str], used: set[str]) -> SearchHit | None:
-    """Первый по рангу фрагмент со всеми обязательными подстроками, ещё не занятый другим утверждением."""
+    """Первый по рангу фрагмент со всеми обязательными подстроками, ещё не занятый другим утверждением.
+    Оглавление и заголовок без текста пропускаются: вместо них берётся следующий фрагмент с содержанием."""
     parts = [flat(part) for part in require]
     for hit in hits:
-        if hit.evidence_id in used or len(hit.excerpt) > MAX_FRAGMENT:
+        if hit.evidence_id in used or len(hit.excerpt) > MAX_FRAGMENT or without_content(hit.excerpt):
             continue
         text = flat(hit.excerpt)
         if all(part in text for part in parts):

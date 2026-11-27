@@ -86,11 +86,14 @@ def test_first_preview_uses_sourced_checks(client, path):
     assert preview["preview_revision"] == 1
     draft = preview["draft"]
     assert draft["priority"] == "priority_review"
-    assert "demo-session-002" in draft["summary"]
+    assert draft["summary"] == (
+        "Предполагаемая неисправность по акустической диагностике: DEMO_UNCLASSIFIED_SOUND. "
+        "Акустическое отклонение двигателя УЧ-ДВС-А в сессии demo-session-002."
+    )
     first, second = (citation.model_dump() for citation in CITATIONS)
     assert draft["checks"] == [
-        {"instruction": "Сверить карточку машины.", "citations": [first]},
-        {"instruction": "Проверить крепление.", "citations": [second, first]},
+        {"instruction": "Сверить карточку машины.", "citations": [first], "manuals": []},
+        {"instruction": "Проверить крепление.", "citations": [second, first], "manuals": []},
     ]
     assert stored(path) == [(RESULT, 1, None)]
 
@@ -131,7 +134,13 @@ def test_without_sources_only_manual_assessment(path):
         [work] = response.json()["draft"]["checks"]
         assert work["citations"] == []
         assert work["instruction"].startswith("Ручная дефектовка по коду DEMO_UNCLASSIFIED_SOUND.")
-        assert "Ссылки на руководство нет" in work["instruction"]
+        # У учебного двигателя руководства есть: работа называет их целиком и говорит, что раздела нет.
+        assert "Ссылки на раздел руководства нет" in work["instruction"]
+        assert work["instruction"].endswith("с первой страницы: demo-manual-a, demo-scan-a.")
+        assert work["manuals"] == [
+            {"document_id": "demo-manual-a", "document_revision": "demo-1"},
+            {"document_id": "demo-scan-a", "document_revision": "demo-1"},
+        ]
         assert response.json()["draft"]["priority"] == "manual_assessment"
         assert put(client, 1, priority="manual_assessment").json()["preview_revision"] == 2
         for priority in ("routine", "priority_review"):

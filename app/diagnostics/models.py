@@ -120,12 +120,50 @@ class SessionSummary(BaseModel):
     checked_at: AwareDatetime | None = None
 
 
+# Откуда взята часть вердикта: `manual` — дословная выдержка руководства со страницей,
+# `diagnostic` — результат сервиса диагностики, `none` — в руководствах сведений не найдено.
+VerdictSource = Literal["manual", "diagnostic", "none"]
+
+
+class VerdictPart(BaseModel):
+    """Одна строка риска или рекомендации. Цитаты есть только у `source=manual`."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    source: VerdictSource
+    text: NonBlank
+    citations: list[Citation] = []
+
+    @model_validator(mode="after")
+    def check_source(self) -> Self:
+        if (self.source == "manual") != bool(self.citations):
+            raise ValueError("Only a manual statement carries citations")
+        return self
+
+
+class Verdict(BaseModel):
+    """Вердикт по пригодному отклонению: тип, уверенность, риск и рекомендация (F3)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    anomaly_code: NonBlank | None
+    anomaly_title: NonBlank | None
+    anomaly_score: FiniteFloat | None
+    confidence: Confidence | None
+    risk: Annotated[list[VerdictPart], Field(min_length=1)]
+    recommendation: Annotated[list[VerdictPart], Field(min_length=1)]
+
+
 class SessionView(BaseModel):
     diagnostic: DiagnosticResult
     state: SessionState
+    # Для отклонения к сообщению о состоянии добавлены риск и рекомендация из `verdict`.
     message: str
     assessment: Answer | None = None
     can_preview: bool
+    verdict: Verdict | None = None
     # Последняя ревизия предпросмотра и подтверждённая заявка по этому снимку: экран берёт их после перезагрузки.
     preview_revision: int | None = None
     defect_request_id: NonBlank | None = None
+    # Номер заявки в ТОиР, если подтверждённая заявка туда передана.
+    ticket_id: NonBlank | None = None

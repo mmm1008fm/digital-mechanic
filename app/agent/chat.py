@@ -13,12 +13,24 @@ from typing import Literal
 
 from pydantic import BaseModel
 from pydantic_ai import Agent
-from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, TextPart, UserPromptPart
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelRequest,
+    ModelResponse,
+    TextPart,
+    UserPromptPart,
+)
 from pydantic_ai.models import Model
 from pydantic_ai.usage import RunUsage, UsageLimits
 
 from app.agent.settings import DEFAULT_TIMEOUT
-from app.agent.tools import TOOLS, Session, ToolUse, WorkorderPreviewer, save_defect_preview
+from app.agent.tools import (
+    TOOLS,
+    Session,
+    ToolUse,
+    WorkorderPreviewer,
+    save_defect_preview,
+)
 from app.agent.usage import Mode, UsageStore
 from app.agent.validation import BAD_RECORDING, Draft, checked_answer, recording_reply
 from app.api.errors import ApiError
@@ -26,7 +38,7 @@ from app.diagnostics.adapter import DiagnosticAdapter, DiagnosticError
 from app.diagnostics.assessment import Assessor
 from app.diagnostics.models import Answer, DiagnosticResult, SessionState
 from app.diagnostics.presentation import session_state
-from app.diagnostics.questions import answer_question
+from app.diagnostics.questions import answer_question, other_models
 from app.knowledge.registry import KnowledgeStore
 from app.storage.snapshots import SnapshotStore
 from app.workorders.context import Actor
@@ -92,6 +104,7 @@ def wants_request(message: str) -> bool:
 
 UNVERIFIED = "Модель не дала ответа, подтверждённого источником. Показаны фрагменты руководства дословно."
 UNFINISHED = "Модель не закончила ответ. Показан результат уже выполненного действия с заявкой."
+OTHER_ENGINE = "Вопрос про другую модель двигателя: ответ по правилу сервера, нормы этой машины к другому двигателю не применяются."
 
 
 class ChatTurn(BaseModel):
@@ -109,6 +122,8 @@ class ChatReply(BaseModel):
     notice: str | None = None
     preview: Preview | None = None
     confirmed_request_id: str | None = None
+    # Номер подтверждённой заявки в ТОиР (`TKT-…`), если она туда передана.
+    confirmed_ticket_id: str | None = None
 
 
 def as_messages(history: list[ChatTurn]) -> list[ModelMessage]:
@@ -200,6 +215,17 @@ class ChatAgent:
             notice = UNVERIFIED if answer.disposition == "answer" else None
         return self.agent_reply(session, answer, notice)
 
+    def other_engine(self, result: DiagnosticResult, message: str) -> ChatReply | None:
+        """Вопрос называет другую модель двигателя: отвечает правило сервера, языковая модель не вызывается.
+
+        Иначе модель может ответить нормами двигателя этой машины на вопрос о другом двигателе.
+        """
+        known, unknown = other_models(self.knowledge, result.engine_model, message)
+        if not (known or unknown) or wants_request(message):
+            return None
+        answer = self.manual_answer(self.knowledge, result, message)
+        return ChatReply(answer=answer, state=session_state(result), tools=[], mode="fallback", notice=OTHER_ENGINE)
+
     @staticmethod
     def agent_reply(session: Session, answer: Answer, notice: str | None, mode: Mode = "agent") -> ChatReply:
         return ChatReply(
@@ -210,6 +236,7 @@ class ChatAgent:
             notice=notice,
             preview=session.preview,
             confirmed_request_id=session.confirmed_request_id,
+            confirmed_ticket_id=session.confirmed_ticket_id,
         )
 
     async def reply(
@@ -219,7 +246,9 @@ class ChatAgent:
         usage = RunUsage()
         mode: Mode = "agent"
         try:
-            reply = None if self.model is None else await self.with_llm(actor, result, message, history, usage)
+            reply = await asyncio.to_thread(self.other_engine, result, message)
+            if reply is None and self.model is not None:
+                reply = await self.with_llm(actor, result, message, history, usage)
             if reply is None:
                 reply = await asyncio.to_thread(self.without_llm, actor, result, message)
             mode = reply.mode
