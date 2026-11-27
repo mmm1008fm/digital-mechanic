@@ -106,6 +106,19 @@ function badge(text, css) {
   return el("span", { class: `badge ${css}` }, text);
 }
 
+// В плашке состояния одна-две короткие фразы. Выдержки с номерами страниц сервер дописывает в то же сообщение,
+// а экран показывает их ниже полностью, поэтому здесь они не повторяются.
+function headline(message) {
+  if (!message) return message;
+  const sentences = message.split(/(?<=[.!?])\s+/);
+  const short = [];
+  for (const sentence of sentences) {
+    if (/руководств|выдерж|стр\.\s*\d/i.test(sentence) || short.length === 2) break;
+    short.push(sentence);
+  }
+  return short.length ? short.join(" ") : message;
+}
+
 function statusBox(css, icon, title, message, ...extra) {
   return el(
     "div",
@@ -141,11 +154,12 @@ function renderCitation(citation, shown) {
   if (typeof shown === "string" && sameText(shown, citation.excerpt)) {
     excerpt.remove();
     node.classList.add("citation-verbatim");
-    node.querySelector(".citation-meta").prepend(el("span", { class: "verbatim-mark" }, "дословно из руководства"));
+    node.dataset.verbatim = "true";
   } else {
     excerpt.textContent = citation.excerpt;
   }
-  node.querySelector(".doc").textContent = `${citation.document_id}, редакция ${citation.document_revision}`;
+  node.querySelector(".doc").textContent = `${citation.document_id}, ред. ${citation.document_revision}`;
+  if (node.dataset.verbatim) node.querySelector(".doc").title = "Утверждение выше — дословная цитата этой страницы";
   const link = node.querySelector(".page-link");
   link.href = pdfLink(citation);
   link.textContent = `Открыть PDF, стр. ${citation.pdf_page}`;
@@ -156,7 +170,7 @@ function renderCitation(citation, shown) {
   const view = el("div", { class: "page-view", hidden: true });
   const toggle = el("button", { class: "button page-toggle", type: "button", "aria-expanded": "false" }, "Показать страницу здесь");
   toggle.addEventListener("click", () => togglePage(citation, toggle, view));
-  node.querySelector(".citation-meta").append(toggle);
+  node.querySelector(".citation-meta").prepend(toggle);
   node.append(view);
   checkPage(citation, node);
   return node;
@@ -347,6 +361,7 @@ function resetContext() {
   $("order-panel").hidden = true;
   $("order-body").replaceChildren();
   $("context-facts").hidden = true;
+  syncPicks();
   return state.generation;
 }
 
@@ -360,24 +375,53 @@ async function loadVehicles() {
       ...body.items.map((item) => el("option", { value: item.vehicle_id }, `${item.label} · ${item.engine_model}`)),
     );
     select.disabled = false;
+    syncPicks();
     $("result-body").replaceChildren(el("div", { class: "empty" }, "Выберите машину и сеанс."));
-    // Ссылка со страницы парка: ?vehicle=…&session=… сразу открывает нужный разбор.
+    // Ссылка со страницы парка (?vehicle=…&session=…) открывает нужный разбор. Без ссылки экран сразу
+    // показывает первую машину и её сеанс с отклонением, чтобы с первой секунды было видно заключение.
     const wanted = new URLSearchParams(location.search);
     const linked = body.items.find((item) => item.vehicle_id === wanted.get("vehicle"));
-    const first = linked || (body.items.length === 1 ? body.items[0] : null);
+    const first = linked || body.items[0];
+    syncPicks();
     if (first) {
       select.value = first.vehicle_id;
       await selectVehicle(first.vehicle_id);
-      const session = linked && wanted.get("session");
-      if (session && [...$("session").options].some((option) => option.value === session)) {
-        $("session").value = session;
-        await selectSession(session);
+      const options = [...$("session").options].filter((option) => option.value);
+      const session = (linked && options.find((option) => option.value === wanted.get("session")))
+        || options.find((option) => /отклон/i.test(option.textContent))
+        || options[0];
+      if (session) {
+        $("session").value = session.value;
+        await selectSession(session.value);
       }
     }
   } catch (error) {
     select.replaceChildren(el("option", {}, "Не загрузилось"));
     $("result-body").replaceChildren(errorBox(error, loadVehicles));
   }
+}
+
+// Карточки выбора повторяют выбранное в настоящем <select>: он лежит поверх карточки прозрачным,
+// поэтому на телефоне открывается системный список, а клавиатура и экранный диктор работают как с полем.
+function syncPicks() {
+  const vehicle = $("vehicle");
+  const session = $("session");
+  const chosen = (select) => select.options[select.selectedIndex];
+  const vehicleItem = state.vehicles && state.vehicles.find((item) => item.vehicle_id === vehicle.value);
+  $("vehicle-value").textContent = vehicleItem ? vehicleItem.label : (chosen(vehicle)?.textContent || "");
+  $("vehicle-sub").textContent = vehicleItem
+    ? ["Двигатель " + vehicleItem.engine_model, vehicleItem.garage_no ? "гаражный " + vehicleItem.garage_no : ""].filter(Boolean).join(" · ")
+    : "";
+  const option = chosen(session);
+  $("session-value").textContent = option ? option.textContent : "";
+  const meta = state.view && STATES[state.view.state];
+  const sessionItem = (state.sessions || []).find((item) => item.session_id === session.value);
+  $("session-sub").textContent = sessionItem && sessionItem.checked_at
+    ? "Проверка " + new Date(sessionItem.checked_at).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })
+    : (session.value || session.disabled ? "" : "Выберите сеанс");
+  $("session-dot").className = "pick-dot" + (meta ? " " + meta.css : "");
+  $("vehicle-pick").classList.toggle("is-disabled", vehicle.disabled);
+  $("session-pick").classList.toggle("is-disabled", session.disabled);
 }
 
 async function selectVehicle(vehicleId) {
@@ -388,6 +432,7 @@ async function selectVehicle(vehicleId) {
   select.disabled = true;
   if (!state.vehicle) {
     select.replaceChildren(el("option", {}, "Сначала выберите машину"));
+    syncPicks();
     $("result-body").replaceChildren(el("div", { class: "empty" }, "Выберите машину и сеанс."));
     return;
   }
@@ -396,15 +441,18 @@ async function selectVehicle(vehicleId) {
   try {
     const { body } = await api(`/api/vehicles/${encodeURIComponent(vehicleId)}/sessions`);
     if (generation !== state.generation) return;
+    state.sessions = body.items;
     select.replaceChildren(
       el("option", { value: "" }, "Выберите сеанс"),
       ...body.items.map((item) => el("option", { value: item.session_id }, item.label)),
     );
     select.disabled = false;
+    syncPicks();
     $("result-body").replaceChildren(el("div", { class: "empty" }, "Выберите сеанс диагностики."));
   } catch (error) {
     if (generation !== state.generation) return;
     select.replaceChildren(el("option", {}, "Не загрузилось"));
+    syncPicks();
     $("result-body").replaceChildren(errorBox(error, () => selectVehicle(vehicleId)));
   }
 }
@@ -447,8 +495,10 @@ function renderSession() {
   $("fact-ml").textContent = diagnostic.model_version;
   $("context-facts").hidden = false;
   $("demo-note").hidden = diagnostic.source !== "demo";
+  syncPicks();
 
-  const parts = [statusBox(meta.css, meta.icon, meta.title, view.message)];
+  const parts = [statusBox(meta.css, meta.icon, meta.title, headline(view.message),
+    view.state === "anomaly" ? el("a", { class: "jump", href: "#order-panel" }, "К заявке на дефектовку") : null)];
   if (view.state === "retry_recording") {
     const reason = diagnostic.failure_code || diagnostic.audio_quality.reason_code;
     parts.push(
