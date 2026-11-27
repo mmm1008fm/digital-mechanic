@@ -565,3 +565,6 @@ body.car[data-route] .screen-head .icon-btn.square { visibility: visible; }
 .car .citation-meta .printed { order: 5; color: #555555; }
 .car .citation-meta .badge { order: 6; }
 .car .claims { gap: 24px; }
+/* Вертикальная схема (один цилиндр) не занимает весь экран. */
+.car .engine-wrap.portrait, body.car[data-route="nodes"] .topview .engine-wrap.portrait { width: auto; height: min(300px, 38svh); max-width: 100%; margin: 0 auto; }
+@media (min-width: 1100px) { .car .engine-wrap.portrait, body.car[data-route="nodes"] .topview .engine-wrap.portrait { height: 440px; } }
