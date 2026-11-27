@@ -37,11 +37,11 @@
         <button type="button" class="quick-btn" data-go="manual" aria-label="Выдержки из руководства" title="Документы"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H5zM19 4h-4a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h4z"/></svg></button>
       </nav>
       <ul class="rows" aria-label="Разделы">
-        <li><a class="row" href="#scr-result" data-row="result"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg><span class="row-text"><span class="row-title">Заключение</span><span class="row-sub" id="row-result"></span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
-        <li><a class="row" href="#scr-nodes" data-row="nodes"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="13" height="10" rx="2"/><path d="M17 10h3v4h-3M8 7V4h5v3M7 17v3M14 17v3"/></svg><span class="row-text"><span class="row-title">Узлы и ошибки</span><span class="row-sub" id="row-nodes"></span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
-        <li><a class="row" href="#scr-ask" data-row="ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="row-text"><span class="row-title">Чат механика</span><span class="row-sub" id="row-ask"></span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
-        <li><a class="row" href="#scr-order" data-row="order"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg><span class="row-text"><span class="row-title">Заявка в ТОиР</span><span class="row-sub" id="row-order"></span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
-        <li><a class="row" href="#manual" data-row="manual"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H5zM19 4h-4a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h4z"/></svg><span class="row-text"><span class="row-title">Руководства</span><span class="row-sub" id="row-manual"></span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
+        <li><a class="row" href="#/result" data-row="result"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg><span class="row-text"><span class="row-title">Заключение</span><span class="row-sub" id="row-result"></span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
+        <li><a class="row" href="#/nodes" data-row="nodes"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="13" height="10" rx="2"/><path d="M17 10h3v4h-3M8 7V4h5v3M7 17v3M14 17v3"/></svg><span class="row-text"><span class="row-title">Узлы и ошибки</span><span class="row-sub" id="row-nodes"></span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
+        <li><a class="row" href="#/chat" data-row="ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="row-text"><span class="row-title">Чат механика</span><span class="row-sub" id="row-ask"></span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
+        <li><a class="row" href="#/order" data-row="order"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg><span class="row-text"><span class="row-title">Заявка в ТОиР</span><span class="row-sub" id="row-order"></span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
+        <li><a class="row" href="#/manual" data-row="manual"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H5zM19 4h-4a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h4z"/></svg><span class="row-text"><span class="row-title">Руководства</span><span class="row-sub" id="row-manual"></span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
       </ul>
       <footer class="home-foot">
         <p class="model-mark" id="home-model"></p>
@@ -52,14 +52,14 @@
 
     <main class="screens">
       <section class="screen" id="scr-result" aria-labelledby="result-title">
-        <div class="screen-head"><a class="icon-btn" href="#home" aria-label="К машине"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h2 id="result-title">Заключение</h2><span class="icon-btn ghost" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span></div>
+        <div class="screen-head"><a class="icon-btn square" href="#/" aria-label="К машине"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h2 id="result-title">Заключение</h2><span class="icon-btn ghost" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span></div>
         <section class="panel result" aria-live="polite">
           <div id="result-body" class="empty">Выберите машину и сеанс.</div>
         </section>
       </section>
 
       <section class="screen screen-nodes" id="scr-nodes" aria-labelledby="nodes-title" hidden>
-        <div class="screen-head"><a class="icon-btn square" href="#home" aria-label="К машине"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h2 id="nodes-title" class="sr-only">Узлы и ошибки</h2></div>
+        <div class="screen-head"><a class="icon-btn square" href="#/" aria-label="К машине"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h2 id="nodes-title" class="sr-only">Узлы и ошибки</h2></div>
         <figure class="topview" id="topview"></figure>
         <p class="nodes-line" id="nodes-line"></p>
         <div class="nodes-bar">
@@ -70,7 +70,7 @@
       </section>
 
       <section class="screen" id="scr-history" aria-labelledby="history-title" hidden>
-        <div class="screen-head"><a class="icon-btn" href="#home" aria-label="К машине"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h2 id="history-title">История проверок</h2><span class="icon-btn ghost" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span></div>
+        <div class="screen-head"><a class="icon-btn square" href="#/" aria-label="К машине"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h2 id="history-title">История проверок</h2><span class="icon-btn ghost" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span></div>
         <div class="hist-top"><h3>Все проверки</h3><span class="period">Сеансы<span class="caret" aria-hidden="true"></span></span></div>
         <p class="hist-label">Индекс отклонения, последняя проверка</p>
         <p class="hist-big"><span id="hist-value">—</span><small id="hist-unit"></small></p>
@@ -80,7 +80,7 @@
       </section>
 
       <section class="screen" id="scr-ask" aria-labelledby="ask-title">
-        <div class="screen-head"><a class="icon-btn" href="#home" aria-label="К машине"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h2 id="ask-title">Чат механика</h2><span class="icon-btn ghost" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span></div>
+        <div class="screen-head"><a class="icon-btn square" href="#/" aria-label="К машине"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h2 id="ask-title">Чат механика</h2><span class="icon-btn ghost" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span></div>
         <section class="panel ask" id="ask-panel" hidden>
           <form id="ask-form" class="ask-form">
             <textarea id="question" rows="1" maxlength="500" required aria-label="Вопрос по руководству"
@@ -98,7 +98,7 @@
       </section>
 
       <section class="screen" id="scr-order" aria-labelledby="order-title">
-        <div class="screen-head"><a class="icon-btn" href="#home" aria-label="К машине"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h2 id="order-title">Заявка в ТОиР</h2><span class="icon-btn ghost" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span></div>
+        <div class="screen-head"><a class="icon-btn square" href="#/" aria-label="К машине"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h2 id="order-title">Заявка в ТОиР</h2><span class="icon-btn ghost" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span></div>
         <section class="panel order" id="order-panel" hidden>
           <div id="order-body"></div>
         </section>
@@ -118,10 +118,10 @@
   </div>
 
   <nav class="pill" aria-label="Разделы экрана">
-    <a href="#home" data-pill="home" aria-label="Машина"><svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></a>
-    <a href="#scr-nodes" data-pill="nodes" aria-label="Узлы и ошибки"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="13" height="10" rx="2"/><path d="M17 10h3v4h-3M8 7V4h5v3M7 17v3M14 17v3"/></svg></a>
-    <a href="#scr-history" data-pill="history" aria-label="История проверок"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h18M5 16l4-6 4 3 6-8"/></svg></a>
-    <a href="#scr-ask" data-pill="ask" aria-label="Чат механика"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></a>
+    <a href="#/" data-pill="home" aria-label="Машина"><svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></a>
+    <a href="#/nodes" data-pill="nodes" aria-label="Узлы и ошибки"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="13" height="10" rx="2"/><path d="M17 10h3v4h-3M8 7V4h5v3M7 17v3M14 17v3"/></svg></a>
+    <a href="#/history" data-pill="history" aria-label="История проверок"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h18M5 16l4-6 4 3 6-8"/></svg></a>
+    <a href="#/chat" data-pill="ask" aria-label="Чат механика"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></a>
   </nav>
 
   <section id="sheet" class="sheet" hidden aria-label="Лист дефектовки для печати"></section>

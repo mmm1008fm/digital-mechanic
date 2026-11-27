@@ -141,7 +141,10 @@
       ? `Индекс отклонения · уверенность ${pct(d.confidence)}`
       : "";
     const heading = [...document.querySelectorAll("#result-body h3")].find((h) => /руководств/i.test(h.textContent));
-    if (heading) heading.id = "manual";
+    if (heading && heading.id !== "manual") {
+      heading.id = "manual";
+      if (currentRoute() === "manual" && !ALL) heading.scrollIntoView({ block: "start" });
+    }
     loadHistory();
   }
 
@@ -217,27 +220,56 @@
     }));
   }
 
-  // ---------- Действия ----------
+  // ---------- Экраны с адресом: #/result, #/nodes, #/history, #/chat, #/order, #/manual ----------
+  // ?view=all показывает все экраны одной страницей (обзор и сквозные проверки сценариев).
+  const SCREENS = { result: "scr-result", nodes: "scr-nodes", history: "scr-history", chat: "scr-ask", order: "scr-order", manual: "scr-result" };
+  const PILL = { home: "home", nodes: "nodes", history: "history", chat: "ask" };
+  const ALL = new URLSearchParams(location.search).get("view") === "all";
+
+  function currentRoute() {
+    const match = location.hash.match(/^#\/(\w+)/);
+    if (match && SCREENS[match[1]]) return match[1];
+    return "home";
+  }
+
+  function route() {
+    if (ALL) return;
+    const name = currentRoute();
+    document.body.dataset.route = name;
+    document.querySelectorAll(".screen").forEach((node) => node.classList.toggle("is-open", node.id === SCREENS[name]));
+    document.querySelectorAll(".pill a[data-pill]").forEach((p) => p.classList.toggle("on", p.dataset.pill === (PILL[name] || "")));
+    document.querySelectorAll(".row[data-row]").forEach((r) => {
+      const key = r.getAttribute("href").slice(2);
+      if (key === name || (name === "home" && key === "result" && matchMedia("(min-width: 1100px)").matches)) r.setAttribute("aria-current", "page");
+      else r.removeAttribute("aria-current");
+    });
+    if (name === "manual") {
+      requestAnimationFrame(() => { const heading = $("manual"); if (heading) heading.scrollIntoView({ block: "start" }); });
+    } else {
+      window.scrollTo(0, 0);
+    }
+    const title = $(SCREENS[name] || "")?.querySelector("h2");
+    if (title && name !== "home") { title.setAttribute("tabindex", "-1"); title.focus({ preventScroll: true }); }
+  }
+
+  function open(name) {
+    if (ALL) {
+      const node = name === "manual" ? $("manual") : $(SCREENS[name]);
+      if (node) node.scrollIntoView({ block: "start" });
+      return;
+    }
+    if (location.hash === "#/" + name) route(); else location.hash = "#/" + name;
+  }
+
   function go(target) {
     if (target === "repeat") {
       const select = $("session");
       if (select.value) select.dispatchEvent(new Event("change"));
-      show("scr-result");
+      open("result");
       return;
     }
-    if (target === "manual") {
-      const heading = $("manual");
-      show("scr-result", heading);
-      return;
-    }
-    if (target === "ask") { show("scr-ask"); setTimeout(() => $("question").focus({ preventScroll: true }), 50); return; }
-    if (target === "order") { show("scr-order"); return; }
-  }
-
-  function show(id, inner) {
-    const node = inner || $(id);
-    if (!node) return;
-    node.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    if (target === "ask") { open("chat"); setTimeout(() => $("question").focus({ preventScroll: true }), 50); return; }
+    open(target);
   }
 
   function step(delta) {
@@ -248,23 +280,6 @@
     if (!next) return;
     select.value = next.value;
     select.dispatchEvent(new Event("change"));
-  }
-
-  // Активная точка в таблетке навигации: раздел, который сейчас в окне.
-  function watchSections() {
-    const pills = [...document.querySelectorAll(".pill a")];
-    const map = { home: "home", "scr-nodes": "nodes", "scr-history": "history", "scr-ask": "ask", "scr-result": "home", "scr-order": "ask" };
-    const seen = new Map();
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((e) => seen.set(e.target.id, e.intersectionRatio));
-      const best = [...seen.entries()].sort((a, b) => b[1] - a[1])[0];
-      if (!best) return;
-      const key = map[best[0]] || "home";
-      pills.forEach((p) => p.classList.toggle("on", p.dataset.pill === key));
-      // Как в образце: на главном экране машины таблетки нет, она появляется во внутренних разделах.
-      document.querySelector(".pill").classList.toggle("away", best[0] === "home");
-    }, { threshold: [0, 0.25, 0.5, 0.75, 1] });
-    ["home", "scr-nodes", "scr-history", "scr-ask"].forEach((id) => $(id) && observer.observe($(id)));
   }
 
   document.addEventListener("DOMContentLoaded", () => {
@@ -278,7 +293,12 @@
     const schedule = () => { if (busy) return; busy = true; requestAnimationFrame(() => { busy = false; render(); }); };
     const observer = new MutationObserver(schedule);
     targets.forEach((t) => observer.observe(t, { childList: true, subtree: true }));
-    watchSections();
+    if (ALL) document.body.classList.add("all");
+    // Ссылка со страницы парка (?vehicle=…&session=…) открывает сразу заключение.
+    const params = new URLSearchParams(location.search);
+    if (!ALL && !location.hash && params.get("vehicle") && params.get("session")) history.replaceState(null, "", "#/result");
+    window.addEventListener("hashchange", route);
+    route();
     schedule();
   });
 })();

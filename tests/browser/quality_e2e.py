@@ -23,7 +23,7 @@ with sync_playwright() as p:
     for width, tag in [(1280, "wide"), (375, "narrow")]:
         page = browser.new_page(viewport={"width": width, "height": 900})
         page.on("pageerror", lambda e: errors.append(f"js: {e}"))
-        page.goto(BASE + "/")
+        page.goto(BASE + "/?view=all")
         page.click("text=Качество ответов")
         page.wait_for_selector("[data-split=holdout] .quality-row")
         check("не проверял" in page.inner_text("#quality-scope"), f"{tag} оговорка об учебном эталоне видна")

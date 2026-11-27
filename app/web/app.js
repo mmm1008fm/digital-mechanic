@@ -419,7 +419,8 @@ function syncPicks() {
   $("session-sub").textContent = sessionItem && sessionItem.checked_at
     ? "Проверка " + new Date(sessionItem.checked_at).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })
     : (session.value || session.disabled ? "" : "Выберите сеанс");
-  $("session-dot").className = "pick-dot" + (meta ? " " + meta.css : "");
+  // Состояние точки атрибутом, а не классом status-*: класс состояния есть только у плашки заключения.
+  $("session-dot").dataset.state = meta ? meta.css.replace("status-", "") : "";
   $("vehicle-pick").classList.toggle("is-disabled", vehicle.disabled);
   $("session-pick").classList.toggle("is-disabled", session.disabled);
 }

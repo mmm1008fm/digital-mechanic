@@ -55,10 +55,10 @@
 .home h1 { font: 600 30px/1.15 var(--font); letter-spacing: -0.01em; margin: 0; overflow-wrap: anywhere; }
 .home-line { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; color: var(--muted); font-size: 18px; line-height: 1.3; }
 .home-line .pick-dot { width: 12px; height: 12px; margin: 0; border-radius: 50%; background: var(--faint); flex: none; }
-.home-line .pick-dot.status-normal { background: var(--ok-solid); }
-.home-line .pick-dot.status-anomaly { background: var(--fault); }
-.home-line .pick-dot.status-retry { background: var(--fault); }
-.home-line .pick-dot.status-review { background: var(--info-solid); }
+.home-line .pick-dot[data-state="normal"] { background: var(--ok-solid); }
+.home-line .pick-dot[data-state="anomaly"] { background: var(--fault); }
+.home-line .pick-dot[data-state="retry"] { background: var(--fault); }
+.home-line .pick-dot[data-state="review"] { background: var(--info-solid); }
 .session-pick { display: inline-flex; align-items: center; gap: 8px; min-height: var(--tap-min); color: var(--muted); font-size: 16px; }
 .caret { width: 8px; height: 8px; border: solid currentColor; border-width: 0 1.8px 1.8px 0; transform: rotate(45deg); margin-top: -4px; }
 .car .pick-select { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; opacity: 0; cursor: pointer; border: 0; font-size: 16px; }
@@ -279,3 +279,28 @@
 .car.page #fleet-tiles .tile-active { background: #222327; }
 .car.page .quality .tile { grid-template-columns: 104px minmax(0, 1fr); }
 @media (min-width: 1100px) { .car.page .screen-head .icon-btn:first-child { visibility: visible; } }
+
+/* ---------- Отдельные экраны с адресом (body[data-route]), как в приложении ---------- */
+body.car[data-route] .screen:not(.is-open) { display: none; }
+body.car[data-route] .screen { border-top: 0; }
+body.car[data-route] .screen.is-open { min-height: calc(100svh - 104px); }
+body.car[data-route] .screen-head .icon-btn.square { visibility: visible; }
+/* Телефон: главный экран отдельно, разделы отдельно. Таблетка только во внутренних экранах. */
+@media (max-width: 1099px) {
+  body.car[data-route]:not([data-route="home"]) .home { display: none; }
+  body.car[data-route="home"] .pill { display: none; }
+  body.car[data-route]:not([data-route="home"]) .meta { display: none; }
+  body.car[data-route="home"] .screens { padding-top: 8px; }
+  body.car[data-route="home"] .meta { border-top: 0; }
+  body.car[data-route="nodes"] .screen-nodes { min-height: 100svh; grid-template-rows: auto minmax(0, 1fr) auto auto; padding-bottom: 96px; }
+  body.car[data-route="nodes"] .topview { min-height: 0; }
+  body.car[data-route="nodes"] .topview .engine { height: min(470px, 56svh); }
+}
+/* Широкий экран: машина слева всегда, справа открытый раздел; без выбранного раздела — заключение. */
+@media (min-width: 1100px) {
+  body.car[data-route="home"] #scr-result { display: block; }
+  body.car[data-route="home"] #scr-result .icon-btn.square { visibility: hidden; }
+  body.car[data-route] .screen.is-open { min-height: 0; }
+  .row[aria-current="page"] .row-title { text-decoration: underline; text-underline-offset: 4px; }
+}
+.screen-head h2[tabindex="-1"]:focus { outline: none; }

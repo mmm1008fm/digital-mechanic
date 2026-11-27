@@ -86,7 +86,7 @@ with sync_playwright() as p:
     browser = p.chromium.launch()
     for width, height, tag in [(1440, 900, "широкий"), (390, 844, "телефон")]:
         page = browser.new_page(viewport={"width": width, "height": height})
-        page.goto(BASE + "/")
+        page.goto(BASE + "/?view=all")
         page.wait_for_selector("#session:not([disabled])")
         page.select_option("#session", "demo-session-002")
         page.wait_for_selector(".status-anomaly")
