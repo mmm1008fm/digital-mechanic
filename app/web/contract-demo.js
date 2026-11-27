@@ -103,6 +103,18 @@
       message: "В подтверждённой редакции руководства для УЧ-ДВС-А нет ответа на этот вопрос. Передайте вопрос мотористу." };
   }
 
+  // ?delivery=queued|delivered|failed|pending_reconciliation показывает другие исходы передачи.
+  const deliveryMode = new URLSearchParams(window.location.search).get("delivery") || "local";
+  function deliveryOutcome(status, ticket = "TKT-0001") {
+    const outcomes = {
+      local: { ticket_id: null, delivery_message: "Заявка сохранена локально, ТОиР не настроен.", delivery_error: null, delivery_retry: "none" },
+      queued: { ticket_id: null, delivery_message: "Передача в ТОиР начата, исход ещё не записан.", delivery_error: null, delivery_retry: "allowed" },
+      delivered: { ticket_id: ticket, delivery_message: `Заявка ${ticket} создана в ТОиР.`, delivery_error: null, delivery_retry: "none" },
+      failed: { ticket_id: null, delivery_message: "ТОиР отклонила заявку.", delivery_error: "http 404: vehicle_id not found", delivery_retry: "allowed" },
+      pending_reconciliation: { ticket_id: null, delivery_message: "Нет ответа от ТОиР. Заявка могла быть создана.", delivery_error: "network: ConnectError", delivery_retry: "confirm_duplicate_risk" },
+    };
+    return { delivery_status: status, ...outcomes[status] };
+  }
   const previews = new Map();
   const requests = new Map();
   let requestCounter = 0;
@@ -121,6 +133,21 @@
     const body = init.body ? JSON.parse(init.body) : null;
 
     if (path.startsWith("/api/manuals/")) return realFetch(input, init);
+    const requestMatch = path.match(/^\/api\/defect-requests\/([^/]+)(\/delivery)?$/);
+    if (requestMatch) {
+      const found = [...requests.values()].find((item) => item.request_id === decodeURIComponent(requestMatch[1]));
+      if (!found) return error(404, "not_found", "Заявка не найдена.");
+      if (!requestMatch[2] && method === "GET") return json(200, found);
+      if (requestMatch[2] && method === "POST") {
+        if (found.delivery_retry === "none") return json(200, found);
+        if (found.delivery_retry === "confirm_duplicate_risk" && !(body && body.confirm_duplicate_risk)) {
+          return error(409, "duplicate_risk", "Исход прошлой передачи неизвестен, нужна отметка о риске второй заявки.");
+        }
+        Object.assign(found, deliveryOutcome("delivered", "TKT-0002"));
+        return json(200, found);
+      }
+      return error(404, "not_found", "Маршрут не найден.");
+    }
     if (path === "/api/vehicles") {
       return json(200, { items: [
         { vehicle_id: VEHICLE, engine_model: MODEL, label: "Учебная машина 01" },
@@ -140,7 +167,12 @@
     const current = view(sessionId);
     const resultId = current.diagnostic.result_id;
 
-    if (!match[3] && method === "GET") return json(200, current);
+    if (!match[3] && method === "GET") {
+      const preview = previews.get(resultId);
+      const confirmed = requests.get(resultId);
+      return json(200, { ...current, preview_revision: preview ? preview.preview_revision : null,
+        defect_request_id: confirmed ? confirmed.request_id : null });
+    }
     if (body && body.result_id !== resultId) return error(409, "stale_result", "Результат сессии изменился.");
 
     if (match[3] === "questions" && method === "POST") {
@@ -181,7 +213,7 @@
       const requestId = `demo-request-${String(requestCounter).padStart(3, "0")}`;
       const created = {
         request_id: requestId,
-        delivery_status: "local",
+        ...deliveryOutcome(deliveryMode),
         payload: {
           schema_version: "1.0-draft", kind: "defect_inspection", request_id: requestId, source: "demo",
           vehicle_id: VEHICLE, session_id: sessionId, result_id: resultId, engine_model: MODEL, model_version: "demo-1",

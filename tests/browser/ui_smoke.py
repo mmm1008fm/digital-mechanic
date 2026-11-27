@@ -29,6 +29,8 @@ with sync_playwright() as p:
         page.select_option("#session", "demo-session-001")
         page.wait_for_selector(".status-normal")
         check(page.is_visible("#ask-panel") and not page.is_visible("#order-panel"), f"{tag} real normal: вопросы есть, заявки нет")
+        check(page.is_visible("text=Рекомендация: продолжайте эксплуатацию"), f"{tag} real normal: рекомендация")
+        check(page.is_visible("#demo-note"), f"{tag} real demo: пометка учебных данных")
         page.select_option("#session", "demo-session-003")
         page.wait_for_selector(".status-retry")
         check(not page.is_visible("#ask-panel"), f"{tag} real check_failed: вопросов нет")
@@ -104,6 +106,73 @@ with sync_playwright() as p:
         sw = page.evaluate("document.documentElement.scrollWidth")
         check(sw <= width, f"{tag} нет горизонтальной прокрутки ({sw})")
         page.close()
+    # Статусы передачи в ТОиР (контракт PR #118)
+    page = browser.new_page(viewport={"width": 1280, "height": 900})
+    page.on("pageerror", lambda e: errors.append(f"js: {e}"))
+    expectations = {
+        "local": ("Сохранена без передачи в ТОиР", None, None),
+        "queued": ("Передача в ТОиР не завершена", None, "allowed"),
+        "delivered": ("Передана в ТОиР", "TKT-0001", None),
+        "failed": ("ТОиР отклонила заявку", None, "allowed"),
+        "pending_reconciliation": ("Исход передачи неизвестен", None, "confirm"),
+    }
+    for status, (title, ticket, retry) in expectations.items():
+        page.goto(f"{BASE}/?demo=contract&delivery={status}")
+        page.wait_for_selector("#vehicle:not([disabled])")
+        page.select_option("#vehicle", "demo-vehicle-01")
+        page.wait_for_selector("#session:not([disabled])")
+        page.select_option("#session", "demo-session-002")
+        page.click("text=Сформировать предпросмотр")
+        page.wait_for_selector("text=Предпросмотр, версия 1")
+        page.click("#confirm-button")
+        page.wait_for_selector(f"[data-delivery={status}]")
+        check(page.is_visible(f"text={title}"), f"delivery {status}: заголовок")
+        check((page.locator(".external-id").count() > 0) == bool(ticket), f"delivery {status}: номер ТОиР только при наличии")
+        check((page.locator("#redeliver").count() > 0) == (retry == "allowed"), f"delivery {status}: кнопка повтора")
+        check((page.locator("#duplicate-risk").count() > 0) == (retry == "confirm"), f"delivery {status}: предупреждение о дубле")
+        if status == "failed":
+            check(page.is_visible("text=Причина: http 404"), "delivery failed: причина")
+        if retry == "allowed":
+            page.click("#redeliver")
+            page.wait_for_selector("[data-delivery=delivered]")
+            check(page.locator(".external-id").inner_text() == "TKT-0002", f"delivery {status}: повтор дал TKT-0002")
+        if retry == "confirm":
+            check(page.locator("#redeliver-confirm").is_disabled(), "delivery pending: кнопка заблокирована без отметки")
+            page.screenshot(path=f"{OUT}/delivery-pending.png", full_page=True)
+            page.check("#duplicate-risk")
+            page.click("#redeliver-confirm")
+            page.wait_for_selector("[data-delivery=delivered]")
+            check(page.locator(".external-id").inner_text() == "TKT-0002", "delivery pending: повтор с согласием дал TKT-0002")
+    page.close()
+
+    # Восстановление после перезагрузки на настоящем сервере
+    page = browser.new_page(viewport={"width": 375, "height": 800})
+    page.on("pageerror", lambda e: errors.append(f"js: {e}"))
+    page.goto(BASE + "/")
+    page.wait_for_selector("#session:not([disabled])")
+    page.select_option("#session", "demo-session-002")
+    page.wait_for_selector(".status-anomaly")
+    if page.locator("text=Сформировать предпросмотр").count():
+        page.click("text=Сформировать предпросмотр")
+        page.wait_for_selector("#confirm-button")
+        page.reload()
+        page.wait_for_selector("#session:not([disabled])")
+        page.select_option("#session", "demo-session-002")
+        page.wait_for_selector("text=Сформировать предпросмотр")
+        page.click("text=Сформировать предпросмотр")
+        page.wait_for_selector("#confirm-button")
+        check(page.locator("#order-status .status-error").count() == 0, "reload: новый предпросмотр без stale_preview")
+        page.click("#confirm-button")
+        page.wait_for_selector("[data-delivery]")
+    rid = page.locator(".status-normal strong").last.inner_text()
+    page.reload()
+    page.wait_for_selector("#session:not([disabled])")
+    page.select_option("#session", "demo-session-002")
+    page.wait_for_selector("[data-delivery]")
+    check(page.locator(".status-normal strong").last.inner_text() == rid, f"reload: заявка восстановлена ({rid})")
+    check(page.is_visible("text=уже подтверждена"), "reload: пометка о прежнем подтверждении")
+    page.screenshot(path=f"{OUT}/reload-restored.png", full_page=True)
+    page.close()
     browser.close()
 print("ERRORS:", errors)
 sys.exit(1 if errors else 0)
