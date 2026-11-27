@@ -495,3 +495,8 @@ a.button { text-decoration: none; display: inline-flex; align-items: center; }
   .workshop #result-body > .status strong { font-size: var(--fs-status); }
   .workshop .topbar { padding: var(--gap) var(--gap) 0; }
 }
+.workshop .footer-link a { padding: 0; }
+.workshop .citation-meta { row-gap: 0; }
+.workshop .citation-meta .doc { margin-right: var(--gap-s); }
+.workshop .claim { padding: var(--gap-s) 0 var(--gap) ; }
+.workshop .answer-time { margin-top: var(--gap-s); }
