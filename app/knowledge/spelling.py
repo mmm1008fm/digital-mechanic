@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 
 from app.knowledge.registry import KnowledgeStore
 from app.knowledge.search import applicable_revisions
-from app.knowledge.text import _STEMMER, STOPWORDS
+from app.knowledge.text import STOPWORDS, stem_word
 
 LETTERS = re.compile(r"[a-zа-яё]+", re.IGNORECASE)
 CYRILLIC = re.compile(r"[а-яё]", re.IGNORECASE)
@@ -31,6 +31,9 @@ COMMON = {
     "заявка", "заявку", "ездить", "ехать", "доехать", "первым", "сначала", "делать", "помпа", "движок",
     "коленвал", "распредвал", "мотор", "тянуть", "ставить", "менять", "проверить", "проверять", "стоит",
     "мало", "много", "если", "этом", "этой", "здесь", "очень", "после", "перед", "через", "будет", "была", "было",
+    # Эти слова задают намерение вопроса о перегоне и могут отсутствовать в руководстве.
+    "перегнать", "дальше", "продолжать", "движение", "двигаться", "эксплуатировать", "эксплуатация",
+    "база", "базу", "базы", "базе", "базой", "гараж", "гаража", "парк", "парка", "своим", "ходом",
 }
 _QWERTY = "`qwertyuiop[]asdfghjkl;'zxcvbnm,."
 _JCUKEN = "ёйцукенгшщзхъфывапролджэячсмитьбю"
@@ -47,15 +50,17 @@ class Vocabulary:
         word = word.casefold().replace("ё", "е")
         if word in self.words or word in STOPWORDS or word in COMMON:
             return True
-        stem = _STEMMER.stemWord(word)
+        stem = stem_word(word)
         return stem in self.prefixes or (len(stem) >= 6 and stem[:-1] in self.prefixes)
 
 
-_CACHE: dict[tuple, Vocabulary] = {}
+_CACHE: tuple[tuple, Vocabulary] | None = None
 
 
 def vocabulary(store: KnowledgeStore, engine_model: str) -> Vocabulary:
     """Слова подтверждённых руководств модели. Пересобирается, когда меняется состав или число фрагментов."""
+    global _CACHE
+
     pairs = applicable_revisions(store, engine_model).revisions
     with store.connect() as database:
         counts = tuple(
@@ -65,20 +70,23 @@ def vocabulary(store: KnowledgeStore, engine_model: str) -> Vocabulary:
             for pair in pairs
         )
     key = (str(store.path), engine_model, tuple(pairs), counts)
-    if key not in _CACHE:
-        vocab = Vocabulary()
-        for document_id, revision in pairs:
-            for row in store.fragments(document_id, revision):
-                if row["verified"]:
-                    vocab.words.update(
-                        word.casefold().replace("ё", "е") for word in LETTERS.findall(row["search_text"]) if len(word) >= 3
-                    )
-        for word in vocab.words:
-            stem = _STEMMER.stemWord(word)
-            vocab.prefixes.update(stem[:size] for size in range(min(4, len(stem)), len(stem) + 1))
-        _CACHE.clear()  # на стенде одна база и немного моделей, старые словари не копим
-        _CACHE[key] = vocab
-    return _CACHE[key]
+    cached = _CACHE
+    if cached is not None and cached[0] == key:
+        return cached[1]
+
+    vocab = Vocabulary()
+    for document_id, revision in pairs:
+        for row in store.fragments(document_id, revision):
+            if row["verified"]:
+                vocab.words.update(
+                    word.casefold().replace("ё", "е") for word in LETTERS.findall(row["search_text"]) if len(word) >= 3
+                )
+    for word in vocab.words:
+        stem = stem_word(word)
+        vocab.prefixes.update(stem[:size] for size in range(min(4, len(stem)), len(stem) + 1))
+    # Ключ и готовый словарь заменяются вместе, пока другие потоки читают прежнюю пару.
+    _CACHE = (key, vocab)
+    return vocab
 
 
 def one_edit(left: str, right: str) -> bool:
@@ -103,13 +111,13 @@ def _closest(word: str, vocab: Vocabulary) -> str | None:
     if not found:
         # Опечатка в середине слова при другом окончании («выпукного» при «выпускной» в руководстве):
         # сравниваются основы, в вопрос подставляется слово из руководства.
-        stem = _STEMMER.stemWord(word)
+        stem = stem_word(word)
         if len(stem) >= MIN_WORD:
             found = sorted(
                 (
                     (count, known)
                     for known, count in vocab.words.items()
-                    if len(known) >= MIN_WORD and one_edit(stem, _STEMMER.stemWord(known))
+                    if len(known) >= MIN_WORD and one_edit(stem, stem_word(known))
                 ),
                 reverse=True,
             )
@@ -117,7 +125,7 @@ def _closest(word: str, vocab: Vocabulary) -> str | None:
         return None
     best = [known for count, known in found if count == found[0][0]]
     # Два одинаково частых разных слова — не угадываем. Формы одного слова («клапан», «клапана») годится любая.
-    if len({_STEMMER.stemWord(known)[:4] for known in best}) > 1:
+    if len({stem_word(known)[:4] for known in best}) > 1:
         return None
     return found[0][1]
 
