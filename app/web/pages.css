@@ -88,7 +88,7 @@
 /* Верные ответы по кнопке. */
 .show-ok { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
 .show-ok-label { display: inline-flex; align-items: center; min-height: var(--tap-min); color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; font-weight: var(--w-medium); cursor: pointer; }
-.show-ok:focus-visible + .show-ok-label { outline: 2px solid var(--accent); outline-offset: 2px; }
+.show-ok:focus-visible + .show-ok-label { outline: 3px solid var(--info); outline-offset: 2px; }
 .show-ok:not(:checked) ~ #quality-body .row-ok { display: none; }
 .quality h2 { font-size: var(--fs-l); }
 .quality .row-miss .quality-why ~ .hint:not(:last-child) { display: none; }
