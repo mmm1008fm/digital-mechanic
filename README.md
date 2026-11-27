@@ -72,7 +72,7 @@ uv run --locked python -m pytest -q -W error
 
 ## Документы
 
-[Проект за три минуты](docs/pitch.md) · [Сценарий показа](docs/demo.md) · [Ограничения выпуска](docs/limits.md) · [Памятка механику](docs/memo-mechanic.md) · [Памятка инженеру ТОиР](docs/memo-toir.md) · [Обновление руководств и откат](docs/manual-update.md) · [Лицензии](docs/licenses.md) · [Стоимость запроса](docs/cost.md) · [Идеи](docs/IDEAS.md) · [Правила работы с репозиторием](AGENTS.md)
+[Проект за три минуты](docs/pitch.md) · [Ответы для формы сдачи](docs/submission.md) · [Сценарий показа](docs/demo.md) · [Ограничения выпуска](docs/limits.md) · [Памятка механику](docs/memo-mechanic.md) · [Памятка инженеру ТОиР](docs/memo-toir.md) · [Обновление руководств и откат](docs/manual-update.md) · [Лицензии](docs/licenses.md) · [Стоимость запроса](docs/cost.md) · [Идеи](docs/IDEAS.md) · [Правила работы с репозиторием](AGENTS.md)
 
 ## Сценарий проекта
 
