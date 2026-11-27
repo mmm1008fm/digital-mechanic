@@ -13,12 +13,24 @@ from typing import Literal
 
 from pydantic import BaseModel
 from pydantic_ai import Agent
-from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, TextPart, UserPromptPart
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelRequest,
+    ModelResponse,
+    TextPart,
+    UserPromptPart,
+)
 from pydantic_ai.models import Model
 from pydantic_ai.usage import RunUsage, UsageLimits
 
 from app.agent.settings import DEFAULT_TIMEOUT
-from app.agent.tools import TOOLS, Session, ToolUse, WorkorderPreviewer, save_defect_preview
+from app.agent.tools import (
+    TOOLS,
+    Session,
+    ToolUse,
+    WorkorderPreviewer,
+    save_defect_preview,
+)
 from app.agent.usage import Mode, UsageStore
 from app.agent.validation import BAD_RECORDING, Draft, checked_answer, recording_reply
 from app.api.errors import ApiError
