@@ -1,0 +1,56 @@
+name: digital-mechanic
+
+x-mock: &mock
+  image: ghcr.io/astral-sh/uv:0.13.10-python3.12-trixie-slim
+  profiles: [mocks]
+  working_dir: /mock
+  environment:
+    PYTHONDONTWRITEBYTECODE: "1"
+  volumes:
+    - ${NEURODVS_MOCK_DIR:-./data/neurodvs_mock}:/mock:ro
+    - uv-cache:/root/.cache/uv
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+    interval: 30s
+    timeout: 5s
+    start_period: 60s
+  restart: unless-stopped
+
+services:
+  app:
+    build:
+      context: .
+      args:
+        APP_VERSION: ${APP_VERSION:-dev}
+    image: digital-mechanic:${APP_VERSION:-dev}
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      APP_VERSION: ${APP_VERSION:-dev}
+      DIGITAL_MECHANIC_DB: /app/data/digital-mechanic.sqlite3
+      DIGITAL_MECHANIC_KNOWLEDGE_DB: /app/data/knowledge.sqlite3
+      NEURODVS_VEHICLES_PATH: /neurodvs/data/vehicles.json
+    ports:
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-8829}:8000"
+    volumes:
+      - app-data:/app/data
+      - ${NEURODVS_MOCK_DIR:-./data/neurodvs_mock}:/neurodvs:ro
+      - ${MANUALS_DIR:-./manuals}:/manuals:ro
+    restart: unless-stopped
+
+  mock-ml:
+    <<: *mock
+    command: [uv, run, --no-project, --with-requirements, requirements.txt, uvicorn, mock_ml.app:app, --host, 0.0.0.0, --port, "8000"]
+    ports:
+      - "127.0.0.1:${MOCK_ML_PORT:-8836}:8000"
+
+  mock-toir:
+    <<: *mock
+    command: [uv, run, --no-project, --with-requirements, requirements.txt, uvicorn, mock_toir.app:app, --host, 0.0.0.0, --port, "8000"]
+    ports:
+      - "127.0.0.1:${MOCK_TOIR_PORT:-8837}:8000"
+
+volumes:
+  app-data:
+  uv-cache:

@@ -1,6 +1,7 @@
+from datetime import datetime
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, StringConstraints, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, FiniteFloat, StringConstraints, model_validator
 
 NonBlank = Annotated[str, StringConstraints(pattern=r"\S")]
 Confidence = Annotated[FiniteFloat, Field(ge=0, le=1)]
@@ -37,6 +38,10 @@ class DiagnosticResult(BaseModel):
     audio_quality: AudioQuality
     observations: list[NonBlank]
     failure_code: NonBlank | None
+    # Необязательные поля: учебный адаптер их не заполняет.
+    anomaly_title: NonBlank | None = None
+    failure_reason: NonBlank | None = None
+    checked_at: AwareDatetime | None = None
 
     @model_validator(mode="after")
     def check_status_fields(self) -> Self:
@@ -45,8 +50,10 @@ class DiagnosticResult(BaseModel):
                 raise ValueError("A failed check cannot contain anomaly metrics")
             if self.observations:
                 raise ValueError("A failed check cannot contain observations")
-        elif self.failure_code is not None:
-            raise ValueError("Only a failed check can contain a failure code")
+        elif self.failure_code is not None or self.failure_reason is not None:
+            raise ValueError("Only a failed check can contain a failure code or reason")
+        if self.anomaly_title is not None and self.anomaly_code is None:
+            raise ValueError("A fault title needs a fault code")
         if self.status == "normal" and self.anomaly_code is not None:
             raise ValueError("A normal result cannot contain an anomaly code")
         return self
@@ -101,11 +108,17 @@ class VehicleSummary(BaseModel):
     vehicle_id: NonBlank
     engine_model: NonBlank
     label: NonBlank
+    garage_no: NonBlank | None = None
+    make: NonBlank | None = None
+    model: NonBlank | None = None
+    vehicle_type: NonBlank | None = None
+    fuel: NonBlank | None = None
 
 
 class SessionSummary(BaseModel):
     session_id: NonBlank
     label: NonBlank
+    checked_at: AwareDatetime | None = None
 
 
 class SessionView(BaseModel):
