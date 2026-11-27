@@ -39,6 +39,9 @@
     wrap.className = `engine-wrap ${kind}`;
     const img = document.createElement("img");
     img.src = IMG.src; img.alt = ""; img.width = IMG.w; img.height = IMG.h; img.decoding = "async";
+    // Картинка проявляется после загрузки, без вспышки пустого места.
+    const ready = () => img.classList.add("is-ready");
+    if (img.complete) ready(); else img.addEventListener("load", ready, { once: true });
     const overlay = svg("svg", { viewBox: `0 0 ${IMG.w} ${IMG.h}`, class: "engine-marks", role: "img",
       "aria-label": "Разрез двигателя" + (active.size ? `. Отмечено: ${names(active)}` : "") });
     active.forEach((id) => (SPOTS[id] || []).forEach(([x, y]) => {
