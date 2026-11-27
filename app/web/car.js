@@ -13,62 +13,78 @@
     return node;
   };
 
-  const PARTS = [
-    { id: "valves", name: "Клапаны", re: /клапан|зазор|толкател/i },
-    { id: "head", name: "Головка блока", re: /головк|гбц/i },
-    { id: "cam", name: "Распредвал", re: /распредел|распредвал/i },
-    { id: "pistons", name: "Поршни", re: /поршн|компресси/i },
-    { id: "crank", name: "Коленвал", re: /коленчат|коленвал|шатун/i },
-    { id: "pan", name: "Масляный поддон", re: /поддон|уровень масла|давление масла/i },
-  ];
+  // ---------- Схема двигателя по модели: типы, картинки и пометки в engine-types.json ----------
+  // Тип выбирается по engine_model машины (рядный 6 дизель, V-образный дизель, бензиновый, общий вид).
+  // Пометка ставится только на узел, который есть на картинке этого типа; остальные называются подписью.
+  let CFG = null;
+  const cfgReady = fetch("engine-types.json").then((r) => r.json()).then((c) => { CFG = c; }).catch(() => { CFG = null; });
 
-  // ---------- Двигатель: готовая иллюстрация разреза (Wikimedia Commons, CC BY-SA 3.0, см. docs/credits.md) ----------
-  // Красные пометки накладываются поверх по координатам узлов в пикселях картинки 329×558.
-  // Общий вид целого двигателя: разрез рядного шестицилиндрового дизеля Mercedes-Benz OM 352
-  // (Wikimedia Commons, CC BY-SA 3.0 de, см. docs/credits.md), в серых тонах. Координаты в пикселях 1600×1206.
-  // Распредвал у этого двигателя в блоке и на виде не показан: для него пометки нет, только подпись списком.
-  const IMG = { src: "img/engine-om352.jpg", w: 1600, h: 1206 };
-  const SPOTS = {
-    valves: [[644, 198], [585, 332]],
-    head: [[765, 285]],
-    pistons: [[615, 540]],
-    crank: [[652, 720]],
-    pan: [[738, 1100]],
-    cam: [],
-  };
+  function engineModel() {
+    const s = typeof state !== "undefined" ? state : null;
+    return (s && s.view && s.view.diagnostic.engine_model) || (s && s.vehicle && s.vehicle.engine_model) || "";
+  }
 
-  function engine(active, kind) {
+  // Тип схемы и описание компоновки для модели; неизвестная модель — общий вид.
+  function engineType(model) {
+    if (!CFG) return null;
+    const rule = CFG.models.find((m) => new RegExp(m.pattern, "i").test(model || ""));
+    const key = rule ? rule.type : CFG.fallback;
+    return { key, ...CFG.types[key], layout: rule ? rule.layout : null };
+  }
+
+  function partList() {
+    return CFG ? Object.entries(CFG.parts).map(([id, p]) => ({ id, ...p, rx: new RegExp(p.re, "i") })) : [];
+  }
+
+  function engine(active, kind, type) {
     const wrap = document.createElement("div");
     wrap.className = `engine-wrap ${kind}`;
+    if (!type) return wrap;
+    wrap.style.aspectRatio = `${type.w} / ${type.h}`;
+    if (type.h > type.w) wrap.classList.add("portrait");
     const img = document.createElement("img");
-    img.src = IMG.src; img.alt = ""; img.width = IMG.w; img.height = IMG.h; img.decoding = "async";
+    img.src = type.image; img.alt = ""; img.width = type.w; img.height = type.h; img.decoding = "async";
     // Картинка проявляется после загрузки, без вспышки пустого места.
     const ready = () => img.classList.add("is-ready");
     if (img.complete) ready(); else img.addEventListener("load", ready, { once: true });
-    const overlay = svg("svg", { viewBox: `0 0 ${IMG.w} ${IMG.h}`, class: "engine-marks", role: "img",
-      "aria-label": "Общий вид двигателя" + (active.size ? `. Отмечено: ${names(active)}` : "") });
-    active.forEach((id) => (SPOTS[id] || []).forEach(([x, y]) => {
-      overlay.append(kind === "top" ? wave(x, y) : dot(x, y));
-    }));
+    const shown = [...active].filter((id) => (type.spots[id] || []).length);
+    const overlay = svg("svg", { viewBox: `0 0 ${type.w} ${type.h}`, class: "engine-marks", role: "img",
+      "aria-label": `Схема двигателя: ${type.label}` + (shown.length ? `. Отмечено: ${names(new Set(shown))}` : "") });
+    const scale = type.w / 1600;  // размер меток одинаковый на экране при любой ширине картинки
+    shown.forEach((id) => type.spots[id].forEach(([x, y]) => overlay.append(kind === "top" ? wave(x, y, scale) : dot(x, y, scale))));
     wrap.append(img, overlay);
     return wrap;
   }
-  const sideView = (active) => engine(active, "side");
-  const topView = (active) => engine(active, "top");
 
-  function dot(x, y) {
-    return svg("g", { class: "mark" }, svg("circle", { cx: x, cy: y, r: 42, class: "halo" }), svg("circle", { cx: x, cy: y, r: 25 }));
+  function dot(x, y, k = 1) {
+    return svg("g", { class: "mark" }, svg("circle", { cx: x, cy: y, r: 42 * k, class: "halo" }), svg("circle", { cx: x, cy: y, r: 25 * k }));
   }
 
-  function wave(x, y) {
-    const d = [-28, 0, 28].map((dx) => `M${x + dx} ${y - 38} q16 19 0 38 q-16 19 0 38`).join(" ");
-    return svg("g", { class: "mark" }, svg("circle", { cx: x, cy: y, r: 70, class: "halo" }), svg("path", { d, class: "wave" }));
+  function wave(x, y, k = 1) {
+    const d = [-28, 0, 28].map((dx) => `M${x + dx * k} ${y - 38 * k} q${16 * k} ${19 * k} 0 ${38 * k} q${-16 * k} ${19 * k} 0 ${38 * k}`).join(" ");
+    return svg("g", { class: "mark" }, svg("circle", { cx: x, cy: y, r: 70 * k, class: "halo" }), svg("path", { d, class: "wave" }));
   }
 
   const names = (active) => {
-    const list = PARTS.filter((p) => active.has(p.id)).map((p) => p.name.toLowerCase()).join(", ");
+    const list = partList().filter((p) => active.has(p.id)).map((p) => p.name).join(", ");
     return list.charAt(0).toUpperCase() + list.slice(1);
   };
+
+  // Подпись под схемой: тип, модель машины, узлы без пометки и узлы чужого типа топлива.
+  function engineNote(active, type, model) {
+    if (!type) return "";
+    const fuelWord = { diesel: "дизельному", petrol: "бензиновому" };
+    const parts = partList().filter((p) => active.has(p.id));
+    const wrongFuel = parts.filter((p) => p.fuel && type.fuel && p.fuel !== type.fuel).map((p) => p.name);
+    const hidden = parts.filter((p) => !wrongFuel.includes(p.name) && !(type.spots[p.id] || []).length).map((p) => p.name);
+    return [
+      `Схема для типа: ${type.label}.`,
+      model ? `Двигатель машины: ${model}${type.layout ? `, ${type.layout}` : ""}.` : "",
+      "Это общий вид, а не ваш двигатель точь‑в‑точь.",
+      hidden.length ? `На этом виде не показаны: ${hidden.join(", ")}.` : "",
+      wrongFuel.length ? `Не относится к ${fuelWord[type.fuel] || "этому"} двигателю: ${wrongFuel.join(", ")}.` : "",
+    ].filter(Boolean).join(" ");
+  }
 
   // ---------- Данные из состояния app.js ----------
   function activeParts() {
@@ -78,7 +94,7 @@
     const claims = (view.assessment && view.assessment.claims) || [];
     const causes = claims.filter((c) => c.kind === "cause");
     const text = (causes.length ? causes : claims.filter((c) => c.kind === "check")).map((c) => c.text).join(" ");
-    return new Set(PARTS.filter((p) => p.re.test(text)).map((p) => p.id));
+    return new Set(partList().filter((p) => p.rx.test(text)).map((p) => p.id));
   }
 
   const pct = (v) => (v === null || v === undefined ? "—" : `${Math.round(v * 100)} %`);
@@ -89,19 +105,18 @@
     const view = typeof state !== "undefined" ? state.view : null;
     const vehicle = typeof state !== "undefined" ? state.vehicle : null;
     const active = activeParts();
-    const key = JSON.stringify([view && view.diagnostic.result_id, view && view.state, [...active],
+    const key = JSON.stringify([Boolean(CFG), engineModel(), view && view.diagnostic.result_id, view && view.state, [...active],
       view && view.defect_request_id, view && view.ticket_id, typeof state !== "undefined" && state.request && state.request.request_id]);
     if (key === lastKey) return;
     lastKey = key;
 
-    $("hero").replaceChildren(sideView(active));
-    // Подпись: это общий вид, а не конкретный цилиндр; узлы, которых нет на виде, перечисляются словами.
-    const hidden = PARTS.filter((p) => active.has(p.id) && !(SPOTS[p.id] || []).length).map((p) => p.name.toLowerCase());
-    const note = "Общий вид дизельного двигателя (рядный, шесть цилиндров), а не ваш двигатель точь‑в‑точь." +
-      (hidden.length ? ` На этом виде не показаны: ${hidden.join(", ")}.` : "");
+    const model = engineModel();
+    const type = engineType(model);
+    $("hero").replaceChildren(engine(active, "side", type));
+    $("topview").replaceChildren(engine(active, "top", type));
+    const note = engineNote(active, type, model);
     $("hero-note").textContent = note;
     $("nodes-note").textContent = note;
-    $("topview").replaceChildren(topView(active));
     $("home-model").textContent = vehicle ? vehicle.engine_model : "";
     $("home-model-sub").textContent = vehicle
       ? [vehicle.make, vehicle.model].filter(Boolean).join(" ") || "Учебный двигатель стенда"
@@ -294,8 +309,7 @@
     document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => go(b.dataset.go)));
     document.querySelectorAll("[data-step]").forEach((b) => b.addEventListener("click", () => step(Number(b.dataset.step))));
     $("scr-nodes").hidden = false;
-    $("hero").replaceChildren(sideView(new Set()));
-    $("topview").replaceChildren(topView(new Set()));
+    cfgReady.then(() => schedule());
     const targets = ["result-body", "order-body", "answers", "vehicle", "session"].map($).filter(Boolean);
     let busy = false;
     const schedule = () => { if (busy) return; busy = true; requestAnimationFrame(() => { busy = false; render(); }); };
