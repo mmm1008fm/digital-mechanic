@@ -178,3 +178,15 @@ def test_confirmed_request_is_immutable(client, path):
     confirm(client, 1)
     with closing(sqlite3.connect(path)) as database, pytest.raises(sqlite3.IntegrityError):
         database.execute("UPDATE defect_requests SET payload = '{}'")
+
+
+def test_confirmed_request_appears_in_vehicle_history(client):
+    history = "/api/vehicles/demo-vehicle-01/history"
+    assert client.get(history).json()["requests"] == []
+    put(client, None)
+    body = confirm(client, 1).json()
+    shown = client.get(history).json()
+    assert [(item["request_id"], item["session_id"]) for item in shown["requests"]] == [
+        (body["request_id"], "demo-session-002")
+    ]
+    assert shown["memory"]["requests_total"] == 1 and "Заявок по машине: 1." in shown["memory"]["summary"]

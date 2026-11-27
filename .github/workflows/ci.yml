@@ -45,8 +45,11 @@ jobs:
           test "$(docker run --rm digital-mechanic:ci id -u)" != 0
           test "$(docker run --rm digital-mechanic:ci printenv APP_VERSION)" = "$GITHUB_SHA"
           docker run -d --name app -p 127.0.0.1:8829:8000 digital-mechanic:ci
-          for _ in $(seq 30); do curl -fsS http://127.0.0.1:8829/api/vehicles > vehicles.json && break; sleep 1; done
-          cat vehicles.json
+          docker run --rm digital-mechanic:ci pdftotext -v
+          for _ in $(seq 30); do curl -fsS http://127.0.0.1:8829/api/health > health.json && break; sleep 1; done
+          cat health.json
+          grep -q '"status":"ok"' health.json
+          curl -fsS http://127.0.0.1:8829/api/vehicles > vehicles.json
           grep -q demo-vehicle-01 vehicles.json
           curl -fsS http://127.0.0.1:8829/api/vehicles/demo-vehicle-01/sessions/demo-session-002 > anomaly.json
           grep -q '"state":"anomaly"' anomaly.json

@@ -77,9 +77,9 @@ uv run --locked --env-file .env python -m app.knowledge.cli import manuals/manif
 docker compose exec app python -m app.knowledge.cli import /manuals/manifest.json
 ```
 
-Повторный импорт того же файла ничего не меняет. Формат манифеста описан в [`app/knowledge/README.md`](../app/knowledge/README.md). После слияния ветки `44/manual-store` сервер импортирует манифест из `DIGITAL_MECHANIC_MANUALS` сам при старте. Для compose это `DIGITAL_MECHANIC_MANUALS=/manuals/manifest.json` в `.env`.
+Повторный импорт того же файла ничего не меняет. Формат манифеста описан в [`app/knowledge/README.md`](../app/knowledge/README.md). Сервер импортирует манифест из `DIGITAL_MECHANIC_MANUALS` сам при старте. Для compose это `DIGITAL_MECHANIC_MANUALS=/manuals/manifest.json` в `.env`.
 
-Разбор PDF идёт через `pypdf`, системные пакеты вроде poppler не нужны. Сканам без текстового слоя нужен OCR до импорта.
+Разбор PDF идёт через `pypdf`, страницы, которые он не разобрал, читает `pdftotext` из пакета `poppler-utils`. В образе пакет уже есть, без Docker поставьте его сами: `sudo apt-get install poppler-utils`. Сканам без текстового слоя нужен OCR до импорта.
 
 ## Переменные окружения
 
@@ -90,15 +90,16 @@ docker compose exec app python -m app.knowledge.cli import /manuals/manifest.jso
 | `MOCK_ML_URL` | нет | Адрес Mock ML. Без неё приложение работает на учебных данных | `app/main.py` |
 | `NEURODVS_VEHICLES_PATH` | нет | Путь к `data/vehicles.json` заказчика. Обязательна вместе с `MOCK_ML_URL` | `app/diagnostics/neurodvs.py` |
 | `MOCK_ML_TIMEOUT` | `5` | Таймаут `POST /diagnose`, секунды | `app/diagnostics/neurodvs.py` |
-| `MOCK_TOIR_URL` | нет | Адрес Mock ТОиР | Появится после слияния веток `42/toir-adapter` (отправка заявки) и `61/readiness` (проверка готовности) |
-| `DIGITAL_MECHANIC_DB` | `data/digital-mechanic.sqlite3` | База снимков диагностики | `app/main.py` |
-| `DIGITAL_MECHANIC_KNOWLEDGE_DB` | `data/knowledge.sqlite3` | База руководств | `app/main.py`, `app/knowledge/cli.py` |
-| `DIGITAL_MECHANIC_MANUALS` | учебный корпус | Манифест руководств для импорта при старте | Появится после слияния ветки `44/manual-store` |
-| `DIGITAL_MECHANIC_LLM_BASE_URL` | нет | Адрес API модели, совместимого с OpenAI | Появится после слияния ветки `40/agent-tools` |
-| `DIGITAL_MECHANIC_LLM_API_KEY` | нет | Ключ API модели | Появится после слияния ветки `40/agent-tools` |
-| `DIGITAL_MECHANIC_LLM_MODEL` | нет | Имя модели у провайдера | Появится после слияния ветки `40/agent-tools` |
-| `DIGITAL_MECHANIC_LLM_TIMEOUT` | `30` | Предел на ответ агента, секунды | Появится после слияния ветки `40/agent-tools` |
-| `APP_VERSION` | `dev` | Версия сборки. Образ получает её из аргумента сборки | Появится в `/api/health` после слияния ветки `61/readiness` |
+| `MOCK_TOIR_URL` | нет | Адрес Mock ТОиР. Без неё подтверждённая заявка остаётся в приложении | `app/workorders/toir.py`, `app/api/health.py` |
+| `MOCK_TOIR_TIMEOUT` | `10` | Таймаут `POST /tickets`, секунды | `app/main.py` |
+| `DIGITAL_MECHANIC_DB` | `data/digital-mechanic.sqlite3` | База снимков диагностики и заявок | `app/main.py` |
+| `DIGITAL_MECHANIC_KNOWLEDGE_DB` | `knowledge.sqlite3` рядом с базой снимков | База руководств | `app/main.py`, `app/knowledge/cli.py` |
+| `DIGITAL_MECHANIC_MANUALS` | учебный корпус | Манифест руководств для импорта при старте | `app/main.py` |
+| `DIGITAL_MECHANIC_LLM_BASE_URL` | нет | Адрес API модели, совместимого с OpenAI. Пока не заданы адрес, ключ и модель, чат отвечает по руководствам без LLM | `app/agent/settings.py` |
+| `DIGITAL_MECHANIC_LLM_API_KEY` | нет | Ключ API модели | `app/agent/settings.py` |
+| `DIGITAL_MECHANIC_LLM_MODEL` | нет | Имя модели у провайдера | `app/agent/settings.py` |
+| `DIGITAL_MECHANIC_LLM_TIMEOUT` | `30` | Предел на ответ агента, секунды | `app/agent/settings.py` |
+| `APP_VERSION` | `dev` | Версия сборки. Образ получает её из аргумента сборки | `app/api/health.py` |
 | `UVICORN_HOST`, `UVICORN_PORT` | `0.0.0.0`, `8000` в образе | Адрес и порт сервера в контейнере. Без Docker те же значения задают `--host` и `--port` | uvicorn |
 
 Только для compose, в `.env` или в окружении оболочки:
@@ -123,15 +124,15 @@ curl -s http://127.0.0.1:8829/api/vehicles/M333YK47/sessions/S-0005
 
 В режиме НейроДВС первый запрос возвращает 50 машин заказчика, в учебном — `demo-vehicle-01`. В результате проверки `diagnostic.status` повторяет статус НейроДВС, а `state` говорит экрану, что делать: `normal`, `anomaly` или `retry_recording` при сбое записи (`check_failed`). Ответ `503 ml_unavailable` значит, что Mock ML не отвечает по `MOCK_ML_URL`.
 
-После слияния ветки `61/readiness` одним запросом проверяется всё сразу, включая версию сборки:
+Одним запросом проверяется всё сразу, включая версию сборки:
 
 ```console
 curl -s http://127.0.0.1:8829/api/health
 ```
 
-`status: ok` или `degraded` с кодом 200 — стенд работает, в `checks` видно, какой внешний сервис отказал. Код 503 — недоступна база снимков. Разбор отказов — в `docs/health.md` той же ветки.
+`status: ok` или `degraded` с кодом 200 — стенд работает, в `checks` видно, какой внешний сервис отказал. Код 503 — недоступна база снимков. Разбор отказов — в [`docs/health.md`](health.md).
 
-В контейнере `docker compose ps` показывает `healthy`, когда `/api/vehicles` отвечает.
+В контейнере `docker compose ps` показывает `healthy`, когда `/api/health` отвечает кодом 200.
 
 ## Выставить наружу через HTTPS
 
@@ -178,4 +179,4 @@ docker compose cp app:/app/data ./backup-$(date +%F)
 
 ## Проверки в CI
 
-`.github/workflows/ci.yml` запускается на каждый PR и на push в `main`. Задача `tests` ставит uv, выполняет `uv sync --locked` и `uv run --locked python -m pytest -q -W error`. Задача `image` проверяет `compose.yaml`, собирает образ без публикации с `APP_VERSION` равной хешу коммита, проверяет, что процесс работает не от root, запускает контейнер и запрашивает учебную машину и отклонение с заключением. Ключи и материалы заказчика CI не нужны. Отдельного линтера в проекте пока нет.
+`.github/workflows/ci.yml` запускается на каждый PR и на push в `main`. Задача `tests` ставит uv, выполняет `uv sync --locked` и `uv run --locked python -m pytest -q -W error`. Задача `image` проверяет `compose.yaml`, собирает образ без публикации с `APP_VERSION` равной хешу коммита, проверяет, что процесс работает не от root, проверяет наличие `pdftotext`, запускает контейнер, ждёт `status: ok` от `/api/health` и запрашивает учебную машину и отклонение с заключением. Ключи и материалы заказчика CI не нужны. Отдельного линтера в проекте пока нет.

@@ -152,6 +152,16 @@ def create_app(
     application.include_router(manual_router(knowledge))
     application.include_router(fleet_router(adapter, past_requests))
     application.include_router(health_router(source, store, knowledge))
+
+    @application.api_route(
+        "/api/{path:path}",
+        methods=["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"],
+        include_in_schema=False,
+    )
+    async def unknown_api_path(path: str) -> None:
+        """Неизвестный путь API отвечает общим конвертом ошибки, а не ответом раздачи статики."""
+        raise ApiError(404, "not_found", "Такого пути API нет.")
+
     application.mount("/", StaticFiles(directory=WEB_ROOT, html=True), name="web")
     return application
 

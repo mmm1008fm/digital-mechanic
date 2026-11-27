@@ -151,3 +151,22 @@ def test_mutating_a_previously_seen_result_id_is_rejected(tmp_path):
         assert response.status_code == 502
         adapter.response = original
         assert client.get(ANOMALY).json()["diagnostic"] == original
+
+
+@pytest.mark.parametrize(("method", "path"), [("GET", "/api/unknown"), ("POST", "/api/vehicles/x/unknown/y")])
+def test_unknown_api_path_uses_error_envelope(client, method, path):
+    response = client.request(method, path)
+    assert response.status_code == 404
+    assert response.json() == {"error": {"code": "not_found", "message": "Такого пути API нет.", "retryable": False}}
+
+
+def test_normal_message_allows_operation(client):
+    view = client.get(f"{SESSIONS}/demo-session-001").json()
+    assert view["state"] == "normal" and "Эксплуатацию можно продолжать" in view["message"]
+
+
+def test_health_and_screen_are_served(client):
+    health = client.get("/api/health").json()
+    assert health["status"] == "ok"
+    assert {check["name"]: check["status"] for check in health["checks"]}["diagnostics"] == "ok"
+    assert client.get("/").status_code == 200

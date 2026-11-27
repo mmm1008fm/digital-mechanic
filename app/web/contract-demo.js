@@ -73,7 +73,7 @@
     if (diagnostic.status === "check_failed" || diagnostic.audio_quality.status === "fail") state = "retry_recording";
     else if (diagnostic.audio_quality.status === "unknown") state = "review_recording";
     const messages = {
-      normal: "В этой записи модель не выявила значимых отклонений.",
+      normal: "В этой записи модель не выявила значимых отклонений. Эксплуатацию можно продолжать.",
       anomaly: "Модель обнаружила акустическое отклонение. Причину нужно проверить.",
       retry_recording: "Проверка не дала пригодного результата. Повторите запись.",
       review_recording: "Уточните качество записи или запишите двигатель повторно.",
