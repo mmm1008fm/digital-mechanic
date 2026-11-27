@@ -522,15 +522,15 @@ h1, #result-body > .status strong, .answer > h3 { letter-spacing: -0.02em; }
    у стрелки свой отступ, колонка машины шире, подпись и кнопка страницы стоят на одной линии. */
 select {
   -webkit-appearance: none; appearance: none; text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
-  padding: 0 48px 0 var(--gap);
+  padding: 0 44px 0 14px; font-size: 0.95rem;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1.5l6 6 6-6' fill='none' stroke='%23cdc9c1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-position: right 18px center; background-size: 14px 9px;
+  background-repeat: no-repeat; background-position: right 16px center; background-size: 14px 9px;
 }
 @media (min-width: 900px) {
-  .layout { grid-template-columns: 340px minmax(0, 1fr); }
+  .layout { grid-template-columns: 360px minmax(0, 1fr); }
 }
 @media (min-width: 1280px) {
-  .layout { grid-template-columns: 340px minmax(0, 1.1fr) minmax(0, 1fr); }
+  .layout { grid-template-columns: 360px minmax(0, 1.1fr) minmax(0, 1fr); }
 }
 .citation-meta { align-items: center; gap: 6px var(--gap); }
 .citation-meta .printed { line-height: var(--tap-min); }
@@ -542,8 +542,8 @@ select {
   background-position: right 16px center; background-size: 16px; padding-right: 48px; padding-left: 16px;
   text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
 }
-@media (min-width: 900px) { .layout { grid-template-columns: 340px minmax(0, 1fr); } }
-@media (min-width: 1280px) { .layout { grid-template-columns: 340px minmax(0, 1.1fr) minmax(0, 1fr); } }
+@media (min-width: 900px) { .layout { grid-template-columns: 360px minmax(0, 1fr); } }
+@media (min-width: 1280px) { .layout { grid-template-columns: 360px minmax(0, 1.1fr) minmax(0, 1fr); } }
 .citation-meta { gap: 6px 14px; }
 .citation-meta .page-link { margin-left: 0; }
 
@@ -566,3 +566,17 @@ h2 { font-family: var(--font-head); font-size: 0.95rem; font-weight: 500; text-t
 .status-icon { background: none; color: var(--tone); width: auto; height: auto; border-radius: 0; font-size: 1.6rem; }
 h1, h2, h3 { text-wrap: balance; }
 #result-body > .status strong, .tile strong, .num { font-variant-numeric: tabular-nums; }
+
+/* Длинные подписи переносятся, а не выталкивают экран вбок (на 390 px метка «нет в реестре» была шире панели на 7 px). */
+.citation-meta .badge, .claim-head .badge, .quality-head .badge { white-space: normal; overflow-wrap: anywhere; }
+
+/* Зазоры (27.11): значок статуса стоит рядом с текстом, карточка выдержки отделена от абзаца, подписи не прилипают к тексту. */
+.status { gap: var(--gap); align-items: flex-start; }
+.status-icon { flex: none; width: 1.2ch; margin-top: 0.15em; text-align: center; }
+#result-body > .status { padding: var(--gap-l); margin-bottom: var(--gap-l); }
+.citations { margin-top: var(--gap); gap: var(--gap); }
+.excerpt { margin-bottom: var(--gap-s); }
+.claim { padding: var(--gap-l) 0; }
+.claims > .claim:first-child { padding-top: var(--gap-s); }
+.observations { margin-top: var(--gap-s); }
+.metrics { margin-top: var(--gap-s); row-gap: 4px; }
