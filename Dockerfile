@@ -13,6 +13,8 @@ RUN --mount=from=ghcr.io/astral-sh/uv:0.13.10,source=/uv,target=/bin/uv \
     uv sync --locked --no-dev
 
 COPY app ./app
+# Эталон вопросов и скрипты замера: без них страница «Качество ответов» сообщает, что эталона нет.
+COPY quality ./quality
 RUN groupadd --system --gid 10001 mechanic \
     && useradd --system --uid 10001 --gid 10001 --home-dir /app --no-create-home mechanic \
     && mkdir data && chown mechanic:mechanic data
