@@ -17,6 +17,7 @@ from app.api.chat import chat_router
 from app.api.diagnostics import diagnostic_router
 from app.api.errors import ApiError, error_response
 from app.api.fleet import fleet_router
+from app.api.health import health_router
 from app.api.manuals import ManualNotFound, ManualUnavailable, manual_router
 from app.api.questions import question_router
 from app.api.workorders import workorder_router
@@ -64,6 +65,8 @@ def create_app(
     if adapter is None:
         adapter = NeuroDvsAdapter.from_environment() if os.environ.get("MOCK_ML_URL") else DemoAdapter()
     demo = isinstance(adapter, DemoAdapter)
+    # Проба готовности различает режим по исходному адаптеру, до обёртки отсева.
+    source = adapter
     adapter = ScreenedAdapter(adapter)
     if db_path is None:
         db_path = Path(os.environ.get("DIGITAL_MECHANIC_DB", "data/digital-mechanic.sqlite3"))
@@ -148,6 +151,7 @@ def create_app(
     application.include_router(chat_router(agent))
     application.include_router(manual_router(knowledge))
     application.include_router(fleet_router(adapter, past_requests))
+    application.include_router(health_router(source, store, knowledge))
     application.mount("/", StaticFiles(directory=WEB_ROOT, html=True), name="web")
     return application
 
