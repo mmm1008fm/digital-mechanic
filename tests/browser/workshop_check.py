@@ -53,6 +53,10 @@ for name, palette in themes.items():
             value = ratio(palette[front], palette[back])
             check(value >= floor, f"{name} тема, {kind} {front} на {back}: {value:.1f}:1 (нужно {floor:g})")
 check(not re.search(r"box-shadow|gradient\(", CSS), "в стилях нет теней и градиентов")
+check(
+    not re.search(r"system-ui|\bInter\b|Montserrat|Poppins|Manrope|Gilroy|\bRoboto\b|@font-face|fonts\.googleapis", CSS, re.IGNORECASE),
+    "шрифт спокойный системный: нет модных геометрических гротесков, system-ui и подключаемых веб-шрифтов",
+)
 literals = re.findall(r"#[0-9a-fA-F]{3,6}\b", CSS[CSS.index("* { box-sizing") :].split("@media print")[0])
 check(not literals, f"цвета заданы только токенами (литералов вне токенов: {len(literals)})")
 
