@@ -48,6 +48,8 @@ const state = {
   chat: new URLSearchParams(location.search).get("demo") === "contract" ? false : null,
   // Прошлые реплики этого сеанса для помощника: сообщения механика и тексты ответов сервера.
   history: [],
+  // Пояснения сервера, уже показанные в этом сеансе.
+  notices: new Set(),
   orderBusy: false,
 };
 
@@ -232,16 +234,55 @@ async function checkPage(citation, node) {
   }
 }
 
-function renderAnswer(answer, question) {
+// Строка таблицы приходит как «Таблица 3. Название. Параметр: …; Значение: …; Ед.: …; Условие: …».
+// На экране она раскладывается на подписанные значения, чтобы число и единицу было видно сразу.
+const TABLE_ROW = /^(Таблица\s+[0-9.]+\.\s[^:;]*?\.)\s+(.+)$/;
+
+function claimText(text) {
+  const found = TABLE_ROW.exec(text);
+  const pairs = found
+    ? found[2].split(/;\s+/).map((part) => /^([^:]{1,40}):\s*(.+)$/.exec(part)).filter(Boolean)
+    : [];
+  if (!found || pairs.length < 2 || pairs.length !== found[2].split(/;\s+/).length) {
+    return el("p", { class: "claim-text" }, text);
+  }
+  return el("div", { class: "claim-text claim-row" },
+    el("p", { class: "claim-caption" }, found[1]),
+    el("dl", { class: "claim-cells" }, pairs.map((pair) =>
+      el("div", {}, el("dt", {}, pair[1]), el("dd", {}, pair[2])))));
+}
+
+// Вывод сравнения с допуском — главный ответ: показывается первым и крупно, цветом, словом и значком.
+function verdictBox(claim) {
+  const inside = /:\s*в допуске/.test(claim.text);
+  return el("div", { class: `verdict ${inside ? "verdict-ok" : "verdict-bad"}`, "data-verdict": inside ? "inside" : "outside" },
+    el("span", { class: "status-icon", "aria-hidden": "true" }, inside ? "✓" : "!"),
+    el("p", {}, claim.text));
+}
+
+// `brief` — заключение по сеансу: сразу видны все риски, первая причина и первая проверка,
+// остальное раскрывается одной кнопкой. Риск не сворачивается никогда.
+function renderAnswer(answer, question, brief = false) {
   const [label, css] = DISPOSITION_LABELS[answer.disposition] || [answer.disposition, "badge-muted"];
   const byId = new Map((answer.citations || []).map((item) => [item.citation_id, item]));
-  const claims = (answer.claims || []).map((claim) => {
+  const source = answer.claims || [];
+  const seen = new Set();
+  const main = new Set(source.filter((claim) => {
+    if (claim.kind === "risk") return true;
+    if ((claim.kind === "cause" || claim.kind === "check") && !seen.has(claim.kind)) {
+      seen.add(claim.kind);
+      return true;
+    }
+    return false;
+  }));
+  const verdict = source.find((claim) => claim.kind === "check" && claim.text.startsWith("Измерено "));
+  const claims = source.filter((claim) => claim !== verdict).map((claim) => {
     const [kindLabel, kindCss] = KIND_LABELS[claim.kind] || [claim.kind, "badge-muted"];
     const cited = (claim.citation_ids || []).map((id) => byId.get(id)).filter(Boolean);
     return el(
       "li",
-      { class: "claim" },
-      el("div", { class: "claim-head" }, badge(kindLabel, kindCss), el("p", { class: "claim-text" }, claim.text)),
+      { class: "claim", "data-kind": claim.kind, "data-main": main.has(claim) ? "1" : null },
+      el("div", { class: "claim-head" }, badge(kindLabel, kindCss), claimText(claim.text)),
       cited.length
         ? el("ul", { class: "citations" }, cited.map((item) => renderCitation(item, claim.text)))
         : el("p", { class: "hint" }, claim.kind === "observation"
@@ -254,10 +295,29 @@ function renderAnswer(answer, question) {
     "article",
     { class: "answer", "data-disposition": answer.disposition },
     question ? el("p", { class: "answer-question" }, question) : null,
-    badge(label, css),
-    answer.message ? el("p", { class: "answer-message" }, answer.message) : null,
-    claims.length ? el("ul", { class: "claims" }, claims) : null,
+    // В заключении по сеансу сначала идут сами утверждения со страницами, пояснение сервера — после них.
+    brief && answer.disposition === "answer" ? null : badge(label, css),
+    verdict ? verdictBox(verdict) : null,
+    brief && answer.disposition === "answer" ? null
+      : answer.message ? el("p", { class: verdict ? "answer-message hint" : "answer-message" }, answer.message) : null,
+    ...claimBlocks(claims, brief && source.length > 4 && main.size > 0 && main.size < source.length),
+    brief && answer.disposition === "answer" && answer.message ? el("p", { class: "hint brief-note" }, answer.message) : null,
   );
+}
+
+function claimBlocks(claims, split) {
+  if (!claims.length) return [];
+  if (!split) return [el("ul", { class: "claims" }, claims)];
+  // Риск первым: его нельзя пропустить.
+  const shown = claims.filter((node) => node.dataset.main)
+    .sort((left, right) => Number(right.dataset.kind === "risk") - Number(left.dataset.kind === "risk"));
+  const rest = claims.filter((node) => !node.dataset.main);
+  return [
+    el("ul", { class: "claims" }, shown),
+    el("details", { class: "more-claims" },
+      el("summary", {}, `Ещё из руководства и диагностики: ${rest.length}`),
+      el("ul", { class: "claims" }, rest)),
+  ];
 }
 
 // ---------- Контекст: машина и сеанс ----------
@@ -273,6 +333,7 @@ function resetContext() {
   state.asking = false;
   state.orderBusy = false;
   state.history = [];
+  state.notices = new Set();
   $("hints").hidden = true;
   $("hints").replaceChildren();
   stopVoice();
@@ -401,7 +462,7 @@ function renderSession() {
     parts.push(
       el("p", {}, "Сначала проверьте качество записи вручную или запишите двигатель повторно. Заключение и заявка недоступны."),
       el("div", { class: "actions" },
-        el("button", { class: "button", type: "button", onclick: showRetryInstruction }, "Повторить запись")),
+        el("button", { class: "button primary", type: "button", onclick: showRetryInstruction }, "Повторить запись")),
       el("div", { id: "retry-instruction" }),
     );
   } else {
@@ -411,21 +472,23 @@ function renderSession() {
     }
     if (view.state === "anomaly") {
       const title = diagnostic.anomaly_title || view.anomaly_title || null;
+      // Сразу под статусом: что услышала диагностика, одной строкой цифры, и напоминание, что это не диагноз.
       parts.push(
         title ? el("p", { class: "anomaly-title" }, el("strong", {}, title)) : null,
-        el("div", { class: "metrics" },
-          diagnostic.anomaly_code ? badge(`Код: ${diagnostic.anomaly_code}`, "badge-warn") : null,
-          el("span", {}, `Оценка отклонения ${percent(diagnostic.anomaly_score)}`),
-          el("span", {}, `Уверенность модели ${percent(diagnostic.confidence)}`)),
-        el("h3", {}, "Наблюдение ML"),
-        diagnostic.observations.length
-          ? el("ul", { class: "observations" }, diagnostic.observations.map((text) => el("li", {}, text)))
-          : el("p", { class: "hint" }, "Модель не передала описание наблюдения."),
-        el("p", { class: "hint" }, "Это кандидат на неисправность, а не подтверждённый дефект."),
+        el("div", { class: "heard" },
+          el("p", { class: "heard-label" }, "Диагностика услышала"),
+          diagnostic.observations.length
+            ? el("ul", { class: "observations" }, diagnostic.observations.map((text) => el("li", {}, text)))
+            : el("p", { class: "hint" }, "Модель не передала описание наблюдения."),
+          el("div", { class: "metrics" },
+            diagnostic.anomaly_code ? badge(`Код: ${diagnostic.anomaly_code}`, "badge-warn") : null,
+            el("span", {}, `Оценка отклонения ${percent(diagnostic.anomaly_score)}`),
+            el("span", {}, `Уверенность модели ${percent(diagnostic.confidence)}`))),
+        el("p", { class: "candidate-note" }, "Это кандидат на неисправность, а не подтверждённый дефект. Решение за механиком после проверок."),
       );
     }
     if (view.assessment) {
-      parts.push(el("h3", {}, "Предположения и проверки"), renderAnswer(view.assessment));
+      parts.push(el("h3", {}, "Что говорит руководство"), renderAnswer(view.assessment, null, true));
     } else if (view.state === "anomaly") {
       parts.push(el("p", { class: "hint" }, "Заключение по руководству пока не сформировано. Задайте вопрос ниже."));
     }
@@ -625,7 +688,8 @@ function renderChatReply(reply, question) {
   const extras = [
     el("p", { class: "chat-mode" },
       badge(reply.mode === "agent" ? "Ответил помощник" : "Без языковой модели", reply.mode === "agent" ? "badge-ok" : "badge-muted")),
-    reply.notice ? el("p", { class: "hint chat-notice" }, reply.notice) : null,
+    // Одно и то же пояснение сервера показывается в сеансе один раз, дальше остаётся только пометка режима.
+    reply.notice && !state.notices.has(reply.notice) ? el("p", { class: "hint chat-notice" }, reply.notice) : null,
     tools.length ? el("ul", { class: "chat-tools hint" }, tools) : null,
     reply.preview
       ? el("p", { class: "chat-preview" },
@@ -642,6 +706,7 @@ function renderChatReply(reply, question) {
 
 // Предпросмотр из чата становится текущим: подтверждение и правки идут обычным путём блока заявки.
 function applyChatReply(reply, question) {
+  if (reply.notice) state.notices.add(reply.notice);
   state.history.push({ role: "user", content: question });
   if (reply.answer && reply.answer.message) state.history.push({ role: "assistant", content: reply.answer.message });
   state.history = state.history.slice(-HISTORY_LIMIT);

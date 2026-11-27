@@ -22,7 +22,7 @@ CAPTION = """
     box = document.createElement('div');
     box.id = 'demo-caption';
     box.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);max-width:1000px;'
-      + 'background:rgba(20,30,26,.94);color:#fff;font:600 20px/1.35 system-ui,sans-serif;padding:12px 20px;'
+      + 'background:rgba(20,30,26,.94);color:#fff;font:600 20px/1.35 Arial,sans-serif;padding:12px 20px;'
       + 'border-radius:12px;z-index:9999;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.35);pointer-events:none';
     document.body.append(box);
   }
