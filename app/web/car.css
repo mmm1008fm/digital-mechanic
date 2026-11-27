@@ -220,3 +220,27 @@
 .car .hints > .hint-chip:first-of-type { border-top: 1.5px solid var(--box); border-radius: 8px 8px 0 0; }
 .car .hints > .hint-chip:last-of-type { border-radius: 0 0 8px 8px; }
 .car .hints > .hint-chip:only-of-type { border-radius: 8px; }
+
+/* Размеры по пропорциям эталона (ширина 390): заголовок 26, строки 18 и 14, иконки 24. */
+.home h1 { font-size: 26px; }
+.home-line { font-size: 15px; margin-top: 8px; }
+.home-line .pick-dot { width: 10px; height: 10px; }
+.session-pick { font-size: 14px; }
+.hero { height: 240px; margin-top: 12px; }
+.quick { margin-top: 12px; }
+.quick-btn svg { width: 25px; height: 25px; }
+.rows { margin-top: 18px; }
+.row { min-height: 64px; gap: 16px; grid-template-columns: 24px minmax(0, 1fr) 14px; }
+.row > svg { width: 22px; height: 22px; }
+.row > svg:last-child { width: 14px; height: 14px; }
+.row-title { font-size: 18px; }
+.row-sub { font-size: 14px; }
+.model-mark { font-size: 18px; }
+.home-gray { font-size: 14px; }
+.screen-head h2 { font-size: 18px; }
+.hist-top h3 { font-size: 20px; }
+.hist-big { font-size: 40px; }
+.boxlist li { font-size: 16px; min-height: 48px; }
+.car .hint-chip { font-size: 16px; }
+.pill.away { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) { .pill { transition: visibility 0s; } }

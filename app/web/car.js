@@ -261,6 +261,8 @@
       if (!best) return;
       const key = map[best[0]] || "home";
       pills.forEach((p) => p.classList.toggle("on", p.dataset.pill === key));
+      // Как в образце: на главном экране машины таблетки нет, она появляется во внутренних разделах.
+      document.querySelector(".pill").classList.toggle("away", best[0] === "home");
     }, { threshold: [0, 0.25, 0.5, 0.75, 1] });
     ["home", "scr-nodes", "scr-history", "scr-ask"].forEach((id) => $(id) && observer.observe($(id)));
   }
