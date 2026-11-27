@@ -509,3 +509,12 @@ a.button { text-decoration: none; display: inline-flex; align-items: center; }
 .workshop .facts-fold .facts { margin: 0; }
 .workshop .facts-fold > summary { text-decoration: underline; text-underline-offset: 3px; width: fit-content; }
 .workshop .facts-fold > summary:focus-visible, .workshop select:focus-visible, .workshop textarea:focus-visible, .workshop a:focus-visible, .workshop button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+/* Очень узкий экран (увеличение до 200 процентов): значок над текстом, заголовок меньше, поля не вылезают. */
+@media (max-width: 300px) {
+  .workshop #result-body > .status { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; padding: var(--gap); }
+  .workshop #result-body > .status strong { font-size: 1.25rem; overflow-wrap: break-word; hyphens: auto; }
+  .workshop .layout, .workshop .meta, .workshop .footer-link { padding-left: var(--gap-s); padding-right: var(--gap-s); }
+  .workshop .ask-buttons { grid-template-columns: 1fr; }
+  .workshop select, .workshop textarea, .workshop .field { min-width: 0; max-width: 100%; }
+}
