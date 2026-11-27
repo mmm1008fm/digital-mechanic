@@ -188,7 +188,10 @@ function renderAnswer(answer, question) {
       el("div", { class: "claim-head" }, badge(kindLabel, kindCss), el("p", { class: "claim-text" }, claim.text)),
       cited.length
         ? el("ul", { class: "citations" }, cited.map((item) => renderCitation(item, claim.text)))
-        : el("p", { class: "hint" }, "Источник не указан. Утверждение не подтверждено руководством."),
+        : el("p", { class: "hint" }, claim.kind === "observation"
+          // Наблюдение приходит от сервиса диагностики, страницы руководства у него и не должно быть.
+          ? "Это данные диагностики, а не руководства."
+          : "Источник не указан. Утверждение не подтверждено руководством."),
     );
   });
   return el(
