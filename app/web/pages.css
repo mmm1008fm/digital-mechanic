@@ -80,7 +80,7 @@
 
 /* Качество: хорошие показатели не показываем, остаются промахи и критические ошибки. */
 .quality .tile-good:not([data-tile="critical"]) { display: none; }
-.quality .tiles ~ .hint ~ .hint { display: none; }
+.quality .tiles ~ .hint ~ .hint { color: var(--muted); }
 .quality .quality-outcome { display: none; }
 .quality .row-ok .quality-claims, .quality .row-ok .hint:last-child, .quality .row-ok > .hint { display: none; }
 .quality .row-miss .quality-claims { display: none; }
