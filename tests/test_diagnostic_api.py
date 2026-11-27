@@ -26,14 +26,15 @@ def client(tmp_path):
 
 
 def test_demo_vehicle_and_session_catalog(client):
+    card = dict.fromkeys(("garage_no", "make", "model", "vehicle_type", "fuel"))
     assert client.get("/api/vehicles").json() == {
-        "items": [{"vehicle_id": VEHICLE, "engine_model": "УЧ-ДВС-А", "label": "Учебная машина 01"}]
+        "items": [{"vehicle_id": VEHICLE, "engine_model": "УЧ-ДВС-А", "label": "Учебная машина 01"} | card]
     }
     response = client.get(SESSIONS)
     assert response.status_code == 200
-    assert [item["session_id"] for item in response.json()["items"]] == [
-        f"demo-session-{number:03d}" for number in range(1, 6)
-    ]
+    items = response.json()["items"]
+    assert [item["session_id"] for item in items] == [f"demo-session-{number:03d}" for number in range(1, 6)]
+    assert all(item["checked_at"] is None for item in items)
 
 
 @pytest.mark.parametrize(
@@ -61,6 +62,7 @@ def test_diagnostic_states(client, number, status, state, can_preview):
         assert view["assessment"] is None
     assert view["can_preview"] is can_preview
     assert view["message"]
+    assert all(diagnostic[field] is None for field in ("anomaly_title", "failure_reason", "checked_at"))
     if state in ("retry_recording", "review_recording"):
         assert diagnostic["observations"] == []
         assert all(diagnostic[field] is None for field in ("anomaly_code", "anomaly_score", "confidence"))
