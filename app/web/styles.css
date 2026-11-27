@@ -221,7 +221,7 @@ select:focus, textarea:focus, input:focus, .button:focus-visible, a:focus-visibl
 
 .answer { border-top: var(--border) solid var(--line-soft); padding-top: var(--gap); margin-top: var(--gap-l); }
 .answer-question { font-weight: 800; font-size: var(--fs-l); margin: 0 0 var(--gap-s); }
-.answer-message { margin: var(--gap-s) 0; font-size: var(--fs-l); }
+.answer-message { margin: var(--gap-s) 0; }
 
 .claims { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--gap); }
 .claim { border: var(--border) solid var(--line-soft); border-radius: 8px; padding: var(--gap); }
@@ -363,7 +363,7 @@ a.button { text-decoration: none; display: inline-flex; align-items: center; }
 .heard-label { margin: 0; font-size: var(--fs-small); font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .heard .observations { margin: 4px 0 var(--gap-s); padding-left: 20px; }
 .heard .metrics { margin: 0; }
-.candidate-note { margin: var(--gap-s) 0 0; font-weight: 700; color: var(--warn); }
+.candidate-note { margin: var(--gap-s) 0 0; font-weight: 600; color: var(--warn); font-size: 1rem; }
 .brief-note { margin-top: var(--gap); }
 
 /* Телефон: сначала выбор машины и сеанса, сразу за ним статус. Справочные поля уходят в конец страницы. */
@@ -382,3 +382,28 @@ a.button { text-decoration: none; display: inline-flex; align-items: center; }
   .topbar { padding: var(--gap-s) var(--gap); }
   .topbar .subtitle { display: none; }
 }
+
+/* Главный ответ: вывод сравнения с допуском. Цвет, слово и значок. */
+.verdict { display: flex; gap: var(--gap); align-items: center; border-radius: var(--radius); padding: var(--gap) var(--gap-l); margin: var(--gap-s) 0; }
+.verdict p { margin: 0; font-size: var(--fs-xl); font-weight: 800; line-height: 1.25; }
+.verdict .status-icon { width: 48px; height: 48px; font-size: 1.7rem; border-width: 3px; }
+.verdict-ok { background: var(--ok-solid); color: var(--ok-solid-ink); }
+.verdict-bad { background: var(--bad-solid); color: var(--bad-solid-ink); }
+
+/* Строка таблицы руководства: подписи мелко, значения крупно. */
+.claim-row { display: grid; gap: var(--gap-s); }
+.claim-caption { margin: 0; font-size: var(--fs-small); color: var(--muted); font-weight: 600; }
+.claim-cells { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--gap-s) var(--gap); }
+.claim-cells div { min-width: 0; }
+.claim-cells dt { font-size: var(--fs-small); color: var(--muted); }
+.claim-cells dd { margin: 0; font-size: var(--fs-l); font-weight: 700; overflow-wrap: anywhere; }
+.chat-mode { display: inline-block; margin: 0 var(--gap-s) 6px 0; }
+.answer > .badge { vertical-align: top; }
+@media (max-width: 899px) {
+  .verdict { padding: var(--gap); }
+  .verdict p { font-size: var(--fs-l); }
+  #result-body > .status p { font-size: 1.05rem; }
+}
+.quality { grid-template-columns: minmax(0, 1fr); }
+.quality > *, .quality-row, .tile, .quality-head > * { min-width: 0; }
+.quality-claims li, .quality-question { overflow-wrap: anywhere; }
