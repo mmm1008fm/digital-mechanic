@@ -22,66 +22,41 @@
     { id: "pan", name: "Масляный поддон", re: /поддон|уровень масла|давление масла/i },
   ];
 
-  // ---------- Двигатель сбоку: главный экран ----------
-  const CYL = [96, 152, 208, 264];
-  function sideView(active) {
-    const part = (id, ...kids) => svg("g", { "data-part": id, class: active.has(id) ? "on" : "off" }, ...kids);
-    const root = svg("svg", { viewBox: "0 0 360 210", class: "engine side", role: "img",
-      "aria-label": "Двигатель сбоку" + (active.size ? `. Отмечено: ${names(active)}` : "") },
-      // ремень и шкивы спереди, всегда спокойным контуром
-      svg("g", { class: "base" },
-        svg("circle", { cx: 40, cy: 150, r: 20 }), svg("circle", { cx: 40, cy: 150, r: 7 }),
-        svg("circle", { cx: 46, cy: 58, r: 14 }), svg("circle", { cx: 26, cy: 104, r: 9 }),
-        svg("path", { d: "M33 47 L17 102 L22 140 M59 62 L60 150" }),
-        svg("rect", { x: 316, y: 92, width: 20, height: 92, rx: 4 }),
-        svg("rect", { x: 70, y: 96, width: 246, height: 66, rx: 6, class: "block" }),
-        svg("path", { d: "M96 34 h168 M110 26 h140" , class: "thin" })),
-      part("pan", svg("path", { d: "M82 162 H304 L292 192 Q289 198 281 198 H105 Q97 198 94 192 Z" })),
-      part("pistons", ...CYL.map((x) => svg("rect", { x: x - 18, y: 104, width: 36, height: 26, rx: 3 })),
-        ...CYL.map((x) => svg("path", { d: `M${x} 130 V146` }))),
-      part("crank", svg("path", { d: "M84 148 H302" }), ...CYL.map((x) => svg("circle", { cx: x, cy: 148, r: 5 }))),
-      part("head", svg("rect", { x: 74, y: 66, width: 238, height: 30, rx: 4 })),
-      part("valves", ...CYL.flatMap((x) => [x - 9, x + 9].map((v) => svg("path", { d: `M${v} 70 V90 M${v - 5} 90 H${v + 5}` })))),
-      part("cam", svg("path", { d: "M80 66 V50 Q80 38 92 38 H294 Q306 38 306 50 V66 Z" }),
-        svg("path", { d: "M92 52 H294" }), ...CYL.map((x) => svg("circle", { cx: x, cy: 52, r: 4 }))),
-    );
-    const marks = { valves: [152, 80], head: [236, 81], cam: [180, 52], pistons: [208, 117], crank: [124, 148], pan: [194, 180] };
-    active.forEach((id) => root.append(dot(...marks[id])));
-    return root;
+  // ---------- Двигатель: готовая иллюстрация разреза (Wikimedia Commons, CC BY-SA 3.0, см. docs/credits.md) ----------
+  // Красные пометки накладываются поверх по координатам узлов в пикселях картинки 329×558.
+  const IMG = { src: "img/engine-cutaway.png", w: 329, h: 558 };
+  const SPOTS = {
+    valves: [[129, 139], [199, 139]],
+    cam: [[86, 30], [250, 30]],
+    head: [[272, 84]],
+    pistons: [[166, 205]],
+    crank: [[172, 478]],
+    pan: [[40, 505]],
+  };
+
+  function engine(active, kind) {
+    const wrap = document.createElement("div");
+    wrap.className = `engine-wrap ${kind}`;
+    const img = document.createElement("img");
+    img.src = IMG.src; img.alt = ""; img.width = IMG.w; img.height = IMG.h; img.decoding = "async";
+    const overlay = svg("svg", { viewBox: `0 0 ${IMG.w} ${IMG.h}`, class: "engine-marks", role: "img",
+      "aria-label": "Разрез двигателя" + (active.size ? `. Отмечено: ${names(active)}` : "") });
+    active.forEach((id) => (SPOTS[id] || []).forEach(([x, y]) => {
+      overlay.append(kind === "top" ? wave(x, y) : dot(x, y));
+    }));
+    wrap.append(img, overlay);
+    return wrap;
   }
+  const sideView = (active) => engine(active, "side");
+  const topView = (active) => engine(active, "top");
 
   function dot(x, y) {
-    return svg("g", { class: "mark" }, svg("circle", { cx: x, cy: y, r: 11, class: "halo" }), svg("circle", { cx: x, cy: y, r: 5 }));
-  }
-
-  // ---------- Двигатель сверху: экран узлов ----------
-  const ROWS = [112, 174, 236, 298];
-  function topView(active) {
-    const part = (id, ...kids) => svg("g", { "data-part": id, class: active.has(id) ? "on" : "off" }, ...kids);
-    const root = svg("svg", { viewBox: "0 0 240 400", class: "engine top", role: "img",
-      "aria-label": "Двигатель сверху" + (active.size ? `. Отмечено: ${names(active)}` : "") },
-      part("pan", svg("rect", { x: 36, y: 56, width: 168, height: 300, rx: 22, class: "dashed" })),
-      svg("g", { class: "base" },
-        svg("rect", { x: 70, y: 18, width: 100, height: 34, rx: 17 }),
-        svg("circle", { cx: 98, cy: 35, r: 11 }), svg("circle", { cx: 142, cy: 35, r: 11 }),
-        svg("rect", { x: 72, y: 356, width: 96, height: 22, rx: 11 })),
-      part("head", svg("rect", { x: 56, y: 64, width: 128, height: 284, rx: 14 })),
-      part("cam", ...[88, 152].map((x) => svg("path", { d: `M${x} 78 V334` })),
-        ...ROWS.flatMap((y) => [88, 152].map((x) => svg("ellipse", { cx: x, cy: y, rx: 6, ry: 9 })))),
-      part("pistons", ...ROWS.map((y) => svg("circle", { cx: 120, cy: y, r: 22 }))),
-      part("valves", ...ROWS.flatMap((y) => [[-9, -9], [9, -9], [-9, 9], [9, 9]].map(([dx, dy]) =>
-        svg("circle", { cx: 120 + dx, cy: y + dy, r: 4 })))),
-      part("crank", svg("path", { d: "M120 64 V356", class: "dashed" })),
-    );
-    // Отметка неисправного узла: звуковая волна, диагноз ведь акустический.
-    const spots = { valves: [[120, 112], [120, 174]], head: [[70, 205]], cam: [[152, 236]], pistons: [[120, 236]], crank: [[120, 330]], pan: [[46, 300]] };
-    active.forEach((id) => spots[id].forEach(([x, y]) => root.append(wave(x, y))));
-    return root;
+    return svg("g", { class: "mark" }, svg("circle", { cx: x, cy: y, r: 22, class: "halo" }), svg("circle", { cx: x, cy: y, r: 9 }));
   }
 
   function wave(x, y) {
-    const d = [-7, 0, 7].map((dx) => `M${x + dx} ${y - 9} q4 4.5 0 9 q-4 4.5 0 9`).join(" ");
-    return svg("path", { d, class: "wave" });
+    const d = [-12, 0, 12].map((dx) => `M${x + dx} ${y - 16} q7 8 0 16 q-7 8 0 16`).join(" ");
+    return svg("g", { class: "mark" }, svg("circle", { cx: x, cy: y, r: 30, class: "halo" }), svg("path", { d, class: "wave" }));
   }
 
   const names = (active) => {
