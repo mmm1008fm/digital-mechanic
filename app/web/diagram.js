@@ -60,9 +60,22 @@
     return new Set(PARTS.filter((p) => p.re.test(text)).map((p) => p.id));
   }
 
+  // Код и оценки модели нужны не всем: прячем за одну строку (раскрытие не глубже одного уровня).
+  function foldMetrics(body) {
+    const metrics = body.querySelector(".heard > .metrics");
+    if (!metrics) return;
+    const fold = document.createElement("details");
+    fold.className = "metrics-fold";
+    const sum = document.createElement("summary");
+    sum.textContent = "Код и оценки модели";
+    metrics.before(fold);
+    fold.append(sum, metrics);
+  }
+
   function render() {
     const body = document.getElementById("result-body");
     if (!body) return;
+    foldMetrics(body);
     const old = body.querySelector(".machine");
     const heading = [...body.children].find((n) => n.tagName === "H3");
     const status = body.querySelector(":scope > .status");

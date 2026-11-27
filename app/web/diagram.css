@@ -16,3 +16,6 @@
 .machine { margin-top: var(--gap); }
 @media (prefers-reduced-motion: no-preference) { .machine { animation: machine-in .2s ease-out; } }
 @keyframes machine-in { from { opacity: 0; } to { opacity: 1; } }
+.metrics-fold { margin-top: var(--gap-s); font-size: var(--fs-small); color: var(--muted); }
+.metrics-fold > summary { cursor: pointer; min-height: var(--tap-min); display: flex; align-items: center; width: fit-content; text-decoration: underline; text-underline-offset: 3px; }
+.metrics-fold[open] > summary { min-height: 0; margin-bottom: var(--gap-s); }

@@ -502,7 +502,7 @@ a.button { text-decoration: none; display: inline-flex; align-items: center; }
 .workshop .answer-time { margin-top: var(--gap-s); }
 
 /* Размеры в rem: текст растёт вместе с настройкой размера шрифта в системе. Поле вопроса одна строка, подсказки под ним. */
-.workshop #question { min-height: calc(var(--tap-min) + 8px); resize: vertical; }
+.workshop #question { min-height: 3.5rem; resize: vertical; }
 .workshop .facts-fold { margin: 0 0 var(--gap-s); font-size: var(--fs-small); }
 .workshop .facts-fold:has(.facts[hidden]) { display: none; }
 .workshop .facts-fold > summary { cursor: pointer; min-height: var(--tap-min); display: flex; align-items: center; }
