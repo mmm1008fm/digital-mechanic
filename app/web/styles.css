@@ -419,3 +419,79 @@ p.page-mark { padding: 4px 8px; border-left: 4px solid var(--warn); }
 .fleet-history-box[hidden] { display: none; }
 .fleet-rules { padding-left: 18px; display: grid; gap: 6px; font-size: var(--fs-small); }
 a.button { text-decoration: none; display: inline-flex; align-items: center; }
+
+/* Главный экран механика, разгрузка (body.workshop). Три размера текста: 28 ответ, 17 основной, 14 второстепенное.
+   Линий нет, ряды разделены воздухом. Цвет только у состояния, риска и главной кнопки. Fleet и quality этот блок не трогает. */
+.workshop {
+  --fs-base: 17px; --fs-l: 17px; --fs-xl: 17px; --fs-small: 14px; --fs-foot: 14px; --fs-status: 28px;
+}
+@media (min-width: 900px) { .workshop { --fs-base: 17px; --fs-small: 14px; --fs-status: 28px; } }
+.workshop h2, .workshop h3 { font-size: var(--fs-base); }
+.workshop .topbar { border-bottom: 0; padding-top: var(--gap-l); padding-bottom: var(--gap-s); }
+.workshop .panel { padding: var(--gap-l) 0; }
+.workshop .panel + .panel, .workshop .context, .workshop .ask { border: 0; }
+.workshop h2 { margin-bottom: var(--gap-s); }
+.workshop .result > h2 { display: none; }
+
+/* Выбор машины и сеанса: плоские поля с серой заливкой, подпись тихо. */
+.workshop select, .workshop textarea { border: 0; background: var(--fill); }
+.workshop .field { margin-bottom: var(--gap-s); }
+.workshop .context { padding-bottom: 0; }
+
+/* Главный ответ: одна крупная строка, пояснение обычным размером. */
+.workshop #result-body > .status { padding: var(--gap-l) var(--gap); margin-bottom: var(--gap-l); }
+.workshop #result-body > .status strong { font-size: var(--fs-status); }
+.workshop #result-body > .status p { font-size: var(--fs-base); }
+.workshop .anomaly-title { font-size: var(--fs-base); }
+.workshop .heard { margin-top: var(--gap-l); }
+.workshop .heard-label, .workshop .metrics, .workshop .candidate-note { font-size: var(--fs-small); color: var(--muted); font-weight: var(--w-text); }
+.workshop .metrics .badge-warn { color: var(--muted); }
+.workshop .candidate-note { margin-top: var(--gap-s); }
+.workshop .result h3 { margin: var(--gap-xl) 0 var(--gap-s); }
+
+/* Утверждения руководства без линий. Подпись вида мелко, текст основным размером. */
+.workshop .claim, .workshop .claims > .claim:first-child { border: 0; padding: var(--gap) 0; }
+.workshop .claims > .claim:first-child { padding-top: 0; }
+.workshop .more-claims { border: 0; }
+.workshop .answer, .workshop .ask:has(#answers .answer) #answers .answer:first-child { border: 0; }
+.workshop .answer { padding-top: var(--gap-l); margin-top: 0; }
+.workshop .badge { font-size: var(--fs-small); font-weight: var(--w-text); }
+.workshop .claim[data-kind="risk"] .claim-head > .badge { font-weight: var(--w-strong); }
+.workshop .answer-question { font-weight: var(--w-strong); }
+
+/* Цитата: две строки выдержки тихим цветом, источник и страница в одной строке, без полос слева. */
+.workshop .excerpt {
+  border: 0; padding: 0; font-size: var(--fs-small);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.workshop .citation-meta { font-size: var(--fs-small); gap: 0 var(--gap-s); }
+.workshop .citation-meta .page-link { background: none; padding: 0 var(--gap-s) 0 0; font-size: var(--fs-small); text-decoration: underline; text-underline-offset: 3px; }
+.workshop .citation-meta .badge-bad { font-weight: var(--w-text); }
+.workshop .page-toggle, .workshop .button.page-toggle { font-size: var(--fs-small); }
+
+/* Порядок: заключение, затем действие (заявка), затем вопросы. */
+.workshop .result { order: 1; }
+.workshop .order { order: 2; }
+.workshop .ask { order: 3; }
+@media (min-width: 1100px) {
+  .workshop .layout { grid-template-areas: "context context" "result order" "result ask"; }
+}
+.workshop .order, .workshop .ask { padding-top: var(--gap-l); }
+.workshop .ask-buttons { grid-template-columns: 1fr auto; }
+.workshop .ask-buttons:has(#voice-button[hidden]) { grid-template-columns: 1fr; }
+.workshop #voice-button { background: none; padding: 0 var(--gap); }
+.workshop .hints::before { font-size: var(--fs-small); }
+.workshop .risk-box { padding: var(--gap); }
+
+/* Справочное внизу: одна тихая строка и пояснение. */
+.workshop .meta { max-width: 1280px; margin: 0 auto; padding: var(--gap) var(--gap-l) 0; color: var(--muted); }
+.workshop .meta .facts { margin: 0 0 var(--gap-s); font-size: var(--fs-small); }
+.workshop .meta .hint { font-size: var(--fs-small); }
+.workshop .footer-link { justify-content: flex-start; max-width: 1280px; margin: 0 auto; border: 0; padding: var(--gap-s) var(--gap-l) 32px; }
+@media (max-width: 899px) {
+  .workshop .meta { padding: var(--gap) var(--gap) 0; }
+  .workshop .footer-link { margin: 0; padding: var(--gap-s) var(--gap) var(--gap-l); border: 0; }
+  .workshop .layout { padding-bottom: 0; }
+  .workshop #result-body > .status strong { font-size: var(--fs-status); }
+  .workshop .topbar { padding: var(--gap) var(--gap) 0; }
+}
