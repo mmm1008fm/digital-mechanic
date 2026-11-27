@@ -24,14 +24,17 @@
 
   // ---------- Двигатель: готовая иллюстрация разреза (Wikimedia Commons, CC BY-SA 3.0, см. docs/credits.md) ----------
   // Красные пометки накладываются поверх по координатам узлов в пикселях картинки 329×558.
-  const IMG = { src: "img/engine-cutaway.png", w: 329, h: 558 };
+  // Общий вид целого двигателя: разрез рядного шестицилиндрового дизеля Mercedes-Benz OM 352
+  // (Wikimedia Commons, CC BY-SA 3.0 de, см. docs/credits.md), в серых тонах. Координаты в пикселях 1280×965.
+  // Распредвал у этого двигателя в блоке и на виде не показан: для него пометки нет, только подпись списком.
+  const IMG = { src: "img/engine-om352.jpg", w: 1280, h: 965 };
   const SPOTS = {
-    valves: [[129, 139], [199, 139]],
-    cam: [[86, 30], [250, 30]],
-    head: [[272, 84]],
-    pistons: [[166, 205]],
-    crank: [[172, 478]],
-    pan: [[40, 505]],
+    valves: [[515, 158], [468, 266]],
+    head: [[612, 228]],
+    pistons: [[492, 432]],
+    crank: [[522, 576]],
+    pan: [[590, 880]],
+    cam: [],
   };
 
   function engine(active, kind) {
@@ -43,7 +46,7 @@
     const ready = () => img.classList.add("is-ready");
     if (img.complete) ready(); else img.addEventListener("load", ready, { once: true });
     const overlay = svg("svg", { viewBox: `0 0 ${IMG.w} ${IMG.h}`, class: "engine-marks", role: "img",
-      "aria-label": "Разрез двигателя" + (active.size ? `. Отмечено: ${names(active)}` : "") });
+      "aria-label": "Общий вид двигателя" + (active.size ? `. Отмечено: ${names(active)}` : "") });
     active.forEach((id) => (SPOTS[id] || []).forEach(([x, y]) => {
       overlay.append(kind === "top" ? wave(x, y) : dot(x, y));
     }));
@@ -54,12 +57,12 @@
   const topView = (active) => engine(active, "top");
 
   function dot(x, y) {
-    return svg("g", { class: "mark" }, svg("circle", { cx: x, cy: y, r: 22, class: "halo" }), svg("circle", { cx: x, cy: y, r: 9 }));
+    return svg("g", { class: "mark" }, svg("circle", { cx: x, cy: y, r: 34, class: "halo" }), svg("circle", { cx: x, cy: y, r: 20 }));
   }
 
   function wave(x, y) {
-    const d = [-12, 0, 12].map((dx) => `M${x + dx} ${y - 16} q7 8 0 16 q-7 8 0 16`).join(" ");
-    return svg("g", { class: "mark" }, svg("circle", { cx: x, cy: y, r: 30, class: "halo" }), svg("path", { d, class: "wave" }));
+    const d = [-22, 0, 22].map((dx) => `M${x + dx} ${y - 30} q13 15 0 30 q-13 15 0 30`).join(" ");
+    return svg("g", { class: "mark" }, svg("circle", { cx: x, cy: y, r: 56, class: "halo" }), svg("path", { d, class: "wave" }));
   }
 
   const names = (active) => {
@@ -92,6 +95,12 @@
     lastKey = key;
 
     $("hero").replaceChildren(sideView(active));
+    // Подпись: это общий вид, а не конкретный цилиндр; узлы, которых нет на виде, перечисляются словами.
+    const hidden = PARTS.filter((p) => active.has(p.id) && !(SPOTS[p.id] || []).length).map((p) => p.name.toLowerCase());
+    const note = "Общий вид дизельного двигателя (рядный, шесть цилиндров), а не ваш двигатель точь‑в‑точь." +
+      (hidden.length ? ` На этом виде не показаны: ${hidden.join(", ")}.` : "");
+    $("hero-note").textContent = note;
+    $("nodes-note").textContent = note;
     $("topview").replaceChildren(topView(active));
     $("home-model").textContent = vehicle ? vehicle.engine_model : "";
     $("home-model-sub").textContent = vehicle

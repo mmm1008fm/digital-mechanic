@@ -544,3 +544,12 @@ body.car[data-route] .screen-head .icon-btn.square { visibility: visible; }
   body.car[data-route="nodes"] .screen-nodes { padding-bottom: 104px; }
 }
 .car .chart-svg text.start { text-anchor: start; }
+
+/* Общий вид двигателя (горизонтальная картинка): ширина по колонке, высота по пропорции 1280×965. */
+.car .hero, .car .topview { height: auto; min-height: 0; display: block; margin-left: 0; margin-right: 0; }
+.car .engine-wrap, .car .hero .engine-wrap, body.car[data-route="nodes"] .topview .engine-wrap { width: 100%; height: auto; max-width: 720px; aspect-ratio: 1280 / 965; }
+.car .hero-note { margin: 8px 0 0; color: #555555; }
+.car .topview + .hero-note { text-align: center; }
+.car .engine-marks .mark .halo { fill: rgba(255, 255, 255, 0.9); stroke: #111111; stroke-width: 2; }
+.car .engine-marks .mark circle:not(.halo) { fill: #111111; }
+.car .engine-marks .mark:has(.wave) .halo { fill: rgba(255, 255, 255, 0.85); stroke: #111111; stroke-width: 2; }
