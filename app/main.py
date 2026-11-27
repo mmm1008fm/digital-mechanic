@@ -19,7 +19,8 @@ from app.api.errors import ApiError, error_response
 from app.api.fleet import fleet_router
 from app.api.health import health_router
 from app.api.manuals import ManualNotFound, ManualUnavailable, manual_router
-from app.api.questions import question_router
+from app.api.quality import quality_router
+from app.api.questions import manual_answerer, question_router
 from app.api.workorders import workorder_router
 from app.diagnostics.adapter import (
     DEMO_VEHICLE,
@@ -44,6 +45,7 @@ from app.workorders.toir import ToirClient
 
 WEB_ROOT = Path(__file__).resolve().parent / "web"
 DEMO_MANIFEST = Path(__file__).resolve().parent / "knowledge" / "demo" / "manifest.json"
+DEMO_CARDS = DEMO_MANIFEST.with_name("cards.json")
 
 DIAGNOSTIC_ERRORS = {
     DiagnosticNotFound: (404, "not_found", "Машина или сессия не найдена.", False),
@@ -59,6 +61,7 @@ def create_app(
     knowledge: KnowledgeStore | None = None,
     manuals_manifest: Path | None = None,
     toir: ToirClient | None = None,
+    cards_path: Path | None = None,
     llm: Model | None = None,
 ) -> FastAPI:
     """`llm` подменяет модель агента в тестах. Без него модель берётся из окружения."""
@@ -78,6 +81,12 @@ def create_app(
         manuals_manifest = Path(os.environ["DIGITAL_MECHANIC_MANUALS"])
     if assessor is None:
         assessor = manual_assessor(knowledge)
+    # Карточки проверенных фактов для ответов на вопросы. Для учебного адаптера берутся учебные карточки,
+    # для своих руководств путь задаётся явно. Без карточек отвечает прежний ответчик.
+    if cards_path is None and os.environ.get("DIGITAL_MECHANIC_CARDS"):
+        cards_path = Path(os.environ["DIGITAL_MECHANIC_CARDS"])
+    if cards_path is None and demo:
+        cards_path = DEMO_CARDS
     if toir is None and os.environ.get("MOCK_TOIR_URL"):
         toir = ToirClient(timeout=float(os.environ.get("MOCK_TOIR_TIMEOUT") or 10))
     store = SnapshotStore(db_path)
@@ -92,6 +101,7 @@ def create_app(
         usage,
         llm or llm_from_env(),
         timeout_from_env(),
+        manual_answerer(cards_path),
     )
 
     def past_requests(vehicle_id: str) -> list[PastRequest]:
@@ -146,12 +156,13 @@ def create_app(
         return error_response(410, "manual_unavailable", "Файл руководства недоступен или не совпадает с реестром.")
 
     application.include_router(diagnostic_router(adapter, store, assessor, workorders))
-    application.include_router(question_router(adapter, store, knowledge))
+    application.include_router(question_router(adapter, store, knowledge, cards_path=cards_path))
     application.include_router(workorder_router(adapter, store, workorders, assessor, knowledge, toir))
     application.include_router(chat_router(agent))
-    application.include_router(manual_router(knowledge))
+    application.include_router(manual_router(knowledge, cards_path))
     application.include_router(fleet_router(adapter, past_requests))
     application.include_router(health_router(source, store, knowledge))
+    application.include_router(quality_router(knowledge, manual_answerer(cards_path), cards_path is not None))
 
     @application.api_route(
         "/api/{path:path}",

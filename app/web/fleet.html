@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Цифровой механик · Парк</title>
+  <link rel="stylesheet" href="styles.css">
+  <script>if (new URLSearchParams(location.search).get("look") === "b") document.documentElement.dataset.look = "b";</script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">ЦМ</span>
+      <div>
+        <h1>Парк</h1>
+        <p class="subtitle">Сводка по последним проверкам для главного механика</p>
+      </div>
+    </div>
+    <a class="button" href="./">К экрану механика</a>
+  </header>
+
+  <main class="quality">
+    <section class="panel">
+      <div id="fleet-tiles" class="tiles" aria-label="Группы машин"></div>
+      <p class="hint" id="fleet-status" aria-live="polite">Загружаем сводку…</p>
+    </section>
+    <section class="panel">
+      <h2 id="fleet-title">Машины</h2>
+      <ul id="fleet-items" class="quality-rows"></ul>
+    </section>
+    <section class="panel">
+      <details>
+        <summary>Как машина попадает в группу</summary>
+        <ul id="fleet-rules" class="fleet-rules"></ul>
+        <p class="hint">Группа назначается по результатам диагностики. Решение о выпуске машины на линию принимает главный механик.</p>
+      </details>
+    </section>
+  </main>
+
+  <script src="fleet.js"></script>
+</body>
+</html>

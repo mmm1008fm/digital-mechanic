@@ -116,3 +116,10 @@ def test_reindex_keeps_results(store):
     before = [hit.evidence_id for hit in top(store, "УЧ-ДВС-А", "зазор клапана")]
     assert store.reindex() > 0
     assert [hit.evidence_id for hit in top(store, "УЧ-ДВС-А", "зазор клапана")] == before
+
+
+def test_contents_lines_are_not_evidence(store):
+    hits = top(store, "УЧ-ДВС-А", "замена прокладки головки цилиндров", limit=50)
+    assert hits
+    assert all(hit.kind not in ("heading", "toc") for hit in hits)
+    assert all("........" not in hit.excerpt for hit in hits)
