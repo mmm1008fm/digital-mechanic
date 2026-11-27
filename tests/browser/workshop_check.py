@@ -54,9 +54,14 @@ for name, palette in themes.items():
             check(value >= floor, f"{name} тема, {kind} {front} на {back}: {value:.1f}:1 (нужно {floor:g})")
 check(not re.search(r"box-shadow|gradient\(", CSS), "в стилях нет теней и градиентов")
 check(
-    not re.search(r"system-ui|\bInter\b|Montserrat|Poppins|Manrope|Gilroy|\bRoboto\b|@font-face|fonts\.googleapis", CSS, re.IGNORECASE),
-    "шрифт спокойный системный: нет модных геометрических гротесков, system-ui и подключаемых веб-шрифтов",
+    not re.search(r"system-ui|\bInter\b|\bArial\b|Montserrat|Poppins|Manrope|Gilroy|\bRoboto\b|Golos|fonts\.googleapis|https?://", CSS, re.IGNORECASE),
+    "шрифт не системный и не модный геометрический гротеск, внешних адресов в стилях нет",
 )
+faces = re.findall(r'@font-face \{ font-family: "([^"]+)"; font-weight: (\d+);[^}]*url\("(fonts/[^"]+\.woff2)"\)', CSS)
+fonts_dir = Path(__file__).resolve().parents[2] / "app" / "web"
+check(bool(faces) and all((fonts_dir / path).is_file() for _, _, path in faces), f"шрифты лежат в репозитории файлами woff2 ({len(faces)} начертаний)")
+check(all(int(weight) <= 700 for _, weight, _ in faces) and "font-weight: 800" not in CSS, "начертания не жирнее 700, основной текст 400")
+check(all((fonts_dir / "fonts" / name).is_file() for name in ("OFL-IBM-Plex-Sans.txt", "OFL-PT-Sans.txt")), "тексты лицензий OFL лежат рядом со шрифтами")
 literals = re.findall(r"#[0-9a-fA-F]{3,6}\b", CSS[CSS.index("* { box-sizing") :].split("@media print")[0])
 check(not literals, f"цвета заданы только токенами (литералов вне токенов: {len(literals)})")
 
