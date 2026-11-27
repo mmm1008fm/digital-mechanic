@@ -168,8 +168,10 @@ function renderCitation(citation, shown) {
     : "без печатного номера";
   // Страница рядом с ответом: таблица собрана обратно в сетку, место ответа подсвечено.
   const view = el("div", { class: "page-view", hidden: true });
-  const toggle = el("button", { class: "button page-toggle", type: "button", "aria-expanded": "false" }, "Показать страницу здесь");
-  toggle.addEventListener("click", () => togglePage(citation, toggle, view));
+  const panel = typeof window.openManualPanel === "function";
+  const toggle = el("button", { class: "button page-toggle", type: "button", "aria-expanded": "false" },
+    panel ? `Страница ${citation.pdf_page} в руководстве` : "Показать страницу здесь");
+  toggle.addEventListener("click", () => (panel ? window.openManualPanel(citation, toggle) : togglePage(citation, toggle, view)));
   node.querySelector(".citation-meta").prepend(toggle);
   node.append(view);
   checkPage(citation, node);
@@ -203,6 +205,11 @@ async function togglePage(citation, toggle, view) {
   toggle.setAttribute("aria-expanded", "true");
   toggle.textContent = "Скрыть страницу";
   if (view.dataset.loaded) return;
+  await loadPageInto(citation, view);
+}
+
+// Страница руководства с подсвеченной цитатой: в блоке рядом с ответом или в боковой панели (apple.js).
+async function loadPageInto(citation, view) {
   view.replaceChildren(el("p", { class: "spinner" }, "Загружаем страницу…"));
   const path = pdfLink(citation).replace(/\/pdf#page=(\d+)$/, "/pages/$1/text");
   try {

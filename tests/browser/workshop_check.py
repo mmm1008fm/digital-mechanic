@@ -4,7 +4,7 @@
 
 Контраст считается по токенам из app/web/styles.css (светлая и тёмная тема). Текст должен
 давать не меньше 7:1 (уровень AAA), подписи в цветных метках не меньше 4,5:1, рамки не меньше 3:1.
-Цели нажатия на экране механика: не ниже 48 px, главные действия не ниже 56 px, промежутки от 8 px.
+Цели нажатия на экране механика: не ниже 44 px (Apple HIG), главные действия не ниже 48 px, промежутки от 8 px. См. docs/design-principles.md.
 """
 
 import re
@@ -94,18 +94,19 @@ with sync_playwright() as p:
         page.locator("#hints .hint-chip").first.click()
         page.wait_for_selector("#answers .answer")
         targets = page.evaluate(MEASURE)
-        small = [item for item in targets if item["h"] < 48]
-        check(not small, f"{tag}: все {len(targets)} целей нажатия не ниже 48 px" + (f", ниже: {small[:4]}" if small else ""))
-        weak = [item for item in targets if item["primary"] and item["h"] < 56]
-        check(not weak, f"{tag}: главные действия не ниже 56 px" + (f", ниже: {weak}" if weak else ""))
+        small = [item for item in targets if item["h"] < 44]
+        check(not small, f"{tag}: все {len(targets)} целей нажатия не ниже 44 px" + (f", ниже: {small[:4]}" if small else ""))
+        weak = [item for item in targets if item["primary"] and item["h"] < 48]
+        check(not weak, f"{tag}: главные действия не ниже 48 px" + (f", ниже: {weak}" if weak else ""))
         gap = page.evaluate(GAPS)
         check(gap >= 8, f"{tag}: промежуток между соседними кнопками не меньше 8 px ({gap})")
         status = page.locator("#result-body > .status strong")
         size = page.evaluate("node => parseFloat(getComputedStyle(node).fontSize)", status.element_handle())
         check(size >= 22, f"{tag}: заголовок состояния {size:.0f} px")
-        check(page.locator("#result-body > .status .status-icon").inner_text().strip() != "", f"{tag}: у состояния есть значок и слово")
-        first_link = page.locator("#result-body .citation-meta .page-link").first
-        check(first_link.is_visible() and "стр." in first_link.inner_text(), f"{tag}: страница руководства видна у первого утверждения")
+        # Состояние называется словом в заголовке; цвет и значок не нужны (docs/design-principles.md).
+        check(status.inner_text().strip() != "", f"{tag}: состояние названо словом")
+        first_link = page.locator("#result-body .citation-meta .page-toggle").first
+        check(first_link.is_visible() and "Страница" in first_link.inner_text(), f"{tag}: страница руководства видна у первого утверждения")
         check(page.evaluate("document.documentElement.scrollWidth") <= width, f"{tag}: нет горизонтальной прокрутки")
         page.close()
     browser.close()

@@ -1,0 +1,209 @@
+/* Один экран с чатом и боковой панелью. Метод, а не внешний вид: см. docs/design-principles.md.
+   Два размера текста (16 и 22), один шрифт Inter, цвета #111 и #555, сетка 8 pt, один радиус 12,
+   без теней, цветных блоков и точек. Подробности (двигатель, страница PDF) — в панели по требованию. */
+.apple {
+  --ink: #111111;
+  --muted: #555555;
+  --bg: #ffffff;
+  --panel: #ffffff;
+  --sidebar: #ffffff;
+  --fill: #f2f2f2;
+  --line: #d6d6d6;
+  --line-soft: #ebebeb;
+  --accent: #111111;
+  --accent-ink: #ffffff;
+  --accent-text: #111111;
+  --ok: #111111; --ok-bg: transparent; --ok-solid: #111111; --ok-solid-ink: #ffffff;
+  --warn: #111111; --warn-bg: transparent; --warn-solid: #111111; --warn-solid-ink: #ffffff;
+  --bad: #111111; --bad-bg: transparent; --bad-solid: #111111; --bad-solid-ink: #ffffff;
+  --info: #111111; --info-bg: transparent; --info-solid: #111111; --info-solid-ink: #ffffff;
+  --font: "Inter", -apple-system, "Segoe UI", sans-serif;
+  --font-head: var(--font);
+  --t: 16px;          /* текст */
+  --h: 22px;          /* заголовок */
+  --fs-base: var(--t); --fs-small: var(--t); --fs-foot: var(--t); --fs-l: var(--t);
+  --fs-xl: var(--h); --fs-status: var(--h);
+  --s1: 8px; --s2: 16px; --s3: 24px; --s4: 32px; --s6: 48px;
+  --gap-s: var(--s1); --gap: var(--s2); --gap-l: var(--s3); --gap-xl: var(--s6);
+  --r: 12px; --radius: var(--r); --radius-s: var(--r);
+  --tap-min: 44px; --tap: 48px;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  color-scheme: light;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 var(--t)/1.5 var(--font);
+}
+.apple * { font-size: inherit; }
+.apple h1, .apple h2, .apple h3, .apple strong { font-weight: 600; }
+.apple h2, .apple #result-body > .status strong { font-size: var(--h); line-height: 1.3; letter-spacing: -0.01em; }
+.apple h3 { font-size: var(--t); margin: var(--s3) 0 var(--s1); }
+.apple p { margin: 0 0 var(--s1); }
+.apple .hint, .apple .empty, .apple dt { color: var(--muted); }
+.apple a { color: var(--ink); text-decoration: none; font-weight: 600; }
+.apple a:hover { color: var(--muted); }
+.apple :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
+
+/* ---------- Верхняя строка: машина и сеанс, справа «Двигатель» и «Парк» ---------- */
+.bar {
+  position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: var(--s2);
+  min-height: 56px; padding: env(safe-area-inset-top) max(var(--s2), env(safe-area-inset-right)) 0 max(var(--s2), env(safe-area-inset-left));
+  background: var(--bg); border-bottom: 1px solid var(--line-soft);
+}
+.bar-ctx { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--s1); min-width: 0; }
+.bar-sep { color: var(--muted); }
+.pick { position: relative; display: inline-flex; align-items: center; gap: var(--s1); min-height: var(--tap-min); font-weight: 600; cursor: pointer; }
+.pick + .bar-sep + .pick { font-weight: 400; color: var(--muted); }
+.pick:has(select:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
+.apple .pick-select { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; cursor: pointer; border: 0; padding: 0; margin: 0; font-size: 16px; }
+.caret { width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); margin-top: -4px; }
+.bar-actions { display: flex; gap: var(--s1); flex: none; }
+.bar-btn { display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0 var(--s2); border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); color: var(--ink); font: 600 var(--t) var(--font); cursor: pointer; }
+.bar-btn:hover { background: var(--fill); color: var(--ink); }
+
+/* ---------- Лента чата ---------- */
+.apple .chat { display: block; max-width: 720px; margin: 0 auto; padding: var(--s4) max(var(--s2), env(safe-area-inset-left)) 0; }
+.apple .panel { padding: 0; border: 0; }
+.apple .panel + .panel { border-top: 1px solid var(--line-soft); margin-top: var(--s4); padding-top: var(--s4); }
+.apple .panel.ask { border-top: 0; margin-top: var(--s2); padding-top: 0; }
+.apple .order h2 { margin-bottom: var(--s2); }
+
+/* Заключение — первое сообщение: крупный заголовок, ниже текст. Без плашки, значка и цвета. */
+.apple .status, .apple #result-body > .status { display: block; padding: 0; margin: 0 0 var(--s3); background: none; border: 0; }
+.apple .status-icon { display: none; }
+.apple .status p, .apple #result-body > .status p { font-size: var(--t); color: var(--muted); margin-top: var(--s1); }
+.apple .status .actions { margin-top: var(--s2); }
+.apple .status .jump { display: none; }
+.apple .machine { display: none; }
+.apple .badge { display: inline; padding: 0; border: 0; background: none; color: var(--muted); font-weight: 400; min-height: 0; }
+.apple .claim-head .badge, .apple .answer > .badge { display: block; margin-bottom: 2px; }
+.apple .claims { list-style: none; padding: 0; margin: var(--s2) 0 0; display: grid; gap: var(--s3); }
+.apple .claim-text { font-size: var(--t); }
+.apple .citations { list-style: none; padding: 0; margin: var(--s1) 0 0; display: grid; gap: var(--s1); }
+.apple .excerpt { margin: 0; padding: 0 0 0 var(--s2); border-left: 1px solid var(--line); background: none; color: var(--muted); font-style: normal; }
+.apple .citation-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s2); color: var(--muted); }
+.apple .citation-meta .page-link { display: none; }
+.apple .page-toggle, .apple .button.page-toggle { min-height: var(--tap-min); padding: 0; border: 0; background: none; color: var(--ink); font-weight: 600; text-decoration: none; }
+.apple .citation > .page-view { display: none; }
+.apple details > summary { min-height: var(--tap-min); display: flex; align-items: center; cursor: pointer; font-weight: 600; text-decoration: none; color: var(--ink); width: fit-content; }
+.apple .metrics-fold { color: var(--muted); }
+
+/* Кнопки: главная чёрная, остальные контурные. Одна высота и один радиус. */
+.apple .button { min-height: var(--tap); padding: 0 var(--s3); border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); color: var(--ink); font: 600 var(--t) var(--font); box-shadow: none; text-decoration: none; }
+.apple .button:hover { background: var(--fill); }
+.apple .button.primary, .apple #confirm-button, .apple .status .actions > .button:only-child { background: var(--ink); border-color: var(--ink); color: #ffffff; }
+.apple .button.primary:hover, .apple #confirm-button:hover { background: #333333; }
+.apple .button.danger { color: var(--ink); }
+.apple textarea, .apple select:not(.pick-select), .apple input { border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); color: var(--ink); font: 400 var(--t) var(--font); }
+.apple ::placeholder { color: var(--muted); }
+
+/* Ответы: новые внизу, как в чате. Вопрос полужирным, ответ под ним, между ответами тонкая линия. */
+.apple #answers { display: flex; flex-direction: column-reverse; gap: 0; margin: 0; }
+.apple #answers .answer, .apple .ask:has(#answers .answer) #answers .answer, .apple .ask:has(#answers .answer) #answers .answer:first-child {
+  border: 0; border-top: 1px solid var(--line-soft); border-radius: 0; padding: var(--s3) 0; margin: 0; background: none;
+}
+.apple .answer-question { font-weight: 600; margin: 0 0 var(--s1); }
+.apple .chat-mode, .apple .chat-notice, .apple .answer-time { color: var(--muted); }
+.apple .chat-notice { margin: 0 0 var(--s1); }
+
+/* Подсказки над полем: обычный текст, по одной в строке, цель нажатия 44. */
+.apple .hints { display: flex; flex-wrap: wrap; gap: 0 var(--s3); margin: var(--s2) 0 0; }
+.apple .hints::before { content: none; }
+.apple .hint-chip { min-height: var(--tap-min); padding: 0; border: 0; border-radius: 0; background: none; color: var(--muted); font: 400 var(--t) var(--font); text-align: left; }
+.apple .hint-chip:hover { color: var(--ink); }
+
+/* Поле вопроса закреплено внизу экрана, с учётом безопасной зоны. */
+.apple .ask-form { position: sticky; bottom: 0; z-index: 4; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s1); align-items: end;
+  margin-top: var(--s2); padding: var(--s2) 0 max(var(--s2), env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line-soft); }
+.apple .ask-form textarea { min-height: var(--tap); padding: 12px var(--s2); resize: none; }
+.apple .ask-buttons { display: flex; gap: var(--s1); grid-template-columns: none; }
+.apple .meta { margin-top: var(--s6); padding: var(--s3) 0 var(--s6); border-top: 1px solid var(--line-soft); color: var(--muted); }
+.apple .footer-link { display: flex; flex-wrap: wrap; gap: 0 var(--s3); padding: 0; }
+.apple .footer-link a { display: inline-flex; align-items: center; min-height: var(--tap-min); }
+.apple .facts { gap: 0 var(--s3); }
+.apple .credit a { font-weight: 400; color: var(--muted); }
+
+/* Заявка: предпросмотр и правка друг под другом, разделены линией. */
+.apple .preview-grid { display: grid; gap: var(--s3); grid-template-columns: minmax(0, 1fr); }
+.apple .preview-box { border: 0; padding: 0; background: none; }
+.apple .preview-box + .preview-box { border-top: 1px solid var(--line-soft); padding-top: var(--s3); }
+.apple .preview-box h3 { margin-top: 0; }
+.apple .preview-box .actions { display: flex; flex-wrap: wrap; gap: var(--s1); }
+.apple #confirm-button { width: 100%; }
+
+/* ---------- Боковая панель: двигатель и страница PDF ---------- */
+.scrim { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, 0.16); opacity: 0; transition: opacity 250ms var(--ease); }
+.scrim.is-open { opacity: 1; }
+.drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 21; width: min(480px, 100vw); overflow-y: auto; overscroll-behavior: contain;
+  padding: env(safe-area-inset-top) max(var(--s3), env(safe-area-inset-right)) max(var(--s3), env(safe-area-inset-bottom)) var(--s3);
+  background: var(--bg); border-left: 1px solid var(--line); transform: translateX(100%); visibility: hidden;
+  transition: transform 250ms var(--ease), visibility 0s linear 250ms;
+}
+.drawer.is-open { transform: none; visibility: visible; transition: transform 250ms var(--ease), visibility 0s; }
+.drawer-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--s2); min-height: 64px; background: var(--bg); }
+.drawer-head h2 { margin: 0; }
+.drawer-engine { position: relative; margin: var(--s2) auto 0; width: min(100%, 300px); aspect-ratio: 329 / 558; }
+.drawer-engine img, .drawer-engine svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.drawer-engine svg * { vector-effect: non-scaling-stroke; }
+.drawer-engine .frame { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.drawer-engine text { fill: var(--ink); font: 600 22px var(--font); }
+#drawer-parts { margin-top: var(--s2); }
+.drawer-manual { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px solid var(--line-soft); }
+.drawer-manual h3 { margin: 0 0 var(--s1); font-size: var(--h); }
+.drawer .page-view { margin-top: var(--s2); }
+.drawer .page-view table { width: 100%; border-collapse: collapse; }
+.drawer .page-view td, .drawer .page-view th { border-bottom: 1px solid var(--line-soft); padding: var(--s1); text-align: left; }
+/* Цитата подсвечена только здесь: светло-серый фон и тонкая чёрная линия слева. */
+.apple .drawer .page-mark { background: #ededed; box-shadow: inset 2px 0 0 var(--ink); padding: 2px 4px; border-radius: 4px; color: var(--ink); }
+body.drawer-open { overflow: hidden; }
+
+@media (min-width: 1100px) {
+  .apple .chat { padding-top: var(--s6); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawer, .drawer.is-open, .scrim { transition: none; }
+}
+.apple .drawer tr.page-mark td { background: #ededed; }
+.apple .drawer tr.page-mark td:first-child { border-left: 2px solid var(--ink); }
+.apple .drawer p.page-mark { border-left: 2px solid var(--ink); padding: var(--s1) var(--s2); box-shadow: none; }
+
+/* Сброс прежних карточек выбора и сетки панели вопросов. */
+.apple .pick { display: inline-flex; grid-template-columns: none; min-height: var(--tap-min); padding: 0; border: 0; border-radius: 0; background: none; max-width: 100%; }
+.apple .pick > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.apple .panel.ask { display: block; }
+.apple .claims { gap: var(--s2); }
+.apple .result h3 { color: var(--ink); margin-top: var(--s4); }
+@media (max-width: 600px) {
+  .bar { flex-wrap: wrap; gap: 0 var(--s1); padding-bottom: var(--s1); }
+  .bar-ctx { order: 2; flex: 1 1 100%; flex-wrap: nowrap; }
+  .bar-actions { order: 1; margin-left: auto; }
+  .bar-ctx .pick { max-width: 60%; }
+}
+@media (max-width: 600px) {
+  .bar-ctx { min-width: 0; overflow: hidden; }
+  .bar-ctx .pick { max-width: none; flex: 0 1 auto; min-width: 0; }
+  .bar-ctx .bar-sep { flex: none; }
+}
+.apple .hints { gap: var(--s1) var(--s3); }
+.apple pre.json { max-width: 100%; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ---------- Парк и качество в том же стиле ---------- */
+.page-bar h1 { margin: 0; font-size: var(--h); text-align: center; flex: 1; }
+.bar-spacer { width: 72px; }
+.apple.page .quality { max-width: 720px; margin: 0 auto; padding: var(--s4) var(--s2) var(--s6); }
+.apple.page .panel { padding: var(--s3) 0; }
+.apple.page .panel + .panel, .apple.page #quality-body > .panel + .panel { border-top: 1px solid var(--line-soft); margin-top: 0; padding-top: var(--s3); }
+.apple.page .tiles, .apple.page #fleet-tiles.tiles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; border: 0; }
+.apple.page .tile, .apple.page #fleet-tiles .tile { display: flex; align-items: baseline; gap: var(--s2); min-height: var(--tap-min); padding: var(--s1) 0; border: 0; border-top: 1px solid var(--line-soft); border-radius: 0; background: none; color: var(--ink); font: inherit; text-align: left; }
+.apple.page .tile strong, .apple.page #fleet-tiles .tile strong { font-size: var(--t); font-weight: 600; color: var(--ink); min-width: 64px; }
+.apple.page .tile span, .apple.page #fleet-tiles .tile span { color: var(--muted); font-size: var(--t); }
+.apple.page .tile-active strong, .apple.page .tile-active span { color: var(--ink); }
+.apple.page #fleet-tiles .tile-active span { font-weight: 600; }
+.apple.page .quality-rows { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; }
+.apple.page .quality .quality-row { border: 0; border-top: 1px solid var(--line-soft); border-radius: 0; padding: var(--s3) 0; margin: 0; }
+.apple.page .quality .row-ok .quality-head::before, .apple.page .quality .row-miss .quality-head::before { color: var(--muted); font-size: var(--t); font-weight: 400; }
+.apple.page .quality-question, .apple.page .fleet-reason, .apple.page .quality-why, .apple.page .quality-lead { font-size: var(--t); }
+.apple.page .quality-row .actions .button { background: none; border: 0; padding: 0; min-height: var(--tap-min); color: var(--ink); text-decoration: none; }
+.apple.page .fleet-quarantine .quality-row .actions .button.primary, .apple.page .quality-row.fleet-quarantine .actions .button.primary { background: var(--ink); color: #fff; padding: 0 var(--s3); border-radius: var(--r); }
+.apple.page .show-ok-label { color: var(--ink); text-decoration: none; font-weight: 600; }
+.apple.page #fleet-items::before { color: var(--muted); font-size: var(--t); }
