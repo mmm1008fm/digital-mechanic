@@ -423,9 +423,9 @@ a.button { text-decoration: none; display: inline-flex; align-items: center; }
 /* Главный экран механика, разгрузка (body.workshop). Три размера текста: 28 ответ, 17 основной, 14 второстепенное.
    Линий нет, ряды разделены воздухом. Цвет только у состояния, риска и главной кнопки. Fleet и quality этот блок не трогает. */
 .workshop {
-  --fs-base: 17px; --fs-l: 17px; --fs-xl: 17px; --fs-small: 14px; --fs-foot: 14px; --fs-status: 28px;
+  --fs-base: 1.0625rem; --fs-l: 1.0625rem; --fs-xl: 1.0625rem; --fs-small: .875rem; --fs-foot: .875rem; --fs-status: 1.75rem;
 }
-@media (min-width: 900px) { .workshop { --fs-base: 17px; --fs-small: 14px; --fs-status: 28px; } }
+@media (min-width: 900px) { .workshop { --fs-base: 1.0625rem; --fs-small: .875rem; --fs-status: 1.75rem; } }
 .workshop h2, .workshop h3 { font-size: var(--fs-base); }
 .workshop .topbar { border-bottom: 0; padding-top: var(--gap-l); padding-bottom: var(--gap-s); }
 .workshop .panel { padding: var(--gap-l) 0; }
@@ -500,3 +500,12 @@ a.button { text-decoration: none; display: inline-flex; align-items: center; }
 .workshop .citation-meta .doc { margin-right: var(--gap-s); }
 .workshop .claim { padding: var(--gap-s) 0 var(--gap) ; }
 .workshop .answer-time { margin-top: var(--gap-s); }
+
+/* Размеры в rem: текст растёт вместе с настройкой размера шрифта в системе. Поле вопроса одна строка, подсказки под ним. */
+.workshop #question { min-height: calc(var(--tap-min) + 8px); resize: vertical; }
+.workshop .facts-fold { margin: 0 0 var(--gap-s); font-size: var(--fs-small); }
+.workshop .facts-fold:has(.facts[hidden]) { display: none; }
+.workshop .facts-fold > summary { cursor: pointer; min-height: var(--tap-min); display: flex; align-items: center; }
+.workshop .facts-fold .facts { margin: 0; }
+.workshop .facts-fold > summary { text-decoration: underline; text-underline-offset: 3px; width: fit-content; }
+.workshop .facts-fold > summary:focus-visible, .workshop select:focus-visible, .workshop textarea:focus-visible, .workshop a:focus-visible, .workshop button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
