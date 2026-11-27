@@ -163,7 +163,7 @@ def test_without_llm_settings_chat_answers_from_manual_with_page(tmp_path, knowl
     assert llm_from_env({}) is None
     reply = ask(tmp_path, knowledge, None, TORQUE).json()
     assert (reply["mode"], reply["tools"], reply["preview"]) == ("fallback", [], None)
-    assert "без языковой модели" in reply["notice"] and "кнопкой" in reply["notice"]
+    assert "без языковой модели" in reply["notice"] and "Заявка в ТОиР" in reply["notice"]
     answer = Answer.model_validate(reply["answer"])
     assert answer.disposition == "answer" and answer.claims[0].kind == "norm"
     assert "190–210" in answer.claims[0].text and "Н·м" in answer.claims[0].text
@@ -223,7 +223,7 @@ def test_without_llm_request_command_saves_preview_and_sends_nothing(tmp_path, k
 def test_without_llm_questions_about_requests_create_nothing(tmp_path, knowledge, message):
     reply = ask(tmp_path, knowledge, None, message).json()
     assert (reply["mode"], reply["tools"], reply["preview"]) == ("fallback", [], None)
-    assert "кнопкой предпросмотра" in reply["notice"]
+    assert "Заявка в ТОиР" in reply["notice"]
     assert rows(tmp_path, "defect_previews") == 0
 
 

@@ -73,9 +73,9 @@ def retry_reason(check: CheckView, memory: Memory) -> str:
 
 def anomaly_reason(check: CheckView, memory: Memory) -> str:
     score = (
-        "оценки anomaly_score нет"
+        "оценки отличия звука от нормы нет"
         if check.anomaly_score is None
-        else f"anomaly_score {decimal(check.anomaly_score)} ниже порога {decimal(QUARANTINE_SCORE)}"
+        else f"отличие звука от нормы {decimal(check.anomaly_score)}, ниже границы карантина {decimal(QUARANTINE_SCORE)}"
     )
     repeat = "подряд не повторяется" if memory.anomaly_streak < GROWTH_STREAK else "к предыдущей проверке не вырос"
     return f"Отклонение {fault_name(check)}: {score}, {repeat}."
@@ -107,21 +107,21 @@ RULES = (
     Rule(
         "critical_score",
         "quarantine",
-        f"Отклонение на последней проверке с anomaly_score не ниже {decimal(QUARANTINE_SCORE)}.",
+        f"Отклонение на последней проверке, отличие звука от нормы не ниже {decimal(QUARANTINE_SCORE)}.",
         is_critical,
         lambda check, _: (
-            f"Отклонение {fault_name(check)}: anomaly_score {decimal(check.anomaly_score)} "
-            f"не ниже порога {decimal(QUARANTINE_SCORE)}."
+            f"Отклонение {fault_name(check)}: отличие звука от нормы {decimal(check.anomaly_score)}, "
+            f"не ниже границы карантина {decimal(QUARANTINE_SCORE)}."
         ),
     ),
     Rule(
         "growing_anomaly",
         "quarantine",
-        f"Отклонение на {GROWTH_STREAK} и более пригодных проверках подряд, anomaly_score вырос "
+        f"Отклонение на {GROWTH_STREAK} и более пригодных проверках подряд, отличие звука от нормы выросло "
         f"к предыдущей не меньше чем на {decimal(SCORE_STEP)}.",
         is_growing,
         lambda check, memory: (
-            f"Отклонение на {memory.anomaly_streak} пригодных проверках подряд, anomaly_score вырос "
+            f"Отклонение на {memory.anomaly_streak} пригодных проверках подряд, отличие звука от нормы выросло "
             f"на {decimal(memory.score_change)} до {decimal(check.anomaly_score)}."
         ),
     ),
