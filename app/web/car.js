@@ -25,15 +25,15 @@
   // ---------- Двигатель: готовая иллюстрация разреза (Wikimedia Commons, CC BY-SA 3.0, см. docs/credits.md) ----------
   // Красные пометки накладываются поверх по координатам узлов в пикселях картинки 329×558.
   // Общий вид целого двигателя: разрез рядного шестицилиндрового дизеля Mercedes-Benz OM 352
-  // (Wikimedia Commons, CC BY-SA 3.0 de, см. docs/credits.md), в серых тонах. Координаты в пикселях 1280×965.
+  // (Wikimedia Commons, CC BY-SA 3.0 de, см. docs/credits.md), в серых тонах. Координаты в пикселях 1600×1206.
   // Распредвал у этого двигателя в блоке и на виде не показан: для него пометки нет, только подпись списком.
-  const IMG = { src: "img/engine-om352.jpg", w: 1280, h: 965 };
+  const IMG = { src: "img/engine-om352.jpg", w: 1600, h: 1206 };
   const SPOTS = {
-    valves: [[515, 158], [468, 266]],
-    head: [[612, 228]],
-    pistons: [[492, 432]],
-    crank: [[522, 576]],
-    pan: [[590, 880]],
+    valves: [[644, 198], [585, 332]],
+    head: [[765, 285]],
+    pistons: [[615, 540]],
+    crank: [[652, 720]],
+    pan: [[738, 1100]],
     cam: [],
   };
 
@@ -57,12 +57,12 @@
   const topView = (active) => engine(active, "top");
 
   function dot(x, y) {
-    return svg("g", { class: "mark" }, svg("circle", { cx: x, cy: y, r: 34, class: "halo" }), svg("circle", { cx: x, cy: y, r: 20 }));
+    return svg("g", { class: "mark" }, svg("circle", { cx: x, cy: y, r: 42, class: "halo" }), svg("circle", { cx: x, cy: y, r: 25 }));
   }
 
   function wave(x, y) {
-    const d = [-22, 0, 22].map((dx) => `M${x + dx} ${y - 30} q13 15 0 30 q-13 15 0 30`).join(" ");
-    return svg("g", { class: "mark" }, svg("circle", { cx: x, cy: y, r: 56, class: "halo" }), svg("path", { d, class: "wave" }));
+    const d = [-28, 0, 28].map((dx) => `M${x + dx} ${y - 38} q16 19 0 38 q-16 19 0 38`).join(" ");
+    return svg("g", { class: "mark" }, svg("circle", { cx: x, cy: y, r: 70, class: "halo" }), svg("path", { d, class: "wave" }));
   }
 
   const names = (active) => {
