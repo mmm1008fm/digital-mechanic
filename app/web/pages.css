@@ -36,7 +36,7 @@
 .quality .quality-mark { display: none; }
 .quality .quality-head .badge { font-size: var(--fs-small); order: -1; }
 .quality .row-ok .quality-head::before { content: "Верно"; color: var(--ok); font-size: var(--fs-small); font-weight: var(--w-strong); order: -1; }
-.quality .row-miss .quality-head::before { content: "Неверно"; color: var(--warn); font-size: var(--fs-small); font-weight: var(--w-strong); order: -1; }
+.quality .row-miss .quality-head::before { content: "Промах"; color: var(--warn); font-size: var(--fs-small); font-weight: var(--w-strong); order: -1; }
 .quality .quality-head { display: flex; flex-direction: column; }
 
 /* Парк: причина главная, проверка и кнопки тише. */
@@ -80,7 +80,7 @@
 
 /* Качество: хорошие показатели не показываем, остаются промахи и критические ошибки. */
 .quality .tile-good:not([data-tile="critical"]) { display: none; }
-.quality .tiles ~ .hint ~ .hint { color: var(--muted); }
+.quality .tiles ~ .hint ~ .hint { display: none; }
 .quality .quality-outcome { display: none; }
 .quality .row-ok .quality-claims, .quality .row-ok .hint:last-child, .quality .row-ok > .hint { display: none; }
 .quality .row-miss .quality-claims { display: none; }
@@ -88,7 +88,7 @@
 /* Верные ответы по кнопке. */
 .show-ok { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
 .show-ok-label { display: inline-flex; align-items: center; min-height: var(--tap-min); color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; font-weight: var(--w-medium); cursor: pointer; }
-.show-ok:focus-visible + .show-ok-label { outline: 3px solid var(--info); outline-offset: 2px; }
+.show-ok:focus-visible + .show-ok-label { outline: 2px solid var(--accent); outline-offset: 2px; }
 .show-ok:not(:checked) ~ #quality-body .row-ok { display: none; }
 .quality h2 { font-size: var(--fs-l); }
 .quality .row-miss .quality-why ~ .hint:not(:last-child) { display: none; }
@@ -99,11 +99,28 @@
 .quality:has(#fleet-tiles:not(:empty)):not(:has(.tile-active)) #fleet-items::before { content: "Показаны машины, которым нужно внимание. Остальные откроются по нажатию на группу."; display: block; font-size: var(--fs-small); color: var(--muted); padding: var(--gap-s) 0; }
 #fleet-items:has(> li:first-child:not(.quality-row))::before { display: none !important; }
 
-/* Крупный текст (увеличение 150 и 200 процентов): плитки в столбец, слова не рвутся посередине. */
+/* Круг 3 */
+/* Шапка стоит в одну линию с содержимым страницы, а не прижата к краю окна. */
+.topbar { padding-inline: max(var(--gap), calc((100% - 760px) / 2 + var(--gap))); }
+/* Ошибка и загрузка парка: одна понятная строка, без пустых линий и свёрнутого пояснения. */
+.quality:not(:has(#fleet-tiles > *)) > .panel + .panel { display: none; }
+#fleet-tiles:empty + #fleet-status { font-size: var(--fs-base); color: var(--ink); }
+/* Выбрана группа: её название уже в заголовке списка, на каждой строке не повторяем. */
+.quality:has(.tile-active) .quality-head .badge { display: none; }
+/* Ссылка про верные ответы нужна, только когда они есть. Подпись меняется по состоянию. */
+.quality:not(:has(.row-ok)) .show-ok-label { display: none; }
+.show-ok-label .when-on, .show-ok:checked + .show-ok-label .when-off { display: none; }
+.show-ok:checked + .show-ok-label .when-on { display: inline; }
+/* Кнопка прогона и статус на одной линии. */
+.quality .panel > .actions { align-items: center; }
+/* Очень крупный текст или узкое окно: плитки и числа в одну колонку, слова не рвутся. */
 @media (max-width: 300px) {
   #fleet-tiles.tiles { grid-template-columns: minmax(0, 1fr); }
-  #fleet-tiles .tile { grid-template-columns: 40px minmax(0, 1fr); align-items: baseline; }
-  #fleet-tiles .tile span { overflow-wrap: break-word; }
+  #fleet-tiles .tile { grid-template-columns: 48px minmax(0, 1fr); align-items: baseline; }
+  #fleet-tiles .tile span { overflow-wrap: normal; }
   .quality .tile { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .quality #fleet-tiles .tile { grid-template-columns: 40px minmax(0, 1fr); }
+  .quality .actions .button, .quality .actions { max-width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quality *, .topbar * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
