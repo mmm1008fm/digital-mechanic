@@ -1,6 +1,6 @@
 /* Страницы парка и качества: меньше шума, главное крупно, остальное тише.
    Три размера текста: крупный (заголовок и числа), обычный, мелкий. Без теней, градиентов и стекла. */
-.quality { max-width: 760px; padding: var(--gap) var(--gap) var(--gap-xl); gap: var(--gap-l); }
+.quality { position: relative; max-width: 760px; padding: var(--gap) var(--gap) var(--gap-xl); gap: var(--gap-l); }
 .quality h1, .topbar h1 { font-size: var(--fs-xl); }
 .quality h2 { font-size: var(--fs-xl); margin: 0; }
 .topbar .subtitle { display: none; }
@@ -63,3 +63,32 @@
   #fleet-tiles.tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .quality .tile { grid-template-columns: 72px minmax(0, 1fr); }
 }
+
+/* Круг 2: в первом взгляде только то, что требует решения. Остальное по нажатию или тише. */
+.topbar .button { white-space: nowrap; }
+
+/* Парк: подсказка про нажатие нужна только пока нет плиток (загрузка, ошибка). */
+#fleet-tiles:not(:empty) + #fleet-status { display: none; }
+/* У готовых и безымянных машин причина повторяет бейдж, строка остаётся из имени и фактов. */
+.fleet-ready .fleet-reason, .fleet-no_data .fleet-reason, .fleet-ready .quality-head + .fleet-reason + .hint,
+.fleet-no_data .quality-head + .fleet-reason + .hint { display: none; }
+.fleet-ready .actions .page-toggle, .fleet-no_data .actions .page-toggle { min-height: 32px; }
+.fleet-ready .actions .button:not(.page-toggle) { display: none; }
+/* Последняя проверка в одну строку, подробности в разборе. */
+.fleet-reason + .hint { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.quality .quality-row.fleet-ready, .quality .quality-row.fleet-no_data { padding: var(--gap-s) 0; }
+
+/* Качество: хорошие показатели не показываем, остаются промахи и критические ошибки. */
+.quality .tile-good:not([data-tile="critical"]) { display: none; }
+.quality .tiles ~ .hint ~ .hint { display: none; }
+.quality .quality-outcome { display: none; }
+.quality .row-ok .quality-claims, .quality .row-ok .hint:last-child, .quality .row-ok > .hint { display: none; }
+.quality .row-miss .quality-claims { display: none; }
+.quality .row-miss .hint:last-child { color: var(--muted); }
+/* Верные ответы по кнопке. */
+.show-ok { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.show-ok-label { display: inline-flex; align-items: center; min-height: var(--tap-min); color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; font-weight: var(--w-medium); cursor: pointer; }
+.show-ok:focus-visible + .show-ok-label { outline: 2px solid var(--accent); outline-offset: 2px; }
+.show-ok:not(:checked) ~ #quality-body .row-ok { display: none; }
+.quality h2 { font-size: var(--fs-l); }
+.quality .row-miss .quality-why ~ .hint:not(:last-child) { display: none; }
