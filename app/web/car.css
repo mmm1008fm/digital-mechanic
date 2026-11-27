@@ -358,3 +358,98 @@ body.car[data-route] .screen-head .icon-btn.square { visibility: visible; }
 .car .status-error { --tone: var(--ink); --tone-bg: #232428; --tone-solid: #6e6f73; --tone-ink: #ffffff; }
 .car .home-line .pick-dot[data-state="retry"] { background: var(--warn-solid); }
 .car .status-error .actions > .button:only-child, .car .status-error .button { background: #ffffff; color: #141414; }
+
+/* ======================================================================================
+   Правка Тимофея 28.11: без тёмной темы, подсветки, подчёркиваний, цветных блоков и точек.
+   Текст в одном стиле: один шрифт Inter, два размера (16 и 22), цвет #111 или #555.
+   Структура экранов, навигация и двигатель не меняются: блок только переопределяет вид.
+   ====================================================================================== */
+.car {
+  --bg: #ffffff; --panel: #ffffff; --sidebar: #ffffff; --fill: #f2f2f2;
+  --ink: #111111; --muted: #555555; --faint: #555555;
+  --line: #d6d6d6; --line-soft: #ebebeb; --box: #d6d6d6;
+  --accent: #111111; --accent-ink: #ffffff; --accent-text: #111111;
+  --fault: #111111; --fault-bg: transparent;
+  --ok: #111111; --ok-bg: transparent; --ok-solid: #111111; --ok-solid-ink: #ffffff;
+  --warn: #111111; --warn-bg: transparent; --warn-solid: #111111; --warn-solid-ink: #ffffff;
+  --bad: #111111; --bad-bg: transparent; --bad-solid: #111111; --bad-solid-ink: #ffffff;
+  --info: #111111; --info-bg: transparent; --info-solid: #111111; --info-solid-ink: #ffffff;
+  --font: "Inter", sans-serif; --font-head: "Inter", sans-serif;
+  --t: 16px; --h: 22px;
+  --fs-base: var(--t); --fs-small: var(--t); --fs-foot: var(--t); --fs-l: var(--t); --fs-xl: var(--h); --fs-status: var(--h);
+  color-scheme: light; background: #ffffff; color: #111111;
+}
+/* Два размера: заголовки и крупные значения 22, всё остальное 16. */
+.car, .car * { font-family: "Inter", sans-serif; }
+.car :where(*:not(svg):not(svg *)) { font-size: 16px !important; }
+.car h1, .car h2, .car .screen-head h2, .car .page-head h1, .car #result-body > .status strong, .car .status strong,
+.car .hist-big, .car .hist-big span, .car .bar-value, .car .bar-value span, .car .model-mark, .car .preview-box h3 { font-size: 22px !important; }
+.car .hist-big small { font-size: 16px !important; }
+.car .bar-value { font-weight: 400; }
+.car h1, .car h2, .car h3, .car strong, .car b, .car .row-title { font-weight: 600; }
+.car .row-sub, .car .hint, .car .home-line, .car .session-pick, .car .home-gray, .car .credit, .car dt,
+.car .hist-label, .car .hist-gray, .car .nodes-line, .car .boxlist .nm, .car .boxlist .val, .car .chat-notice, .car .answer-time { color: #555555; }
+.car .model-mark { letter-spacing: 0.12em; font-weight: 400; }
+
+/* Ссылки и раскрытия без подчёркивания: выделены весом. */
+.car a, .car .page-toggle, .car .button.page-toggle, .car details > summary, .car .show-ok-label, .car .metrics-fold > summary { color: #111111; text-decoration: none; font-weight: 600; }
+.car .row:hover .row-title, .car .row[aria-current="page"] .row-title { text-decoration: none; }
+.car a:hover { color: #555555; }
+.car .credit a { font-weight: 400; color: #555555; }
+
+/* Плашки состояния без цвета и значка: заголовок словом, ниже текст. */
+.car .status, .car #result-body > .status { display: block; background: none; padding: 0; margin: 0 0 var(--gap-l); border: 0; }
+.car .status-icon { display: none; }
+.car .status p, .car #result-body > .status p { color: #555555; }
+.car .badge, .car .badge-ok, .car .badge-bad, .car .badge-muted { border: 0; background: none; padding: 0; min-height: 0; color: #555555; font-weight: 400; }
+
+/* Без цветных точек и квадратов. */
+.car .pick-dot, .car .home-line .pick-dot, .car .sq { display: none; }
+.car .boxlist li { grid-template-columns: auto minmax(0, 1fr) auto; }
+.car .boxlist li.current, .car.page .quality .tile-active, .car.page #fleet-tiles .tile-active { background: #f2f2f2; }
+.car.page .quality .tile strong, .car.page #fleet-tiles .tile strong, .car.page .quality .tile-good strong, .car.page .quality .tile-miss strong,
+.car.page .fleet-tile[data-group="quarantine"] strong, .car.page #fleet-tiles .tile[data-group="quarantine"] strong { color: #111111; font-size: 22px !important; }
+
+/* Кнопки: главная чёрная, остальные светло-серые. */
+.car .button { background: #f2f2f2; color: #111111; border-color: transparent; }
+.car .button.primary, .car #confirm-button, .car .status .actions > .button:only-child, .car .ask-form .button.primary,
+.car .status-error .button, .car .fleet-quarantine .quality-row .actions .button.primary { background: #111111; color: #ffffff; }
+.car #voice-button { background: #f2f2f2; color: #111111; }
+.car .button.danger { background: none; border: 1.5px solid #d6d6d6; color: #111111; }
+.car textarea, .car select:not(.pick-select), .car input { background: #ffffff; border-color: #d6d6d6; color: #111111; }
+.car .hint-chip { background: #ffffff; color: #111111; }
+
+/* Значки и элементы, где цвет был задан числом. */
+.avatar, .car .avatar { background: #f2f2f2; color: #555555; }
+.icon-btn.square { background: #f2f2f2; }
+.car .icon-btn, .car .row, .car .bar-btn { color: #111111; }
+.row > svg, .car .quick-btn, .car .arrow { color: #555555; }
+.car .quick-btn.lead, .car .quick-btn:hover { color: #111111; }
+.pill { background: #f2f2f2; }
+.pill a { color: #555555; }
+.pill a.on { color: #111111; }
+.pill a.on::after { background: #111111; }
+
+/* График: тонкие серые линии, без цветной точки. */
+.car .chart-svg .grid { stroke: #e0e0e0; }
+.car .chart-svg .axis { stroke: #cfcfcf; }
+.car .chart-svg .threshold { stroke: #8a8a8a; }
+.car .chart-svg .area { fill: rgba(0, 0, 0, 0.05); }
+.car .chart-svg .line { stroke: #111111; }
+.car .chart-svg .pt, .car .chart-svg .pt.bad { fill: #111111; stroke: #ffffff; }
+.car .chart-svg text { fill: #555555; font-size: 16px; font-weight: 400; }
+
+/* Двигатель: пометки узлов тёмные, без красного. */
+.car .engine-marks .mark circle { fill: #111111; }
+.car .engine-marks .mark .halo { fill: rgba(0, 0, 0, 0.12); }
+.car .engine-marks .mark:has(.wave) .halo { fill: rgba(255, 255, 255, 0.7); }
+.car .engine-marks .wave { stroke: #111111; }
+
+/* Страница руководства: без подсветки фоном, место ответа отмечено тонкой линией слева. */
+.car .page-mark, .car tr.page-mark td { background: none; }
+.car p.page-mark, .car tr.page-mark td:first-child { border-left: 2px solid #111111; }
+.car .excerpt { background: none; color: #555555; border-left: 1px solid #d6d6d6; }
+.car a, .car a *, .car .page-link, .car .page-toggle, .car summary, .car .show-ok-label { text-decoration: none !important; }
+.car a.row { font-weight: 400; }
+.car .row-title { font-weight: 600; color: #111111; }
+.car .row-sub { font-weight: 400; color: #555555; }
