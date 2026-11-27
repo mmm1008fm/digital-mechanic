@@ -5,7 +5,7 @@ import pytest
 
 from app.diagnostics.models import DiagnosticResult
 from app.workorders.toir import (
-    NO_MANUAL_REFERENCE,
+    NO_PROCEDURE,
     URGENCY,
     Delivered,
     NotTransferable,
@@ -85,12 +85,10 @@ def test_maps_all_fields_and_collapses_duplicate_references():
     }
 
 
-def test_manual_work_without_citations_names_no_manual():
+def test_manual_work_without_citations_cannot_form_ticket():
     work = {"instruction": "Ручная дефектовка по коду F08. Ссылки на руководство нет.", "citations": []}
-    ticket = ticket_request(confirmed(checks=[work], priority="manual_assessment"), diagnostic(), {})
-    assert ticket.operations == [work["instruction"]] and ticket.spare_parts == [] and ticket.urgency == "medium"
-    assert ticket.model_dump()["references"] == [{"manual": NO_MANUAL_REFERENCE, "pdf_page": 1}]
-    assert "Ссылки на руководство нет" in NO_MANUAL_REFERENCE
+    with pytest.raises(NotTransferable, match=NO_PROCEDURE):
+        ticket_request(confirmed(checks=[work], priority="manual_assessment"), diagnostic(), {})
 
 
 @pytest.mark.parametrize(("priority", "urgency"), list(URGENCY.items()))

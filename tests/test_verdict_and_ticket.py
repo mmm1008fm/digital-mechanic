@@ -6,7 +6,7 @@ from agent_support import SESSIONS, chat, demo_client, demo_knowledge
 from test_defect_preview import CITATIONS, put
 from test_defect_requests import confirm
 from test_toir_adapter import confirmed, diagnostic
-from test_toir_delivery import MANUAL, FaultAdapter, Toir, app
+from test_toir_delivery import FaultAdapter, Toir, app, documented_assessor
 
 from app.diagnostics.adapter import demo_result
 from app.diagnostics.assessment import abstaining_assessor, pick, without_content
@@ -15,7 +15,7 @@ from app.diagnostics.presentation import MESSAGES, MORE_BELOW, present_result
 from app.knowledge.search import SearchHit
 from app.workorders.draft import build_draft, engine_manuals, works
 from app.workorders.models import ManualRef
-from app.workorders.toir import NO_MANUAL_REFERENCE, ticket_request
+from app.workorders.toir import NO_PROCEDURE, NotTransferable, ticket_request
 
 CONTENTS = (
     "26 Дополнительные работы . . . . . . . . . . . . . . .. . . 26 Сезонное техническое обслуживание . . . . . 27 "
@@ -85,9 +85,9 @@ def test_assessment_skips_contents_line_and_takes_next_fragment():
 def test_works_drop_contents_lines_and_headings():
     found = works(fault(), answer(("check", CONTENTS), ("check", STEP), ("repair", HEADING)))
     assert [work.instruction for work in found] == [STEP]
-    # Проверок с содержанием нет: работы берутся из следующего типа утверждений.
-    found = works(fault(), answer(("check", CONTENTS), ("repair", HEADING), ("cause", "Причина: ранний впрыск топлива.")))
-    assert [work.instruction for work in found] == ["Проверить возможную причину по руководству: Причина: ранний впрыск топлива."]
+    [work] = works(fault(), answer(("check", CONTENTS), ("repair", HEADING), ("cause", "Причина: ранний впрыск топлива.")))
+    assert work.instruction.startswith("Ручная дефектовка")
+    assert work.citations == []
 
 
 def test_only_contents_line_leaves_manual_inspection():
@@ -121,21 +121,14 @@ def test_conclusion_reaches_toir_with_fault_title(path):
     assert toir.sent[0]["conclusion"].startswith("Предполагаемая неисправность по акустической диагностике: F08.")
 
 
-def test_ticket_without_section_names_engine_manuals_from_first_page():
+def test_whole_manual_without_section_cannot_form_ticket():
     manuals = [ManualRef(document_id="demo-training-document", document_revision="demo-1")]
     work = works(fault(), abstaining_assessor(fault()), manuals)[0]
     assert "Ссылки на раздел руководства нет" in work.instruction
-    assert work.instruction.endswith("указано целиком, с первой страницы: demo-training-document.")
+    assert work.instruction.endswith("Проверены руководства: demo-training-document.")
     request = confirmed(checks=[work.model_dump(mode="json")], priority="manual_assessment")
-    ticket = ticket_request(request, diagnostic(), {"demo-training-document": "УЧ-ДВС-А РЭ"})
-    assert ticket.model_dump()["references"] == [{"manual": "УЧ-ДВС-А РЭ", "pdf_page": 1}]
-    assert ticket.operations == [work.instruction]
-    # Двигатель без утверждённого руководства: документ не называется.
-    bare = works(fault(), abstaining_assessor(fault()))[0]
-    request = confirmed(checks=[bare.model_dump(mode="json")], priority="manual_assessment")
-    assert ticket_request(request, diagnostic(), {}).model_dump()["references"] == [
-        {"manual": NO_MANUAL_REFERENCE, "pdf_page": 1}
-    ]
+    with pytest.raises(NotTransferable, match=NO_PROCEDURE):
+        ticket_request(request, diagnostic(), {"demo-training-document": "УЧ-ДВС-А РЭ"})
 
 
 def test_engine_manuals_lists_approved_documents(tmp_path):
@@ -204,7 +197,9 @@ def test_demo_session_shows_manual_risk_with_page(path):
 def test_chat_and_session_report_toir_ticket_after_confirmation(tmp_path):
     knowledge = demo_knowledge(tmp_path)
     toir = Toir()
-    with demo_client(tmp_path, knowledge, adapter=FaultAdapter(), toir=toir.client()) as client:
+    with demo_client(
+        tmp_path, knowledge, adapter=FaultAdapter(), assessor=documented_assessor(knowledge), toir=toir.client()
+    ) as client:
         preview = chat(client, "Создай заявку").json()["preview"]
         assert toir.sent == []
         body = {"result_id": preview["result_id"], "preview_revision": preview["preview_revision"]}
@@ -239,19 +234,13 @@ def test_chat_reports_local_request_without_toir(tmp_path):
 def test_chat_reports_rejected_delivery_without_ticket(tmp_path):
     knowledge = demo_knowledge(tmp_path)
     toir = Toir(404)
-    with demo_client(tmp_path, knowledge, adapter=FaultAdapter(), toir=toir.client()) as client:
+    with demo_client(
+        tmp_path, knowledge, adapter=FaultAdapter(), assessor=documented_assessor(knowledge), toir=toir.client()
+    ) as client:
         preview = chat(client, "Создай заявку").json()["preview"]
         body = {"result_id": preview["result_id"], "preview_revision": preview["preview_revision"]}
         created = client.post(f"{SESSION}/defect-requests", json=body).json()
+        assert created["delivery_status"] == "failed"
         reply = chat(client, "Создай заявку").json()
         assert reply["confirmed_ticket_id"] is None and "TKT" not in reply["answer"]["message"]
         assert reply["answer"]["message"].endswith(created["delivery_message"])
-
-
-def test_manual_names_are_document_titles_for_toir(path):
-    """Заявка без утверждений со ссылкой уходит в ТОиР с названием руководства двигателя, а не с заглушкой."""
-    toir = Toir()
-    with app(path, toir, abstaining_assessor) as client:
-        put(client, None)
-        confirm(client, 1)
-    assert toir.sent[0]["references"][0] == {"manual": MANUAL, "pdf_page": 1}

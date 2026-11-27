@@ -10,7 +10,7 @@ from app.knowledge.registry import KnowledgeStore
 from app.storage.snapshots import SnapshotStore
 from app.storage.workorders import WorkorderStore
 from app.workorders.context import Actor, current_actor
-from app.workorders.delivery import outcome_fields, request_view, ticket_for
+from app.workorders.delivery import outcome_fields, request_view, rule, ticket_for
 from app.workorders.draft import build_draft, engine_manuals
 from app.workorders.errors import not_anomaly, request_not_found
 from app.workorders.models import (
@@ -22,7 +22,7 @@ from app.workorders.models import (
     PreviewInput,
     RetryInput,
 )
-from app.workorders.toir import NotTransferable, Outcome, ToirClient, Uncertain
+from app.workorders.toir import NotTransferable, Outcome, Ticket, ToirClient, Uncertain
 
 CurrentActor = Annotated[Actor, Depends(current_actor)]
 SESSION = "/api/vehicles/{vehicle_id}/sessions/{session_id}"
@@ -38,10 +38,13 @@ def workorder_router(
 ) -> APIRouter:
     router = APIRouter(tags=["Дефектовка"])
 
-    def transfer(payload: DefectRequest, attempt: int) -> Delivery:
+    def prepare_ticket(payload: DefectRequest) -> Ticket:
+        return ticket_for(payload, store.get(payload.result_id), knowledge, assessor)
+
+    def transfer(payload: DefectRequest, attempt: int, ticket: Ticket | None = None) -> Delivery:
         """Одна занятая попытка передачи. Идёт после фиксации заявки, вне транзакции SQLite."""
         try:
-            ticket = ticket_for(payload, store.get(payload.result_id), knowledge)
+            ticket = ticket or prepare_ticket(payload)
         except NotTransferable as error:
             return workorders.record_delivery(payload.request_id, attempt, "local", None, error.reason)
         outcome: Outcome = Uncertain(reason="сбой при отправке")
@@ -52,6 +55,11 @@ def workorder_router(
         return delivery
 
     def view(payload: DefectRequest, delivery: Delivery) -> DefectRequestView:
+        if toir is not None and rule(delivery, True).retry != "none":
+            try:
+                prepare_ticket(payload)
+            except NotTransferable as error:
+                return request_view(payload, delivery, True, error.reason)
         return request_view(payload, delivery, toir is not None)
 
     @router.put(f"{SESSION}/defect-preview")
@@ -90,10 +98,20 @@ def workorder_router(
         """Повторная передача по явному действию механика. Правила — в `app/workorders/delivery.py`."""
         if toir is None:
             return get_request(request_id, actor)
+        existing = workorders.get_request(actor, request_id)
+        if existing is None:
+            raise request_not_found()
+        payload, delivery = existing
+        if rule(delivery, True).retry == "none":
+            return view(payload, delivery)
+        try:
+            ticket = prepare_ticket(payload)
+        except NotTransferable as error:
+            return request_view(payload, delivery, True, error.reason)
         found = workorders.claim_delivery(actor, request_id, bool(body and body.confirm_duplicate_risk))
         if found is None:
             raise request_not_found()
         payload, delivery, claimed = found
-        return view(payload, transfer(payload, delivery.attempt) if claimed else delivery)
+        return view(payload, transfer(payload, delivery.attempt, ticket) if claimed else delivery)
 
     return router
