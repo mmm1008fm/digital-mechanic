@@ -304,3 +304,18 @@ body.car[data-route] .screen-head .icon-btn.square { visibility: visible; }
   .row[aria-current="page"] .row-title { text-decoration: underline; text-underline-offset: 4px; }
 }
 .screen-head h2[tabindex="-1"]:focus { outline: none; }
+
+/* Иллюстрация разреза двигателя с пометками поверх (вместо собственной схемы). */
+.engine-wrap { position: relative; height: 100%; aspect-ratio: 329 / 558; margin: 0 auto; }
+.engine-wrap img, .engine-wrap .engine-marks { position: absolute; inset: 0; width: 100%; height: 100%; }
+.engine-wrap img { object-fit: contain; }
+.car .engine-marks .mark circle { fill: var(--fault); stroke: none; }
+.car .engine-marks .mark .halo { fill: rgba(229, 72, 77, 0.30); }
+.car .engine-marks .wave { fill: none; stroke: var(--fault); stroke-width: 4; stroke-linecap: round; }
+.car .engine-marks .mark:has(.wave) .halo { fill: rgba(23, 24, 26, 0.55); }
+.hero .engine-wrap { height: 240px; }
+.topview .engine-wrap { height: min(520px, 58svh); }
+@media (min-width: 1100px) { .hero .engine-wrap { height: 280px; } .topview .engine-wrap { height: 520px; } }
+.credit { margin: 14px 0 0; font-size: 13px; color: var(--muted); } .car .credit a { color: var(--muted); }
+.hero { height: 300px; margin-top: 8px; }
+.hero .engine-wrap { height: 300px; }
