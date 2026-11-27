@@ -68,6 +68,13 @@ uv run --locked uvicorn app.main:app --port 8000
 uv run --locked python -m pytest -q -W error
 ```
 
+Чат с языковой моделью (Claude Sonnet 5.5 по умолчанию), ключ берите у Тимофея:
+
+```console
+export ANTHROPIC_API_KEY=...    # или вход без ключа: ant auth login
+DIGITAL_MECHANIC_LLM_PROVIDER=anthropic uv run --locked uvicorn app.main:app --port 8000
+```
+
 Данные синтетические, внешние сервисы для запуска не нужны. Подключение Mock ML, Mock ТОиР и языковой модели описано в [app/README.md](app/README.md) и [app/agent/README.md](app/agent/README.md), импорт руководств — в [app/knowledge/README.md](app/knowledge/README.md).
 
 ## Документы

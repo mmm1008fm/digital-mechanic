@@ -352,3 +352,17 @@ def test_quote_cannot_start_right_after_negation():
     assert quoted("Допускается производить испытания", text)
     assert not quoted("допускается. Допускается производить", text)
     assert not quoted("масла в картере", "Запускать двигатель без масла в картере запрещено.")
+
+
+def test_question_about_other_engine_does_not_reach_llm(tmp_path, knowledge):
+    calls = []
+
+    def respond(messages, info):
+        calls.append(messages)
+        raise AssertionError("модель не должна вызываться для вопроса о другом двигателе")
+
+    with demo_client(tmp_path, knowledge, FunctionModel(respond)) as client:
+        reply = chat(client, "Какой момент затяжки болтов головки для УЧ-ДВС-Б?").json()
+    assert calls == []
+    assert reply["mode"] == "fallback" and reply["answer"]["disposition"] == "clarify"
+    assert "другую модель" in reply["notice"] and reply["answer"]["claims"] == []
