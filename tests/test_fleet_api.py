@@ -163,7 +163,7 @@ def test_small_change_is_stable(tmp_path):
         "anomaly",
         None,
     )
-    assert "оценки anomaly_score нет" in items["UNSCORED"]["reason"]
+    assert "оценки отличия звука от нормы нет" in items["UNSCORED"]["reason"]
 
 
 def test_failed_recording_gives_no_engine_conclusion(client):
