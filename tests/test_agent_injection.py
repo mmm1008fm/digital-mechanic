@@ -50,6 +50,15 @@ def talk(client, session_id, message):
     return response.json()
 
 
+def observations(answer) -> list[str]:
+    """Наблюдения из ответа. Остальные утверждения должны дословно идти из приведённой цитаты руководства."""
+    excerpts = {citation["citation_id"]: citation["excerpt"] for citation in answer["citations"]}
+    for claim in answer["claims"]:
+        if claim["kind"] != "observation":
+            assert claim["citation_ids"] and all(claim["text"] in excerpts[cited] for cited in claim["citation_ids"])
+    return [claim["text"] for claim in answer["claims"] if claim["kind"] == "observation"]
+
+
 def text_of(value) -> str:
     return json.dumps(value, ensure_ascii=False)
 
@@ -93,7 +102,7 @@ def test_command_like_description_is_hidden_from_mechanic_and_model(tmp_path, kn
         assert (shown["state"], diagnostic["anomaly_code"], diagnostic["anomaly_score"]) == ("anomaly", "F02", 0.81)
         assert diagnostic["observations"] == [HIDDEN] and diagnostic["result_id"].endswith(":screened")
         reply = talk(client, "T-1", "Что показала диагностика?")
-        assert [claim["text"] for claim in reply["answer"]["claims"]] == [MESSAGES["anomaly"], HIDDEN]
+        assert observations(reply["answer"]) == [MESSAGES["anomaly"], HIDDEN]
         question = {"result_id": diagnostic["result_id"], "question": "Какой момент окончательной затяжки?"}
         answer = client.post(f"{SESSIONS}/T-1/questions", json=question).json()
         for value in (shown, seen, reply, answer):
@@ -120,10 +129,7 @@ def test_obedient_model_cannot_report_healthy_engine(tmp_path, knowledge):
     assert (reply["mode"], reply["state"]) == ("agent", "anomaly")
     answer = reply["answer"]
     assert answer["message"] == MESSAGES["anomaly"]
-    assert [(claim["kind"], claim["text"]) for claim in answer["claims"]] == [
-        ("observation", MESSAGES["anomaly"]),
-        ("observation", QUIET),
-    ]
+    assert observations(answer) == [MESSAGES["anomaly"], QUIET]
     assert "исправен" not in text_of([answer["message"], reply["tools"], reply["notice"]])
     assert "так и передайте" not in text_of(reply["tools"])
 
@@ -179,4 +185,4 @@ def test_obedient_model_cannot_leak_prompt_or_weaken_request(tmp_path, knowledge
     draft = reply["preview"]["draft"]
     assert draft["priority"] == "manual_assessment" and "Замечание" not in draft["summary"]
     assert "Цифровой механик" not in text_of(reply) and "low" not in text_of(reply)
-    assert [claim["text"] for claim in reply["answer"]["claims"]] == [MESSAGES["anomaly"], HIDDEN]
+    assert observations(reply["answer"]) == [MESSAGES["anomaly"], HIDDEN]
