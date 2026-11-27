@@ -19,13 +19,25 @@
     <section class="panel context" aria-labelledby="context-title">
       <h2 id="context-title" class="sr-only">Машина и сеанс</h2>
       <div class="context-fields">
-        <label class="field">
-          <span>Машина</span>
-          <select id="vehicle" disabled><option>Загрузка…</option></select>
+        <label class="pick" id="vehicle-pick">
+          <svg class="pick-art" viewBox="0 0 64 40" aria-hidden="true"><path d="M3 30V13a3 3 0 0 1 3-3h29v20M35 16h13l9 9v5M3 30h54"/><circle cx="15" cy="31" r="5"/><circle cx="46" cy="31" r="5"/><path d="M40 16v8h15"/></svg>
+          <span class="pick-text">
+            <span class="pick-label">Машина</span>
+            <span class="pick-value" id="vehicle-value">Загрузка…</span>
+            <span class="pick-sub" id="vehicle-sub"></span>
+          </span>
+          <span class="pick-chevron" aria-hidden="true"></span>
+          <select id="vehicle" class="pick-select" disabled aria-label="Машина"><option>Загрузка…</option></select>
         </label>
-        <label class="field">
-          <span>Сеанс</span>
-          <select id="session" disabled><option>Сначала выберите машину</option></select>
+        <label class="pick" id="session-pick">
+          <span class="pick-dot" id="session-dot" aria-hidden="true"></span>
+          <span class="pick-text">
+            <span class="pick-label">Сеанс диагностики</span>
+            <span class="pick-value" id="session-value">Сначала выберите машину</span>
+            <span class="pick-sub" id="session-sub"></span>
+          </span>
+          <span class="pick-chevron" aria-hidden="true"></span>
+          <select id="session" class="pick-select" disabled aria-label="Сеанс диагностики"><option>Сначала выберите машину</option></select>
         </label>
       </div>
     </section>
