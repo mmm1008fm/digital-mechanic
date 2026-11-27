@@ -49,8 +49,12 @@ with sync_playwright() as p:
     check(answer.locator(".chat-mode >> text=Без языковой модели").count() == 1, "без модели: пометка режима")
     check(answer.locator(".chat-notice").count() == 1, "без модели: пояснение сервера показано")
     check(answer.locator(".page-link").count() >= 1, "без модели: ссылка на страницу")
+    # С #150 команда в чате без модели готовит предпросмотр тем же путём, что инструмент агента,
+    # но заявку создаёт только кнопка подтверждения.
     ask(page, "Создай заявку")
-    check(page.is_visible("text=Сформировать предпросмотр"), "без модели: заявка только кнопкой, предпросмотр не создан")
+    page.wait_for_selector("#order-panel >> text=Предпросмотр, версия 1")
+    check(page.is_visible("#confirm-button"), "без модели: команда в чате готовит предпросмотр с кнопкой подтверждения")
+    check(not page.is_visible("#order-panel >> text=подтверждена"), "без модели: заявка не создана без подтверждения")
     page.select_option("#session", "demo-session-001")
     page.wait_for_selector(".status-normal")
     check(page.locator("#answers .answer").count() == 0, "смена сеанса очищает переписку")
