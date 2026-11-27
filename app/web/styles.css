@@ -423,9 +423,9 @@ a.button { text-decoration: none; display: inline-flex; align-items: center; }
 /* Главный экран механика, разгрузка (body.workshop). Три размера текста: 28 ответ, 17 основной, 14 второстепенное.
    Линий нет, ряды разделены воздухом. Цвет только у состояния, риска и главной кнопки. Fleet и quality этот блок не трогает. */
 .workshop {
-  --fs-base: 17px; --fs-l: 17px; --fs-xl: 17px; --fs-small: 14px; --fs-foot: 14px; --fs-status: 28px;
+  --fs-base: 1.0625rem; --fs-l: 1.0625rem; --fs-xl: 1.0625rem; --fs-small: .875rem; --fs-foot: .875rem; --fs-status: 1.75rem;
 }
-@media (min-width: 900px) { .workshop { --fs-base: 17px; --fs-small: 14px; --fs-status: 28px; } }
+@media (min-width: 900px) { .workshop { --fs-base: 1.0625rem; --fs-small: .875rem; --fs-status: 1.75rem; } }
 .workshop h2, .workshop h3 { font-size: var(--fs-base); }
 .workshop .topbar { border-bottom: 0; padding-top: var(--gap-l); padding-bottom: var(--gap-s); }
 .workshop .panel { padding: var(--gap-l) 0; }
@@ -501,17 +501,23 @@ a.button { text-decoration: none; display: inline-flex; align-items: center; }
 .workshop .claim { padding: var(--gap-s) 0 var(--gap) ; }
 .workshop .answer-time { margin-top: var(--gap-s); }
 
-/* Главный экран: служебные данные свёрнуты, кнопки и метки не вылезают за экран при большом шрифте. */
-.workshop .tech { margin: 0 0 var(--gap-s); font-size: var(--fs-small); }
-.workshop .tech:not(:has(.facts:not([hidden]))) { display: none; }
-.workshop .tech > summary { cursor: pointer; min-height: var(--tap-min); display: flex; align-items: center; color: var(--muted); }
-.workshop .tech .facts { margin-top: 0; }
+/* Размеры в rem: текст растёт вместе с настройкой размера шрифта в системе. Поле вопроса одна строка, подсказки под ним. */
+.workshop #question { min-height: 3.5rem; resize: vertical; }
+.workshop .facts-fold { margin: 0 0 var(--gap-s); font-size: var(--fs-small); }
+.workshop .facts-fold:has(.facts[hidden]) { display: none; }
+.workshop .facts-fold > summary { cursor: pointer; min-height: var(--tap-min); display: flex; align-items: center; }
+.workshop .facts-fold .facts { margin: 0; }
+.workshop .facts-fold > summary { text-decoration: underline; text-underline-offset: 3px; width: fit-content; }
+.workshop .facts-fold > summary:focus-visible, .workshop select:focus-visible, .workshop textarea:focus-visible, .workshop a:focus-visible, .workshop button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+/* Очень узкий экран (увеличение до 200 процентов): значок над текстом, заголовок меньше, поля не вылезают. */
+@media (max-width: 300px) {
+  .workshop #result-body > .status { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; padding: var(--gap); }
+  .workshop #result-body > .status strong { font-size: 1.25rem; overflow-wrap: break-word; hyphens: auto; }
+  .workshop .layout, .workshop .meta, .workshop .footer-link { padding-left: var(--gap-s); padding-right: var(--gap-s); }
+  .workshop .ask-buttons { grid-template-columns: 1fr; }
+  .workshop select, .workshop textarea, .workshop .field { min-width: 0; max-width: 100%; }
+}
 .workshop .button { max-width: 100%; white-space: normal; }
 .workshop .badge { white-space: normal; overflow-wrap: anywhere; }
-.workshop .ask-buttons { grid-template-columns: minmax(0, 1fr) auto; }
 .workshop .ask-buttons > * { min-width: 0; }
-@media (max-width: 260px) { .workshop .ask-buttons { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 380px) { .workshop #result-body > .status strong { font-size: 24px; overflow-wrap: break-word; } .workshop #result-body > .status { gap: var(--gap-s); } }
-@media (max-width: 260px) { .workshop #result-body > .status { grid-template-columns: minmax(0, 1fr); } .workshop .machine { display: none; } }
-.workshop .tech > summary::after { content: ""; width: 7px; height: 7px; margin: -3px 0 0 10px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
-.workshop .tech[open] > summary::after { transform: rotate(-135deg); margin-top: 3px; }

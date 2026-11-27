@@ -42,8 +42,8 @@
     <section class="panel ask" id="ask-panel" hidden aria-labelledby="ask-title">
       <h2 id="ask-title">Спросить по руководству</h2>
       <form id="ask-form" class="ask-form">
-        <textarea id="question" rows="2" maxlength="500" required
-          placeholder="Например: какой зазор впускного клапана?"></textarea>
+        <textarea id="question" rows="1" maxlength="500" required
+          placeholder="Например: зазор клапана"></textarea>
         <div class="ask-buttons">
           <button type="submit" class="button primary">Спросить</button>
           <button type="button" class="button" id="voice-button" hidden aria-pressed="false"
@@ -57,8 +57,8 @@
 
   </main>
   <footer class="meta">
-    <details class="tech"><summary>Служебные данные</summary>
-      <dl id="context-facts" class="facts" hidden>
+    <details class="facts-fold"><summary>О расчёте</summary>
+    <dl id="context-facts" class="facts" hidden>
       <div><dt>Модель двигателя</dt><dd id="fact-model"></dd></div>
       <div><dt>Результат</dt><dd id="fact-result"></dd></div>
       <div><dt>Версия модели ML</dt><dd id="fact-ml"></dd></div>
