@@ -81,19 +81,11 @@ h3 { font-size: 0.95rem; margin: 14px 0 6px; }
   grid-template-columns: 1fr;
 }
 
+.column { display: grid; gap: 16px; min-width: 0; }
+
 @media (min-width: 900px) {
-  .layout {
-    grid-template-columns: 300px 1fr;
-    grid-template-areas:
-      "context result"
-      "context ask"
-      "context order";
-    align-items: start;
-  }
-  .context { grid-area: context; position: sticky; top: 16px; }
-  .result { grid-area: result; }
-  .ask { grid-area: ask; }
-  .order { grid-area: order; }
+  .layout { grid-template-columns: 300px 1fr; align-items: start; }
+  .context { position: sticky; top: 16px; }
 }
 
 .panel {
@@ -161,8 +153,7 @@ select:focus, textarea:focus, input:focus, .button:focus-visible, a:focus-visibl
 .ask-form { display: grid; gap: 8px; grid-template-columns: 1fr; }
 @media (min-width: 600px) { .ask-form { grid-template-columns: 1fr auto; align-items: start; } }
 
-.answer { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
-.answer-question { font-weight: 600; margin: 0 0 6px; }
+.result .answer { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
 .answer-message { margin: 6px 0; }
 
 .claims { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
@@ -185,4 +176,80 @@ pre.json {
   font-size: 0.8rem; max-height: 360px; margin: 8px 0 0;
 }
 .spinner { color: var(--muted); font-style: italic; }
+
+/* Разделы «Механик» и «Парк» */
+.tabs { display: flex; gap: 6px; margin-left: auto; }
+.tab[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.button.wide { width: 100%; margin-bottom: 12px; }
+.anomaly-title { margin: 0 0 4px; font-size: 1.05rem; }
+.next-step { margin: 12px 0 0; font-weight: 600; }
+
+/* Чат: лента сообщений над полем ввода */
+.chat-feed { display: grid; gap: 10px; margin: 10px 0; }
+.chat-feed:empty { display: none; }
+.chat-msg { border-radius: 10px; padding: 10px 12px; min-width: 0; overflow-wrap: anywhere; }
+.chat-msg p { margin: 0 0 6px; }
+.chat-msg p:last-child { margin-bottom: 0; }
+.chat-user { justify-self: end; max-width: 85%; background: var(--accent); color: var(--accent-ink); white-space: pre-wrap; }
+.chat-agent { justify-self: stretch; background: var(--bg); border: 1px solid var(--line); }
+.chat-agent .claims { margin: 8px 0; }
+.chat-agent .claim { background: var(--panel); }
+.chat-mode { margin-top: 8px; font-size: 0.85rem; color: var(--muted); }
+.chat-mode .badge { white-space: normal; max-width: 100%; }
+.chat-tools { font-size: 0.85rem; }
+.chat-tools ul { margin: 2px 0 6px; padding-left: 20px; }
+.chat-preview { font-weight: 600; }
+
+/* Заявка: исход передачи в ТОиР */
+.ticket-id { font-size: 1.1rem; overflow-wrap: anywhere; }
+.delivery-error { overflow-wrap: anywhere; }
+.risk-box { border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin-top: 12px; }
+.risk-box p { margin: 0 0 8px; }
+.risk-check { display: flex; gap: 10px; align-items: flex-start; }
+.risk-check input { width: 24px; height: 24px; min-height: 0; flex: none; padding: 0; }
+.json-details { margin-top: 12px; }
+.json-details summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--muted); }
+
+/* История машины и график anomaly_score */
+.history-summary { margin: 0 0 8px; overflow-wrap: anywhere; }
+.chart-box { margin: 0 0 8px; }
+.score-chart { display: block; width: 100%; max-width: 560px; height: auto; }
+.chart-grid { stroke: var(--line); stroke-width: 1; }
+.chart-label { fill: var(--muted); font-size: 10px; }
+.chart-line { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+.chart-point { cursor: pointer; stroke: var(--panel); stroke-width: 1.5; fill: var(--muted); }
+.chart-normal { fill: var(--ok); }
+.chart-anomaly { fill: var(--warn); }
+path.chart-point { stroke: var(--bad); stroke-width: 2; fill: none; }
+.chart-current { stroke: var(--ink); stroke-width: 2.5; }
+.history-list, .history-requests, .fleet-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.history-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; border-bottom: 1px dashed var(--line); padding: 2px 0; }
+.history-current { font-weight: 600; }
+.history-requests li { overflow-wrap: anywhere; }
+.link-button {
+  font: inherit; color: var(--accent); background: none; border: 0; padding: 8px 0; min-height: 44px;
+  cursor: pointer; text-decoration: underline; text-align: left;
+}
+
+/* Сводка парка */
+.fleet { display: grid; gap: 16px; padding: 16px; max-width: 1280px; margin: 0 auto; }
+.tiles { display: grid; gap: 8px; grid-template-columns: repeat(2, 1fr); margin: 10px 0; }
+@media (min-width: 700px) { .tiles { grid-template-columns: repeat(4, 1fr); } }
+.tile {
+  font: inherit; text-align: left; cursor: pointer; display: grid; gap: 2px; min-height: 64px;
+  border: 1px solid var(--line); border-left-width: 6px; border-radius: 8px; padding: 10px; background: var(--panel); color: var(--ink);
+}
+.tile strong { font-size: 1.5rem; line-height: 1.1; }
+.tile-quarantine { border-left-color: var(--bad); }
+.tile-attention { border-left-color: var(--warn); }
+.tile-ready { border-left-color: var(--ok); }
+.tile-active { background: var(--info-bg); border-color: var(--info); }
+.fleet-item { border: 1px solid var(--line); border-radius: 8px; padding: 10px; min-width: 0; }
+.fleet-head { display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
+.fleet-label, .fleet-reason { overflow-wrap: anywhere; }
+.fleet-reason { margin: 6px 0; }
+.fleet-rules { margin-top: 16px; }
+.fleet-rules summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.fleet-rules ul { padding-left: 0; list-style: none; display: grid; gap: 6px; }
+
 [hidden] { display: none !important; }
