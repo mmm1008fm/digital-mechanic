@@ -11,5 +11,5 @@
 .machine figcaption { margin-top: var(--gap-s); font-size: var(--fs-small); color: var(--muted); }
 .machine figcaption strong { color: var(--ink); font-weight: var(--w-strong); }
 .machine-svg .lead { stroke: var(--ink); stroke-width: 1; }
-.machine-svg text.lbl { fill: var(--ink); stroke: none; font: var(--w-medium) 14px var(--font); }
+.machine-svg text.lbl { fill: var(--ink); stroke: none; font: var(--w-medium) 16px var(--font); }
 .machine .nowrap { white-space: nowrap; }

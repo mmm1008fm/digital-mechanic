@@ -500,3 +500,15 @@ a.button { text-decoration: none; display: inline-flex; align-items: center; }
 .workshop .citation-meta .doc { margin-right: var(--gap-s); }
 .workshop .claim { padding: var(--gap-s) 0 var(--gap) ; }
 .workshop .answer-time { margin-top: var(--gap-s); }
+
+/* Главный экран: служебные данные свёрнуты, кнопки и метки не вылезают за экран при большом шрифте. */
+.workshop .tech { margin: 0 0 var(--gap-s); font-size: var(--fs-small); }
+.workshop .tech:not(:has(.facts:not([hidden]))) { display: none; }
+.workshop .tech > summary { cursor: pointer; min-height: var(--tap-min); display: flex; align-items: center; color: var(--muted); }
+.workshop .tech .facts { margin-top: 0; }
+.workshop .button { max-width: 100%; white-space: normal; }
+.workshop .badge { white-space: normal; overflow-wrap: anywhere; }
+.workshop .ask-buttons { grid-template-columns: minmax(0, 1fr) auto; }
+.workshop .ask-buttons > * { min-width: 0; }
+@media (max-width: 260px) { .workshop .ask-buttons { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 380px) { .workshop #result-body > .status strong { font-size: 24px; overflow-wrap: break-word; } .workshop #result-body > .status { gap: var(--gap-s); } }
