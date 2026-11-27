@@ -40,7 +40,7 @@ with sync_playwright() as p:
         r = page.request.get(BASE + link.split("#")[0])
         check(r.status == 200 and r.headers.get("content-type") == "application/pdf", f"{tag} ссылка из ответа открывает PDF")
         page.click("#quality-run")
-        page.wait_for_function("document.getElementById('quality-status').textContent.startsWith('Прогон выполнен')")
+        page.wait_for_function("document.getElementById('quality-status').textContent.startsWith('Проверено')")
         check(page.locator(".quality-row").count() == 31, f"{tag} повторный прогон: 31 вопрос")
         sw = page.evaluate("document.documentElement.scrollWidth")
         check(sw <= width, f"{tag} нет горизонтальной прокрутки ({sw})")

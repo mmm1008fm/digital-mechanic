@@ -1,0 +1,21 @@
+/* Схема двигателя: плоские линии, один цвет подсветки (цвет состояния «отклонение»), без теней и градиентов. */
+.machine { margin: var(--gap-l) 0 0; padding: 0; }
+.machine-svg { display: block; width: 100%; max-width: 480px; height: auto; aspect-ratio: 440 / 190; }
+.machine-svg *:not(text) { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.machine-svg .frame { stroke: var(--line); }
+.machine-svg .off * { stroke: var(--line); }
+.machine-svg .on rect, .machine-svg .on circle, .machine-svg .on path { fill: var(--warn-solid); stroke: var(--ink); stroke-width: 2; }
+.machine-svg .on line { stroke: var(--ink); stroke-width: 3; }
+.machine-svg .on[data-part="head"] rect { fill: var(--warn-bg); }
+.machine-svg .on[data-part="valves"] path { fill: none; }
+.machine figcaption { margin-top: var(--gap-s); font-size: var(--fs-small); color: var(--muted); }
+.machine figcaption strong { color: var(--ink); font-weight: var(--w-strong); }
+.machine-svg .lead { stroke: var(--ink); stroke-width: 1; }
+.machine-svg text.lbl { fill: var(--ink); stroke: none; font: var(--w-medium) 17px var(--font); }
+.machine .nowrap { white-space: nowrap; }
+.machine { margin-top: var(--gap); }
+@media (prefers-reduced-motion: no-preference) { .machine { animation: machine-in .2s ease-out; } }
+@keyframes machine-in { from { opacity: 0; } to { opacity: 1; } }
+.metrics-fold { margin-top: var(--gap-s); font-size: var(--fs-small); color: var(--muted); }
+.metrics-fold > summary { cursor: pointer; min-height: var(--tap-min); display: flex; align-items: center; width: fit-content; text-decoration: underline; text-underline-offset: 3px; }
+.metrics-fold[open] > summary { min-height: 0; margin-bottom: var(--gap-s); }

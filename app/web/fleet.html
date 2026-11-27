@@ -5,24 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Цифровой механик · Парк</title>
   <link rel="stylesheet" href="styles.css">
-  <script>if (new URLSearchParams(location.search).get("look") === "b") document.documentElement.dataset.look = "b";</script>
+  <link rel="stylesheet" href="pages.css">
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="brand-mark" aria-hidden="true">ЦМ</span>
       <div>
         <h1>Парк</h1>
-        <p class="subtitle">Сводка по последним проверкам для главного механика</p>
+        <p class="subtitle">Последние проверки</p>
       </div>
     </div>
-    <a class="button" href="./">К экрану механика</a>
+    <nav class="pagenav" aria-label="Экраны">
+      <a href="./">Механик</a>
+      <a href="fleet.html" aria-current="page">Парк</a>
+      <a href="quality.html">Качество</a>
+    </nav>
   </header>
 
   <main class="quality">
     <section class="panel">
       <div id="fleet-tiles" class="tiles" aria-label="Группы машин"></div>
-      <p class="hint" id="fleet-status" aria-live="polite">Загружаем сводку…</p>
+      <p class="hint" id="fleet-status" aria-live="polite">Загружаем парк…</p>
     </section>
     <section class="panel">
       <h2 id="fleet-title">Машины</h2>

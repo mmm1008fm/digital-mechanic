@@ -1,0 +1,142 @@
+/* Страницы парка и качества: меньше шума, главное крупно, остальное тише.
+   Три размера текста: крупный (заголовок и числа), обычный, мелкий. Без теней, градиентов и стекла. */
+.quality { position: relative; max-width: 760px; padding: var(--gap) var(--gap) var(--gap-xl); gap: var(--gap-l); }
+.quality h1, .topbar h1 { font-size: var(--fs-xl); }
+.quality h2 { font-size: var(--fs-xl); margin: 0; }
+.topbar .subtitle { display: none; }
+.hint { font-size: var(--fs-small); }
+
+/* Плитки превращаются в строки: число слева, подпись справа, цвет только в числе. */
+.quality .tiles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: var(--gap-s) 0 0; }
+.quality .tile { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: baseline; gap: var(--gap-s); min-height: var(--tap-min); padding: 10px 0; border: 0; border-top: 1px solid var(--line-soft); border-radius: 0; background: none; }
+.quality .tile strong { font-size: var(--fs-xl); font-weight: var(--w-strong); }
+.quality .tile span { font-size: var(--fs-small); color: var(--muted); }
+.quality .tile-good strong { color: var(--ok); }
+.quality .tile-miss strong { color: var(--warn); }
+.quality .tile-miss { background: none; }
+
+/* Парк: четыре группы в один ряд, выбранная закрашена. */
+#fleet-tiles.tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap-s); margin: 0; }
+#fleet-tiles .tile { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: var(--gap-s) var(--gap-s) 10px; border: 0; border-radius: var(--radius-s); background: var(--sidebar); text-align: left; }
+#fleet-tiles .tile strong { font-size: var(--fs-xl); }
+#fleet-tiles .tile span { font-size: var(--fs-small); line-height: 1.25; overflow-wrap: anywhere; }
+#fleet-tiles .tile[data-group="quarantine"] strong { color: var(--bad); }
+#fleet-tiles .tile[data-group="attention"] strong { color: var(--warn); }
+#fleet-tiles .tile[data-group="ready"] strong { color: var(--ok); }
+#fleet-tiles .tile-active { outline: 0; background: var(--fill); box-shadow: none; }
+#fleet-tiles .tile-active span { color: var(--ink); font-weight: var(--w-strong); }
+#fleet-status { margin-top: var(--gap-s); }
+
+/* Строки списков: без цветной полосы, воздух вместо рамок. */
+.quality .quality-rows { margin: var(--gap-s) 0 0; }
+.quality .quality-row { border-left: 0; padding: var(--gap) 0; gap: var(--gap-s); }
+.quality .quality-head { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.quality .quality-head .hint { grid-column: 1; }
+.quality .quality-question { font-size: var(--fs-base); }
+.quality .quality-mark { display: none; }
+.quality .quality-head .badge { font-size: var(--fs-small); order: -1; }
+.quality .row-ok .quality-head::before { content: "Верно"; color: var(--ok); font-size: var(--fs-small); font-weight: var(--w-strong); order: -1; }
+.quality .row-miss .quality-head::before { content: "Неверно"; color: var(--warn); font-size: var(--fs-small); font-weight: var(--w-strong); order: -1; }
+.quality .quality-head { display: flex; flex-direction: column; }
+
+/* Парк: причина главная, проверка и кнопки тише. */
+.fleet-reason { font-size: var(--fs-base); }
+.quality-row .hint { color: var(--muted); }
+.fleet-quarantine .quality-head .badge { color: var(--bad); }
+.quality-row .actions { margin-top: 0; gap: var(--gap-s) var(--gap-l); align-items: center; }
+.quality-row .actions .button { min-height: var(--tap-min); background: none; color: var(--accent-text); padding: 0; text-decoration: underline; text-underline-offset: 3px; font-weight: var(--w-medium); }
+.fleet-quarantine .quality-row .actions .button.primary, .quality-row.fleet-quarantine .actions .button.primary { background: var(--accent); color: var(--accent-ink); padding: 0 var(--gap-l); text-decoration: none; min-height: var(--tap-min); }
+.fleet-history { padding-left: 0; list-style: none; gap: var(--gap-s); margin-top: var(--gap-s); }
+.fleet-history li { padding: var(--gap-s) 0; border-top: 1px solid var(--line-soft); }
+.fleet-rules { padding-left: 0; list-style: none; }
+
+/* Качество: у верного вопроса только вопрос, подробности тише; у промаха причина крупно. */
+.quality .quality-outcome { font-size: var(--fs-small); }
+.quality .row-ok .quality-outcome { display: none; }
+.quality .quality-why { font-size: var(--fs-base); }
+.quality .quality-claims { font-size: var(--fs-small); color: var(--muted); padding-left: 18px; }
+.quality .row-ok .hint:last-child, .quality .row-ok .quality-claims { color: var(--muted); }
+.quality .panel > .hint { margin-top: var(--gap-s); }
+.quality .panel + .panel, .quality #quality-body > .panel + .panel { border-top: 1px solid var(--line); padding-top: var(--gap-l); }
+
+@media (max-width: 480px) {
+  #fleet-tiles.tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .quality .tile { grid-template-columns: 72px minmax(0, 1fr); }
+}
+
+/* Круг 2: в первом взгляде только то, что требует решения. Остальное по нажатию или тише. */
+.topbar .button { white-space: nowrap; }
+
+/* Парк: подсказка про нажатие нужна только пока нет плиток (загрузка, ошибка). */
+#fleet-tiles:not(:empty) + #fleet-status { display: none; }
+/* У готовых и безымянных машин причина повторяет бейдж, строка остаётся из имени и фактов. */
+.fleet-ready .fleet-reason, .fleet-no_data .fleet-reason, .fleet-ready .quality-head + .fleet-reason + .hint,
+.fleet-no_data .quality-head + .fleet-reason + .hint { display: none; }
+.fleet-ready .actions .page-toggle, .fleet-no_data .actions .page-toggle { min-height: 32px; }
+.fleet-ready .actions .button:not(.page-toggle) { display: none; }
+/* Последняя проверка в одну строку, подробности в разборе. */
+.fleet-reason + .hint { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.quality .quality-row.fleet-ready, .quality .quality-row.fleet-no_data { padding: var(--gap-s) 0; }
+
+/* Качество: хорошие показатели не показываем, остаются промахи и критические ошибки. */
+.quality .tile-good:not([data-tile="critical"]) { display: none; }
+.quality .tiles ~ .hint ~ .hint { display: none; }
+.quality .quality-outcome { display: none; }
+.quality .row-ok .quality-claims, .quality .row-ok .hint:last-child, .quality .row-ok > .hint { display: none; }
+.quality .row-miss .quality-claims { display: none; }
+.quality .row-miss .hint:last-child { color: var(--muted); }
+/* Верные ответы по кнопке. */
+.show-ok { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.show-ok-label { display: inline-flex; align-items: center; min-height: var(--tap-min); color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; font-weight: var(--w-medium); cursor: pointer; }
+.show-ok:focus-visible + .show-ok-label { outline: 3px solid var(--info); outline-offset: 2px; }
+.show-ok:not(:checked) ~ #quality-body .row-ok { display: none; }
+.quality h2 { font-size: var(--fs-l); }
+.quality .row-miss .quality-why ~ .hint:not(:last-child) { display: none; }
+
+/* Парк: сначала только то, что требует внимания. Готовые и без данных по нажатию на их плитку. */
+.quality:not(:has(.tile-active)) .fleet-ready, .quality:not(:has(.tile-active)) .fleet-no_data { display: none; }
+.quality:not(:has(.tile-active)) #fleet-title { display: none; }
+.quality:has(#fleet-tiles:not(:empty)):not(:has(.tile-active)) #fleet-items::before { content: "Показаны машины, которым нужно внимание. Остальные откроются по нажатию на группу."; display: block; font-size: var(--fs-small); color: var(--muted); padding: var(--gap-s) 0; }
+#fleet-items:has(> li:first-child:not(.quality-row))::before { display: none !important; }
+
+/* Круг 3 */
+/* Шапка стоит в одну линию с содержимым страницы, а не прижата к краю окна. */
+.topbar { padding-inline: max(var(--gap), calc((100% - 760px) / 2 + var(--gap))); }
+/* Ошибка и загрузка парка: одна понятная строка, без пустых линий и свёрнутого пояснения. */
+.quality:not(:has(#fleet-tiles > *)) > .panel + .panel { display: none; }
+#fleet-tiles:empty + #fleet-status { font-size: var(--fs-base); color: var(--ink); }
+/* Выбрана группа: её название уже в заголовке списка, на каждой строке не повторяем. */
+.quality:has(.tile-active) .quality-head .badge { display: none; }
+/* Ссылка про верные ответы нужна, только когда они есть. Подпись меняется по состоянию. */
+.quality:not(:has(.row-ok)) .show-ok-label { display: none; }
+.show-ok-label .when-on, .show-ok:checked + .show-ok-label .when-off { display: none; }
+.show-ok:checked + .show-ok-label .when-on { display: inline; }
+/* Кнопка прогона и статус на одной линии. */
+.quality .panel > .actions { align-items: center; }
+/* Очень крупный текст или узкое окно: плитки и числа в одну колонку, слова не рвутся. */
+@media (max-width: 300px) {
+  #fleet-tiles.tiles { grid-template-columns: minmax(0, 1fr); }
+  #fleet-tiles .tile { grid-template-columns: 48px minmax(0, 1fr); align-items: baseline; }
+  #fleet-tiles .tile span { overflow-wrap: normal; }
+  .quality .tile { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .quality .actions .button, .quality .actions { max-width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quality *, .topbar * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+
+/* Единая навигация между экранами: те же три слова на всех страницах, текущая отмечена. */
+.pagenav { display: flex; gap: var(--gap-l); align-items: baseline; }
+.pagenav a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; font-weight: var(--w-medium); display: inline-flex; align-items: center; min-height: var(--tap-min); }
+.pagenav a[aria-current="page"] { color: var(--ink); text-decoration: none; font-weight: var(--w-strong); }
+.quality-lead { margin: 0 0 var(--gap-s); }
+.quality-lead { font-size: var(--fs-base); color: var(--ink); }
+
+/* Одна оранжевая кнопка на экране: у второй и следующих машин в карантине это обычная ссылка. */
+.quality-row.fleet-quarantine ~ .quality-row.fleet-quarantine .actions .button.primary { background: none; color: var(--accent-text); padding: 0; text-decoration: underline; text-underline-offset: 3px; font-weight: var(--w-medium); }
+/* Число вида «0 из 22» не переносится. */
+.quality .tile strong { white-space: nowrap; }
+.quality .tile { grid-template-columns: minmax(72px, max-content) minmax(0, 1fr); }
+@media (max-width: 300px) { .quality .tile { grid-template-columns: minmax(0, 1fr); } }
+.pagenav { flex-wrap: wrap; max-width: 100%; }
+@media (max-width: 300px) { .pagenav { gap: 0 var(--gap-s); } .pagenav a { padding-inline: 0; } .topbar { padding-inline: var(--gap-s); } }

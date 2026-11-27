@@ -5,28 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Цифровой механик · Качество ответов</title>
   <link rel="stylesheet" href="styles.css">
-  <script>if (new URLSearchParams(location.search).get("look") === "b") document.documentElement.dataset.look = "b";</script>
+  <link rel="stylesheet" href="pages.css">
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="brand-mark" aria-hidden="true">ЦМ</span>
       <div>
         <h1>Качество ответов</h1>
         <p class="subtitle">Эталон вопросов прогоняется через тот же ответчик, что отвечает механику</p>
       </div>
     </div>
-    <a class="button" href="./">К экрану механика</a>
+    <nav class="pagenav" aria-label="Экраны">
+      <a href="./">Механик</a>
+      <a href="fleet.html">Парк</a>
+      <a href="quality.html" aria-current="page">Качество</a>
+    </nav>
   </header>
 
   <main class="quality">
     <section class="panel">
+      <p class="quality-lead">Мы задаём ИИ вопросы с известным верным ответом и смотрим, где он ошибся. Сначала идут ошибки, верные ответы по ссылке ниже.</p>
       <p id="quality-scope" class="hint"></p>
       <div class="actions">
-        <button type="button" class="button primary" id="quality-run">Прогнать эталон сейчас</button>
+        <button type="button" class="button primary" id="quality-run">Проверить сейчас</button>
         <span id="quality-status" class="hint" aria-live="polite"></span>
       </div>
     </section>
+    <input type="checkbox" id="show-ok" class="show-ok">
+    <label for="show-ok" class="show-ok-label"><span class="when-off">Показать и верные ответы</span><span class="when-on">Скрыть верные ответы</span></label>
     <div id="quality-body"></div>
   </main>
 

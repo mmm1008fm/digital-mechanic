@@ -53,7 +53,7 @@ function describeCheck(check) {
 async function toggleHistory(item, button, box) {
   if (!box.hidden) {
     box.hidden = true;
-    button.textContent = "История проверок";
+    button.textContent = "Показать историю";
     return;
   }
   box.hidden = false;
@@ -71,7 +71,7 @@ async function toggleHistory(item, button, box) {
         ` · ${describeCheck(check)}`))));
     box.dataset.loaded = "1";
   } catch (error) {
-    box.replaceChildren(el("p", { class: "quality-why" }, `Не удалось загрузить историю: ${error.message}`));
+    box.replaceChildren(el("p", { class: "quality-why" }, `Не удалось загрузить историю. Нажмите ещё раз. (${error.message})`));
   }
 }
 
@@ -81,7 +81,7 @@ function renderItem(item, groupTitle) {
     [vehicle.make, vehicle.model].filter(Boolean).join(" ") || null].filter(Boolean).join(" · ");
   const latest = item.latest;
   const history = el("div", { class: "fleet-history-box", hidden: true });
-  const button = el("button", { class: "button page-toggle", type: "button" }, "История проверок");
+  const button = el("button", { class: "button page-toggle", type: "button" }, "Показать историю");
   button.addEventListener("click", () => toggleHistory(item, button, history));
   return el("li", { class: `quality-row fleet-${item.group}`, "data-vehicle": vehicle.vehicle_id, "data-group": item.group },
     el("div", { class: "quality-head" },
@@ -95,7 +95,7 @@ function renderItem(item, groupTitle) {
           when(latest.checked_at) ? ` · ${when(latest.checked_at)}` : "", ` · ${describeCheck(latest)}`)
       : el("p", { class: "hint" }, "Проверок нет."),
     el("div", { class: "actions" },
-      latest ? el("a", { class: "button primary", href: sessionLink(vehicle.vehicle_id, latest.session_id) }, "Открыть разбор") : null,
+      latest ? el("a", { class: "button primary", href: sessionLink(vehicle.vehicle_id, latest.session_id) }, "Открыть заключение") : null,
       button),
     history);
 }
@@ -107,7 +107,7 @@ function render() {
     el("button", {
       class: `tile fleet-tile ${state.group === group.group ? "tile-active" : ""}`, type: "button", "data-group": group.group,
       "aria-pressed": String(state.group === group.group),
-      onclick: () => { state.group = state.group === group.group ? null : group.group; render(); },
+      onclick: () => { state.group = state.group === group.group ? null : group.group; render(); const again = document.querySelector(`.fleet-tile[data-group="${group.group}"]`); if (again) again.focus(); },
     }, el("strong", {}, group.count), el("span", {}, group.title))));
   const items = summary.items.filter((item) => !state.group || item.group === state.group);
   $("fleet-title").textContent = state.group ? `${titles[state.group]}: ${items.length}` : `Все машины: ${items.length}`;
@@ -126,7 +126,7 @@ async function load() {
     state.summary = await response.json();
     render();
   } catch (error) {
-    $("fleet-status").textContent = `Не удалось загрузить сводку: ${error.message}`;
+    $("fleet-status").textContent = `Не удалось загрузить парк. Обновите страницу чуть позже. (${error.message})`;
   }
 }
 

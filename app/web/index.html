@@ -5,37 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Цифровой механик</title>
   <link rel="stylesheet" href="styles.css">
-  <script>if (new URLSearchParams(location.search).get("look") === "b") document.documentElement.dataset.look = "b";</script>
+  <link rel="stylesheet" href="diagram.css">
 </head>
-<body>
+<body class="workshop">
   <header class="topbar">
     <div class="brand">
-      <span class="brand-mark" aria-hidden="true">ЦМ</span>
-      <div>
-        <h1>Цифровой механик</h1>
-        <p class="subtitle">Разбор акустической диагностики двигателя</p>
-      </div>
+      <h1>Цифровой механик</h1>
     </div>
-    <span id="mode-badge" class="badge badge-muted" hidden>Учебные контрактные ответы</span>
+    <span id="mode-badge" class="mode-note" hidden>Учебные контрактные ответы</span>
   </header>
 
   <main class="layout">
     <section class="panel context" aria-labelledby="context-title">
-      <h2 id="context-title">Машина и сеанс</h2>
-      <label class="field">
-        <span>Машина</span>
-        <select id="vehicle" disabled><option>Загрузка…</option></select>
-      </label>
-      <label class="field">
-        <span>Сеанс диагностики</span>
-        <select id="session" disabled><option>Сначала выберите машину</option></select>
-      </label>
-      <dl id="context-facts" class="facts" hidden>
-        <div><dt>Модель двигателя</dt><dd id="fact-model"></dd></div>
-        <div><dt>Результат</dt><dd id="fact-result"></dd></div>
-        <div><dt>Версия модели ML</dt><dd id="fact-ml"></dd></div>
-      </dl>
-      <p class="hint"><span id="demo-note" hidden>Данные учебные. </span>Заявка уходит в ТОиР только после вашего подтверждения.</p>
+      <h2 id="context-title" class="sr-only">Машина и сеанс</h2>
+      <div class="context-fields">
+        <label class="field">
+          <span>Машина</span>
+          <select id="vehicle" disabled><option>Загрузка…</option></select>
+        </label>
+        <label class="field">
+          <span>Сеанс</span>
+          <select id="session" disabled><option>Сначала выберите машину</option></select>
+        </label>
+      </div>
     </section>
 
     <section class="panel result" aria-live="polite" aria-labelledby="result-title">
@@ -43,15 +35,19 @@
       <div id="result-body" class="empty">Выберите машину и сеанс.</div>
     </section>
 
+    <section class="panel order" id="order-panel" hidden aria-labelledby="order-title">
+      <h2 id="order-title">Заявка на дефектовку</h2>
+      <div id="order-body"></div>
+    </section>
     <section class="panel ask" id="ask-panel" hidden aria-labelledby="ask-title">
-      <h2 id="ask-title">Вопрос помощнику</h2>
+      <h2 id="ask-title">Спросить по руководству</h2>
       <form id="ask-form" class="ask-form">
-        <textarea id="question" rows="2" maxlength="500" required
-          placeholder="Например: какой зазор впускного клапана? Или: создай заявку"></textarea>
+        <textarea id="question" rows="1" maxlength="500" required
+          placeholder="Например: зазор клапана"></textarea>
         <div class="ask-buttons">
           <button type="submit" class="button primary">Спросить</button>
           <button type="button" class="button" id="voice-button" hidden aria-pressed="false"
-            title="Продиктовать вопрос голосом">🎤 Голосом</button>
+            title="Продиктовать вопрос голосом">Голосом</button>
         </div>
       </form>
       <p class="hint" id="voice-status" hidden aria-live="polite"></p>
@@ -59,12 +55,17 @@
       <div id="answers"></div>
     </section>
 
-    <section class="panel order" id="order-panel" hidden aria-labelledby="order-title">
-      <h2 id="order-title">Заявка на дефектовку</h2>
-      <div id="order-body"></div>
-    </section>
   </main>
-  <p class="footer-link hint"><a href="fleet.html">Парк: сводка для главного механика</a> · <a href="quality.html">Качество ответов: живой прогон эталона вопросов</a></p>
+  <footer class="meta">
+    <details class="facts-fold"><summary>О расчёте</summary>
+    <dl id="context-facts" class="facts" hidden>
+      <div><dt>Модель двигателя</dt><dd id="fact-model"></dd></div>
+      <div><dt>Результат</dt><dd id="fact-result"></dd></div>
+      <div><dt>Версия модели ML</dt><dd id="fact-ml"></dd></div>
+    </dl></details>
+    <p class="hint"><span id="demo-note" hidden>Данные учебные. </span>Заявка уходит в ТОиР только после вашего подтверждения.</p>
+  </footer>
+  <nav class="footer-link" aria-label="Другие экраны"><a href="fleet.html">Парк: сводка для главного механика</a><a href="quality.html">Качество ответов: прогон эталона вопросов</a></nav>
   <section id="sheet" class="sheet" hidden aria-label="Лист дефектовки для печати"></section>
 
   <template id="citation-template">
@@ -80,5 +81,6 @@
 
   <script src="contract-demo.js"></script>
   <script src="app.js"></script>
+  <script src="diagram.js"></script>
 </body>
 </html>

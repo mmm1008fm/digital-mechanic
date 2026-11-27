@@ -29,10 +29,10 @@ const GROUPS = {
   unsupported: "нет в руководстве",
 };
 const TILES = [
-  ["answer", "Ответ там, где он есть в руководстве"],
-  ["clarify", "Уточнение там, где вопрос неоднозначен"],
-  ["abstain", "Отказ там, где источника нет"],
-  ["evidence_complete", "Ответ со всеми нужными страницами"],
+  ["answer", "Отвечает, когда ответ есть"],
+  ["clarify", "Уточняет, когда вопрос неясен"],
+  ["abstain", "Отказывает, когда источника нет"],
+  ["evidence_complete", "Названы все нужные страницы"],
   ["norm", "Норматив с числом, единицей и условием"],
   ["critical", "Критические ошибки"],
 ];
@@ -67,7 +67,7 @@ function renderRow(row) {
     el("div", { class: "quality-head" },
       el("span", { class: "quality-mark", "aria-hidden": "true" }, row.ok ? "✓" : "×"),
       el("p", { class: "quality-question" }, row.question),
-      el("span", { class: "hint" }, `${row.case_id} · ${GROUPS[row.group] || row.group} · ${row.engine_model}`)),
+      el("span", { class: "hint" }, `${GROUPS[row.group] || row.group} · ${row.engine_model}`)),
     el("div", { class: "quality-outcome" },
       el("span", { class: "hint" }, "ожидалось "), el("span", { class: `badge ${OUTCOME_CSS[row.expected]}` }, OUTCOME[row.expected]),
       el("span", { class: "hint" }, " получено "), el("span", { class: `badge ${OUTCOME_CSS[row.got]}` }, OUTCOME[row.got])),
@@ -76,18 +76,18 @@ function renderRow(row) {
       ? el("ul", { class: "quality-claims" }, row.claims.map((text) => el("li", {}, text)))
       : el("p", { class: "hint" }, row.message),
     el("p", { class: "hint" }, "Страницы в ответе: ", pageLinks(row.cited_pages),
-      row.expected_pages.length ? [" · по эталону: ", pageLinks(row.expected_pages)] : null),
+      row.expected_pages.length ? [" · нужные: ", pageLinks(row.expected_pages)] : null),
   );
 }
 
 function renderSplit(part) {
   const misses = part.rows.filter((row) => !row.ok).length;
   return el("section", { class: "panel", "data-split": part.split },
-    el("h2", {}, `${part.title}: ${part.cases} вопросов за ${Math.round(part.elapsed_ms)} мс`),
+    el("h2", {}, `${part.title}: ${part.cases} вопросов`),
     el("div", { class: "tiles" }, TILES.map(([key, label]) => tile(key, label, part.summary[key]))),
     el("p", { class: "hint" }, misses
-      ? `Промахов: ${misses}. Они показаны первыми, с причиной.`
-      : "Промахов нет."),
+      ? `Неверных ответов: ${misses}. Ниже причина каждого.`
+      : "Неверных ответов нет."),
     part.skipped_no_vehicle.length
       ? el("p", { class: "hint" }, `Не прогонялись (вопрос без выбранной машины, на экране так спросить нельзя): ${part.skipped_no_vehicle.map((item) => item.case_id).join(", ")}.`)
       : null,
@@ -98,7 +98,7 @@ function renderSplit(part) {
 async function run() {
   const button = $("quality-run");
   button.disabled = true;
-  $("quality-status").textContent = "Прогоняем эталон на сервере…";
+  $("quality-status").textContent = "Проверяем, это займёт несколько секунд…";
   try {
     const response = await fetch("/api/quality/run", { headers: { Accept: "application/json" } });
     if (!response.ok) throw new Error(`Ошибка сервера ${response.status}`);
@@ -111,9 +111,9 @@ async function run() {
     }
     $("quality-scope").textContent = `${body.scope} Отвечает: ${body.answerer.toLowerCase()}.`;
     $("quality-body").replaceChildren(...body.splits.map(renderSplit));
-    $("quality-status").textContent = `Прогон выполнен в ${new Date().toLocaleTimeString("ru-RU")}.`;
+    $("quality-status").textContent = `Проверено в ${new Date().toLocaleTimeString("ru-RU")}.`;
   } catch (error) {
-    $("quality-status").textContent = `Не удалось прогнать эталон: ${error.message}`;
+    $("quality-status").textContent = `Не удалось проверить. Нажмите «Проверить сейчас» ещё раз. (${error.message})`;
   } finally {
     button.disabled = false;
   }
