@@ -13,7 +13,7 @@ from app.diagnostics.models import Answer, DiagnosticResult, NonBlank
 from app.diagnostics.presentation import session_state
 from app.diagnostics.questions import answer_question
 from app.knowledge.answer import cards_answer
-from app.knowledge.measured import measured_verdict
+from app.knowledge.measured import measured_verdict, measurement_question
 from app.knowledge.spelling import correct_question
 from app.knowledge.registry import KnowledgeStore
 from app.storage.snapshots import SnapshotStore
@@ -38,7 +38,8 @@ def manual_answerer(
 ) -> ManualAnswerer:
     """Ответ по руководствам для маршрута вопросов и для запасного пути чата: один и тот же.
 
-    Сначала ответчик по руководству: он знает сессию, отклонение и отвечает короткой
+    Замер сравнивается с нормативом карточки B1 или с допуском в выдержке.
+    На остальные вопросы отвечает ответчик по руководству: он знает сессию, отклонение и отвечает короткой
     дословной выдержкой. Если он отказал, вопрос получают карточки проверенных фактов (B1):
     они знают формулировки, которых нет в тексте руководства («ГБЦ», «на последнем проходе»).
     Уточнение ответчика карточки не перебивают.
@@ -57,11 +58,10 @@ def manual_answerer(
         return answer.model_copy(update={"message": f"Вопрос понят как: «{fixed}». {answer.message}"})
 
     def decide(knowledge: KnowledgeStore, result: DiagnosticResult, question: str) -> Answer:
-        # Число механика в вопросе («зазор 0,45 мм, это нормально?») сравнивается с нормативом карточки.
         compared = measured_verdict(knowledge, cards_path, result.engine_model, question)
         if compared is not None:
             return Answer(result_id=result.result_id, **compared)
-        answer = answer_question(knowledge, result, question, compose)
+        answer = answer_question(knowledge, result, measurement_question(question), compose)
         if answer.disposition != "abstain" or cards_path is None:
             return answer
         by_card = cards_answer(knowledge, cards_path, result.engine_model, question)
