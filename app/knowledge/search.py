@@ -92,6 +92,7 @@ def search(
     limit: int = 5,
     statuses: Iterable[str] = DEFAULT_STATUSES,
     revisions: Iterable[tuple[str, str]] | None = None,
+    include_unverified: bool = False,
 ) -> list[SearchHit]:
     applicability = applicable_revisions(store, engine_model, statuses, revisions)
     match = build_match(query)
@@ -104,7 +105,7 @@ def search(
             f"""
             WITH candidates AS (
                 SELECT f.rowid AS rowid, f.* FROM fragments f
-                WHERE f.kind != 'heading' AND ({pair_filter})
+                WHERE f.kind NOT IN ('heading', 'toc') AND (f.verified = 1 OR ?) AND ({pair_filter})
             )
             SELECT c.*, bm25(fragment_index, ?, ?, ?) AS score
             FROM fragment_index
@@ -113,7 +114,7 @@ def search(
             ORDER BY score, c.document_id, c.revision, c.pdf_page, c.ordinal
             LIMIT ?
             """,
-            (*[value for pair in pairs for value in pair], *BM25_WEIGHTS, match, limit),
+            (int(include_unverified), *[value for pair in pairs for value in pair], *BM25_WEIGHTS, match, limit),
         ).fetchall()
     return [
         SearchHit(

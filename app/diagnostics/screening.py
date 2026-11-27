@@ -44,7 +44,12 @@ def shown(text: str) -> str:
 
 def screened(result: DiagnosticResult) -> DiagnosticResult:
     """Снимок без текста, похожего на команду. У изменённого снимка свой `result_id`,
-    чтобы он не совпал с тем же ответом сервиса, сохранённым до отсева."""
+    чтобы он не совпал с тем же ответом сервиса, сохранённым до отсева.
+
+    Отсев проходят все свободные тексты сервиса: описание звука, причина сбоя записи
+    и название типа отклонения. Название, похожее на команду, убирается совсем: код
+    отклонения остаётся в отдельном поле.
+    """
     update: dict[str, object] = {}
     observations = [shown(text) for text in result.observations]
     if observations != result.observations:

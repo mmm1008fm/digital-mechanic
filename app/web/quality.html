@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Цифровой механик · Качество ответов</title>
+  <link rel="stylesheet" href="styles.css">
+  <script>if (new URLSearchParams(location.search).get("look") === "b") document.documentElement.dataset.look = "b";</script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">ЦМ</span>
+      <div>
+        <h1>Качество ответов</h1>
+        <p class="subtitle">Эталон вопросов прогоняется через тот же ответчик, что отвечает механику</p>
+      </div>
+    </div>
+    <a class="button" href="./">К экрану механика</a>
+  </header>
+
+  <main class="quality">
+    <section class="panel">
+      <p id="quality-scope" class="hint"></p>
+      <div class="actions">
+        <button type="button" class="button primary" id="quality-run">Прогнать эталон сейчас</button>
+        <span id="quality-status" class="hint" aria-live="polite"></span>
+      </div>
+    </section>
+    <div id="quality-body"></div>
+  </main>
+
+  <script src="quality.js"></script>
+</body>
+</html>

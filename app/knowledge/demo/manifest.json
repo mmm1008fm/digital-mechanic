@@ -103,6 +103,28 @@
           "printed_page": "1"
         }
       ]
+    },
+    {
+      "document_id": "demo-scan-a",
+      "revision": "demo-1",
+      "title": "Бюллетень по системе охлаждения УЧ-ДВС-А (скан)",
+      "engine_models": [
+        "УЧ-ДВС-А"
+      ],
+      "status": "approved",
+      "file": "demo-scan-a--demo-1.pdf",
+      "ocr": "demo-scan-a--demo-1.ocr.json",
+      "note": "Скан без текстового слоя. Числа с подозрением на ошибку OCR не выдаются до сверки.",
+      "pages": [
+        {
+          "pdf_page": 1,
+          "printed_page": "1"
+        },
+        {
+          "pdf_page": 2,
+          "printed_page": "2"
+        }
+      ]
     }
   ]
 }

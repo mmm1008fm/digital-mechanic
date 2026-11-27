@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Цифровой механик</title>
   <link rel="stylesheet" href="styles.css">
+  <script>if (new URLSearchParams(location.search).get("look") === "b") document.documentElement.dataset.look = "b";</script>
 </head>
 <body>
   <header class="topbar">
@@ -16,13 +17,9 @@
       </div>
     </div>
     <span id="mode-badge" class="badge badge-muted" hidden>Учебные контрактные ответы</span>
-    <nav class="tabs" aria-label="Разделы">
-      <button type="button" class="button tab" id="tab-mechanic" aria-pressed="true">Механик</button>
-      <button type="button" class="button tab" id="tab-fleet" aria-pressed="false">Парк</button>
-    </nav>
   </header>
 
-  <main class="layout" id="mechanic-view">
+  <main class="layout">
     <section class="panel context" aria-labelledby="context-title">
       <h2 id="context-title">Машина и сеанс</h2>
       <label class="field">
@@ -33,7 +30,6 @@
         <span>Сеанс диагностики</span>
         <select id="session" disabled><option>Сначала выберите машину</option></select>
       </label>
-      <button type="button" class="button primary wide" id="load-result" disabled>Получить результат диагностики</button>
       <dl id="context-facts" class="facts" hidden>
         <div><dt>Модель двигателя</dt><dd id="fact-model"></dd></div>
         <div><dt>Результат</dt><dd id="fact-result"></dd></div>
@@ -42,41 +38,34 @@
       <p class="hint"><span id="demo-note" hidden>Данные учебные. </span>Заявка уходит в ТОиР только после вашего подтверждения.</p>
     </section>
 
-    <div class="column">
     <section class="panel result" aria-live="polite" aria-labelledby="result-title">
       <h2 id="result-title">Заключение</h2>
       <div id="result-body" class="empty">Выберите машину и сеанс.</div>
     </section>
 
     <section class="panel ask" id="ask-panel" hidden aria-labelledby="ask-title">
-      <h2 id="ask-title">Чат с помощником</h2>
-      <p class="hint">Спросите про причину, проверку или норматив. Ответ идёт со ссылкой на страницу руководства.</p>
-      <div id="answers" class="chat-feed" aria-live="polite"></div>
+      <h2 id="ask-title">Вопрос помощнику</h2>
       <form id="ask-form" class="ask-form">
         <textarea id="question" rows="2" maxlength="500" required
-          placeholder="Например: какой зазор впускного клапана?"></textarea>
-        <button type="submit" class="button primary">Спросить</button>
+          placeholder="Например: какой зазор впускного клапана? Или: создай заявку"></textarea>
+        <div class="ask-buttons">
+          <button type="submit" class="button primary">Спросить</button>
+          <button type="button" class="button" id="voice-button" hidden aria-pressed="false"
+            title="Продиктовать вопрос голосом">🎤 Голосом</button>
+        </div>
       </form>
+      <p class="hint" id="voice-status" hidden aria-live="polite"></p>
+      <div id="hints" class="hints" hidden aria-label="Готовые вопросы по руководству этой машины"></div>
+      <div id="answers"></div>
     </section>
 
     <section class="panel order" id="order-panel" hidden aria-labelledby="order-title">
       <h2 id="order-title">Заявка на дефектовку</h2>
       <div id="order-body"></div>
     </section>
-
-    <section class="panel history" id="history-panel" hidden aria-labelledby="history-title">
-      <h2 id="history-title">История машины</h2>
-      <div id="history-body"></div>
-    </section>
-    </div>
   </main>
-
-  <main class="fleet" id="fleet-view" hidden>
-    <section class="panel" aria-labelledby="fleet-title">
-      <h2 id="fleet-title">Сводка парка</h2>
-      <div id="fleet-body" aria-live="polite"></div>
-    </section>
-  </main>
+  <p class="footer-link hint"><a href="fleet.html">Парк: сводка для главного механика</a> · <a href="quality.html">Качество ответов: живой прогон эталона вопросов</a></p>
+  <section id="sheet" class="sheet" hidden aria-label="Лист дефектовки для печати"></section>
 
   <template id="citation-template">
     <li class="citation">

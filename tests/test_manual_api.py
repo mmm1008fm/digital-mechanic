@@ -1,4 +1,6 @@
+import hashlib
 import io
+import json
 import shutil
 from pathlib import Path
 
@@ -6,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pypdf import PdfReader
 
+from app.knowledge.registry import KnowledgeStore
 from app.main import create_app
 
 DEMO = Path(__file__).resolve().parents[1] / "app" / "knowledge" / "demo"
@@ -55,14 +58,87 @@ def test_route_serves_only_registered_files(client, path):
     assert b"import" not in response.content
 
 
-def test_changed_or_missing_file_is_reported(tmp_path):
+def stored_file(client_app_db, document_id, revision):
+    store = KnowledgeStore(client_app_db)
+    return Path(store.document(document_id, revision).path)
+
+
+def test_source_change_after_import_does_not_change_served_file(tmp_path):
     corpus = tmp_path / "corpus"
     shutil.copytree(DEMO, corpus, ignore=shutil.ignore_patterns("*.py", "__pycache__"))
     with TestClient(create_app(db_path=tmp_path / "s.sqlite3", manuals_manifest=corpus / "manifest.json")) as client:
-        assert client.get("/api/manuals/demo-manual-b/demo-1/pdf").status_code == 200
+        before = client.get("/api/manuals/demo-manual-b/demo-1/pdf")
         (corpus / "demo-manual-b--demo-1.pdf").write_bytes(b"%PDF-1.4 changed")
+        (corpus / "demo-manual-b--demo-1.pdf").unlink()
+        after = client.get("/api/manuals/demo-manual-b/demo-1/pdf")
+        assert after.status_code == 200
+        assert after.content == before.content
+        assert hashlib.sha256(after.content).hexdigest() == after.headers["x-content-sha256"]
+
+
+def test_changed_or_missing_stored_copy_is_reported(tmp_path):
+    with TestClient(create_app(db_path=tmp_path / "s.sqlite3")) as client:
+        stored = stored_file(tmp_path / "knowledge.sqlite3", "demo-manual-b", "demo-1")
+        assert stored.parent == tmp_path / "manuals"
+        stored.write_bytes(b"%PDF-1.4 changed")
         response = client.get("/api/manuals/demo-manual-b/demo-1/pdf")
         assert response.status_code == 410
         assert response.json()["error"]["code"] == "manual_unavailable"
-        (corpus / "demo-manual-b--demo-1.pdf").unlink()
+        assert client.get("/api/manuals/demo-manual-b/demo-1/pages/1").status_code == 410
+        stored.unlink()
         assert client.get("/api/manuals/demo-manual-b/demo-1/pdf").status_code == 410
+
+
+def test_old_citation_opens_old_revision_after_replacement(tmp_path):
+    corpus = tmp_path / "corpus"
+    shutil.copytree(DEMO, corpus, ignore=shutil.ignore_patterns("*.py", "__pycache__"))
+    with TestClient(create_app(db_path=tmp_path / "s.sqlite3", manuals_manifest=corpus / "manifest.json")) as client:
+        old = client.get("/api/manuals/demo-manual-a/demo-1/pdf").content
+    manifest = json.loads((corpus / "manifest.json").read_text(encoding="utf-8"))
+    for entry in manifest["documents"]:
+        if entry["document_id"] == "demo-manual-a":
+            entry["status"] = "approved" if entry["revision"] == "demo-2" else "withdrawn"
+    (corpus / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
+    with TestClient(create_app(db_path=tmp_path / "s.sqlite3", manuals_manifest=corpus / "manifest.json")) as client:
+        response = client.get("/api/manuals/demo-manual-a/demo-1/pdf")
+        assert response.status_code == 200
+        assert response.content == old
+        assert response.headers["x-manual-status"] == "withdrawn"
+        assert client.get("/api/manuals/demo-manual-a/demo-1/pages/6").json()["status"] == "withdrawn"
+
+
+def test_document_id_with_space_dots_and_cyrillic(tmp_path):
+    # Косую черту в обозначении импорт не принимает, реальное руководство названо через дефис.
+    name = "ЗМЗ-40904.10-40905.10 РЭ"
+    corpus = tmp_path / "corpus"
+    shutil.copytree(DEMO, corpus, ignore=shutil.ignore_patterns("*.py", "__pycache__"))
+    manifest = json.loads((corpus / "manifest.json").read_text(encoding="utf-8"))
+    entry = next(item for item in manifest["documents"] if item["document_id"] == "demo-manual-b")
+    entry["document_id"] = name
+    (corpus / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
+    with TestClient(create_app(db_path=tmp_path / "s.sqlite3", manuals_manifest=corpus / "manifest.json")) as client:
+        link = client.get(f"/api/manuals/{name}/demo-1/pages/2").json()
+        assert link["url"] == "/api/manuals/%D0%97%D0%9C%D0%97-40904.10-40905.10%20%D0%A0%D0%AD/demo-1/pdf#page=2"
+        assert link["document_id"] == name
+        response = client.get(link["url"].split("#")[0])
+        assert response.status_code == 200
+        assert response.headers["content-type"] == "application/pdf"
+        assert client.get("/api/manuals/ЗМЗ-40904.10/demo-1/pdf").status_code == 404
+
+
+def test_old_citation_opens_old_revision_after_replacement(tmp_path):
+    corpus = tmp_path / "corpus"
+    shutil.copytree(DEMO, corpus, ignore=shutil.ignore_patterns("*.py", "__pycache__"))
+    with TestClient(create_app(db_path=tmp_path / "s.sqlite3", manuals_manifest=corpus / "manifest.json")) as client:
+        old = client.get("/api/manuals/demo-manual-a/demo-1/pdf").content
+    manifest = json.loads((corpus / "manifest.json").read_text(encoding="utf-8"))
+    for entry in manifest["documents"]:
+        if entry["document_id"] == "demo-manual-a":
+            entry["status"] = "approved" if entry["revision"] == "demo-2" else "withdrawn"
+    (corpus / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
+    with TestClient(create_app(db_path=tmp_path / "s.sqlite3", manuals_manifest=corpus / "manifest.json")) as client:
+        response = client.get("/api/manuals/demo-manual-a/demo-1/pdf")
+        assert response.status_code == 200
+        assert response.content == old
+        assert response.headers["x-manual-status"] == "withdrawn"
+        assert client.get("/api/manuals/demo-manual-a/demo-1/pages/6").json()["status"] == "withdrawn"
