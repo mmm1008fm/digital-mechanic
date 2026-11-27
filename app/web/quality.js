@@ -83,11 +83,11 @@ function renderRow(row) {
 function renderSplit(part) {
   const misses = part.rows.filter((row) => !row.ok).length;
   return el("section", { class: "panel", "data-split": part.split },
-    el("h2", {}, `${part.title}: ${part.cases} вопросов за ${Math.round(part.elapsed_ms)} мс`),
+    el("h2", {}, `${part.title}: ${part.cases} вопросов`),
     el("div", { class: "tiles" }, TILES.map(([key, label]) => tile(key, label, part.summary[key]))),
     el("p", { class: "hint" }, misses
-      ? `Промахов: ${misses}. Они показаны первыми, с причиной.`
-      : "Промахов нет."),
+      ? `Неверных ответов: ${misses}. Ниже причина каждого.`
+      : "Неверных ответов нет."),
     part.skipped_no_vehicle.length
       ? el("p", { class: "hint" }, `Не прогонялись (вопрос без выбранной машины, на экране так спросить нельзя): ${part.skipped_no_vehicle.map((item) => item.case_id).join(", ")}.`)
       : null,
