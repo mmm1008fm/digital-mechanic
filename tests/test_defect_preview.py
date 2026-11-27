@@ -136,7 +136,7 @@ def test_without_sources_only_manual_assessment(path):
         assert work["instruction"].startswith("Ручная дефектовка по коду DEMO_UNCLASSIFIED_SOUND.")
         # У учебного двигателя руководства есть: работа называет их целиком и говорит, что раздела нет.
         assert "Ссылки на раздел руководства нет" in work["instruction"]
-        assert work["instruction"].endswith("с первой страницы: demo-manual-a, demo-scan-a.")
+        assert work["instruction"].endswith("Проверены руководства: demo-manual-a, demo-scan-a.")
         assert work["manuals"] == [
             {"document_id": "demo-manual-a", "document_revision": "demo-1"},
             {"document_id": "demo-scan-a", "document_revision": "demo-1"},
@@ -225,22 +225,18 @@ def only(*kinds):
 @pytest.mark.parametrize(
     ("kinds", "works"),
     [
-        (("cause", "repair", "norm"), ["Возможный ремонт по руководству: Текст repair."]),
-        (
-            ("cause", "norm", "risk"),
-            [
-                "Проверить возможную причину по руководству: Возможная учебная причина.",
-                "Проверить возможную причину по руководству: Текст cause.",
-                "Сверить с нормативом руководства: Текст norm.",
-                "Учесть ограничение из руководства: Текст risk.",
-            ],
-        ),
+        (("cause", "repair", "norm"), "Возможный ремонт по руководству: Текст repair."),
+        (("cause", "norm", "risk"), None),
     ],
 )
-def test_without_checks_works_come_from_other_sourced_claims(path, kinds, works):
+def test_without_checks_uses_documented_repair_or_manual_inspection(path, kinds, works):
     with TestClient(create_app(db_path=path, assessor=only(*kinds))) as client:
         draft = put(client, None).json()["draft"]
-        assert [check["instruction"] for check in draft["checks"]] == works
-        assert all(check["citations"] for check in draft["checks"])
+        [check] = draft["checks"]
+        if works:
+            assert check["instruction"] == works and check["citations"]
+        else:
+            assert check["instruction"].startswith("Ручная дефектовка")
+            assert check["citations"] == []
         assert draft["priority"] == "manual_assessment"
-        assert put(client, 1, priority="routine").json()["draft"]["priority"] == "routine"
+        assert put(client, 1, priority="routine").status_code == (200 if works else 422)

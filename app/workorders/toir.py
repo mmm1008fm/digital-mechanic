@@ -13,7 +13,10 @@ from app.diagnostics.models import DiagnosticResult, NonBlank
 ANOMALY_TYPE = re.compile(r"^F(0[1-9]|1[0-4])$")
 Urgency = Literal["low", "medium", "high"]
 # Приоритет подтверждённой заявки → urgency ТОиР.
-NO_MANUAL_REFERENCE = "Ссылки на руководство нет: ручная дефектовка по результату акустической диагностики"
+NO_PROCEDURE = (
+    "нет подтверждённой процедуры по этому отклонению для точной модели двигателя "
+    "со ссылкой на страницу руководства. Выполните ручную дефектовку"
+)
 URGENCY: dict[str, Urgency] = {"routine": "low", "manual_assessment": "medium", "priority_review": "high"}
 
 
@@ -30,18 +33,11 @@ class _Citation(BaseModel):
     pdf_page: Annotated[int, Field(ge=1)]
 
 
-class _Manual(BaseModel):
-    model_config = ConfigDict(extra="ignore", frozen=True)
-
-    document_id: NonBlank
-
-
 class _Check(BaseModel):
     model_config = ConfigDict(extra="ignore", frozen=True)
 
     instruction: NonBlank
     citations: list[_Citation]
-    manuals: list[_Manual] = []
 
 
 class _Confirmation(BaseModel):
@@ -60,6 +56,7 @@ class _ConfirmedRequest(BaseModel):
     vehicle_id: NonBlank
     session_id: NonBlank
     result_id: NonBlank
+    engine_model: NonBlank
     summary: NonBlank
     priority: Literal["routine", "priority_review", "manual_assessment"]
     checks: list[_Check]
@@ -96,14 +93,16 @@ def ticket_request(
         confirmed = _ConfirmedRequest.model_validate(request)
     except ValidationError as error:
         raise NotTransferable("заявка не соответствует схеме") from error
-    if (confirmed.result_id, confirmed.vehicle_id, confirmed.session_id) != (
-        diagnostic.result_id, diagnostic.vehicle_id, diagnostic.session_id
+    if (confirmed.result_id, confirmed.vehicle_id, confirmed.session_id, confirmed.engine_model) != (
+        diagnostic.result_id, diagnostic.vehicle_id, diagnostic.session_id, diagnostic.engine_model
     ):
         raise NotTransferable("заявка относится к другому снимку диагностики")
     if diagnostic.anomaly_code is None or not ANOMALY_TYPE.fullmatch(diagnostic.anomaly_code):
         raise NotTransferable("в снимке диагностики нет кода неисправности F01…F14")
     if not confirmed.checks:
         raise NotTransferable("в заявке нет работ")
+    if any(not check.citations for check in confirmed.checks):
+        raise NotTransferable(NO_PROCEDURE)
     references = []
     for citation in (citation for check in confirmed.checks for citation in check.citations):
         manual = manuals.get(citation.document_id)
@@ -112,20 +111,6 @@ def ticket_request(
         reference = Reference(manual=manual, pdf_page=citation.pdf_page)
         if reference not in references:
             references.append(reference)
-    if not references:
-        # Раздела по отклонению в руководствах нет. Раздел 5 ТЗ требует в `manual` документ из базы знаний,
-        # поэтому называется руководство на двигатель целиком, с первой страницы; текст работы говорит об этом прямо.
-        for manual in (manual for check in confirmed.checks for manual in check.manuals):
-            title = manuals.get(manual.document_id)
-            if not title:
-                raise NotTransferable(f"нет названия документа {manual.document_id}")
-            reference = Reference(manual=title, pdf_page=1)
-            if reference not in references:
-                references.append(reference)
-    if not references:
-        # У двигателя нет утверждённого руководства. Контракт ТОиР требует хотя бы одну ссылку,
-        # документ здесь не называется: источник работы — результат диагностики.
-        references = [Reference(manual=NO_MANUAL_REFERENCE, pdf_page=1)]
     return Ticket(
         vehicle_id=confirmed.vehicle_id,
         session_id=confirmed.session_id,

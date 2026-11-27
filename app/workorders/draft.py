@@ -12,15 +12,7 @@ from app.workorders.errors import invalid_priority
 from app.workorders.models import Check, Confirmation, DefectRequest, Draft, ManualRef, Priority
 
 
-# Откуда брать работы: проверки, без них возможный ремонт, без него остальные утверждения со ссылкой.
-WORK_KINDS: tuple[tuple[ClaimKind, ...], ...] = (("check",), ("repair",), ("norm", "cause", "risk"))
-# Утверждение руководства, которое само не названо проверкой, идёт в заявку дословно под пометкой сервера.
-LABELS: dict[ClaimKind, str] = {
-    "repair": "Возможный ремонт по руководству",
-    "norm": "Сверить с нормативом руководства",
-    "cause": "Проверить возможную причину по руководству",
-    "risk": "Учесть ограничение из руководства",
-}
+REPAIR_LABEL = "Возможный ремонт по руководству"
 NO_MANUAL = "Ссылки на руководство нет"
 NO_SECTION = "Ссылки на раздел руководства нет"
 
@@ -42,11 +34,7 @@ def fault_name(result: DiagnosticResult) -> str | None:
 
 
 def manual_work(result: DiagnosticResult, manuals: Sequence[ManualRef] = ()) -> Check:
-    """Единственная работа заявки, когда в заключении нет ни одного утверждения со ссылкой.
-
-    Если у двигателя есть утверждённые руководства, работа называет их целиком и прямо говорит,
-    что раздела по отклонению в них не найдено. О содержании руководства работа ничего не утверждает.
-    """
+    """Локальная дефектовка при отсутствии применимой процедуры."""
     name = fault_name(result)
     subject = f"по коду {name}" if name else "по результату акустической диагностики"
     if not manuals:
@@ -58,31 +46,28 @@ def manual_work(result: DiagnosticResult, manuals: Sequence[ManualRef] = ()) -> 
     names = ", ".join(dict.fromkeys(manual.document_id for manual in manuals))
     return Check(
         instruction=f"Ручная дефектовка {subject}. {NO_SECTION}: "
-        f"в руководствах на двигатель {result.engine_model} раздела по этому отклонению не найдено. "
-        f"В ссылках заявки руководство на двигатель указано целиком, с первой страницы: {names}.",
+        f"в руководствах на двигатель {result.engine_model} не найдена применимая процедура "
+        f"по этому отклонению. Проверены руководства: {names}.",
         citations=[],
         manuals=list(manuals),
     )
 
 
-def works(result: DiagnosticResult, answer: Answer, manuals: Sequence[ManualRef] = ()) -> list[Check]:
-    """Работы заявки из утверждений заключения со ссылкой; без них — ручная дефектовка без ссылки на раздел.
-
-    Строка оглавления и заголовок без текста работой не становятся.
-    """
+def procedures(answer: Answer, kind: ClaimKind) -> list[Check]:
+    """Проверки или работы по ремонту, подтверждённые страницами руководства."""
     citations = {citation.citation_id: citation for citation in answer.citations}
-    for kinds in WORK_KINDS:
-        found = [
-            Check(
-                instruction=f"{LABELS[claim.kind]}: {claim.text}" if claim.kind in LABELS else claim.text,
-                citations=[citations[key] for key in dict.fromkeys(claim.citation_ids)],
-            )
-            for claim in answer.claims
-            if claim.kind in kinds and claim.citation_ids and not without_content(claim.text)
-        ]
-        if found:
-            return found
-    return [manual_work(result, manuals)]
+    return [
+        Check(
+            instruction=f"{REPAIR_LABEL}: {claim.text}" if kind == "repair" else claim.text,
+            citations=[citations[key] for key in dict.fromkeys(claim.citation_ids)],
+        )
+        for claim in answer.claims
+        if claim.kind == kind and claim.citation_ids and not without_content(claim.text)
+    ]
+
+
+def works(result: DiagnosticResult, answer: Answer, manuals: Sequence[ManualRef] = ()) -> list[Check]:
+    return procedures(answer, "check") or procedures(answer, "repair") or [manual_work(result, manuals)]
 
 
 def build_draft(
@@ -100,9 +85,7 @@ def build_draft(
     sourced = any(check.citations for check in checks)
     if not sourced and priority not in (None, "manual_assessment"):
         raise invalid_priority()
-    from_checks = any(
-        claim.kind == "check" and claim.citation_ids and not without_content(claim.text) for claim in answer.claims
-    )
+    from_checks = bool(procedures(answer, "check"))
     name = fault_name(result)
     summary = f"Предполагаемая неисправность по акустической диагностике: {name}. " if name else ""
     summary += f"Акустическое отклонение двигателя {result.engine_model} в сессии {result.session_id}."

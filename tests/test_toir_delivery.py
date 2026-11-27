@@ -7,14 +7,17 @@ import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
+from agent_support import demo_knowledge
 from app.diagnostics.adapter import DemoAdapter
 from app.diagnostics.assessment import abstaining_assessor
+from app.diagnostics.models import Citation
+from app.knowledge.evidence import citation as evidence_citation
 from app.main import create_app
 from app.storage.workorders import WorkorderStore
 from app.workorders.context import current_actor
 from app.workorders.delivery import RULES
-from app.workorders.toir import ToirClient
-from test_defect_preview import SESSIONS, error_code, put, sourced_assessor
+from app.workorders.toir import NO_PROCEDURE, ToirClient
+from test_defect_preview import SESSIONS, error_code, only, put, sourced_assessor
 from test_defect_requests import confirm
 
 SESSION = f"{SESSIONS}/demo-session-002"
@@ -75,8 +78,35 @@ def path(tmp_path):
     return tmp_path / "snapshots.sqlite3"
 
 
+def documented_assessor(knowledge, assess=sourced_assessor, document_id="demo-manual-a", revision="demo-1"):
+    pages = (3, 4) if document_id == "demo-manual-a" else (2, 2)
+    rows = knowledge.fragments(document_id, revision)
+    sources = [
+        Citation.model_validate(evidence_citation(next(
+            row for row in rows if row["pdf_page"] == page and row["kind"] == "paragraph"
+        )))
+        for page in pages
+    ]
+
+    def cited(result):
+        answer = assess(result)
+        ids = {citation.citation_id: source.citation_id for citation, source in zip(answer.citations, sources)}
+        return answer.model_copy(update={
+            "citations": list(dict.fromkeys(sources)),
+            "claims": [
+                claim.model_copy(update={"citation_ids": [ids[key] for key in claim.citation_ids]})
+                for claim in answer.claims
+            ],
+        })
+
+    return cited
+
+
 def app(path, toir=None, assessor=sourced_assessor, code="F08", **options):
-    application = create_app(FaultAdapter(code), path, assessor, toir=toir and toir.client())
+    knowledge = demo_knowledge(path.parent)
+    if assessor is sourced_assessor:
+        assessor = documented_assessor(knowledge)
+    application = create_app(FaultAdapter(code), path, assessor, knowledge=knowledge, toir=toir and toir.client())
     return TestClient(application, **options)
 
 
@@ -216,23 +246,73 @@ def test_without_toir_request_stays_local(path):
         assert retry(configured, body["request_id"]).json()["ticket_id"] == "TKT-0001"
 
 
-def test_request_without_manual_data_is_delivered_as_manual_inspection(path):
+def test_request_without_manual_data_stays_local(path):
     toir = Toir()
     with app(path, toir, abstaining_assessor) as client:
         body = confirmed(client).json()
         assert delivery_fields(body) == {
-            "delivery_status": "delivered", "ticket_id": "TKT-0001", "delivery_retry": "none",
+            "delivery_status": "local", "ticket_id": None, "delivery_retry": "none",
         }
+        assert body["delivery_error"] == NO_PROCEDURE
+        assert "Выполните ручную дефектовку" in body["delivery_message"]
+        [work] = body["payload"]["checks"]
+        assert work["instruction"].startswith("Ручная дефектовка по коду F08.")
+        assert work["citations"] == [] and work["manuals"]
+        assert retry(client, body["request_id"], confirm_duplicate_risk=True).json() == body
+    assert toir.sent == []
+
+
+@pytest.mark.parametrize(("kind", "status"), [("cause", "local"), ("risk", "pending_reconciliation"), ("norm", "failed")])
+def test_legacy_request_with_only_information_cannot_be_retried(path, kind, status):
+    assessor = documented_assessor(demo_knowledge(path.parent), only(kind))
+    # Старые заявки хранили информационные утверждения как работы.
+    answer = assessor(FaultAdapter().get_result("demo-vehicle-01", "demo-session-002"))
+    with app(path, assessor=assessor) as client:
+        draft = put(client, None).json()["draft"]
+        draft["checks"] = [{
+            "instruction": answer.claims[-1].text,
+            "citations": [answer.citations[-1].model_dump(mode="json")],
+        }]
+        with closing(sqlite3.connect(path)) as database, database:
+            database.execute("UPDATE defect_previews SET draft = ?", (json.dumps(draft),))
+        body = confirm(client, 1).json()
+    if status != "local":
+        with closing(sqlite3.connect(path)) as database, database:
+            database.execute("UPDATE defect_deliveries SET status = ?, reason = 'legacy', attempt = 1", (status,))
+    original_delivery = delivery(path)
+    toir = Toir()
+    with app(path, toir, assessor) as client:
+        found = client.get(f"/api/defect-requests/{body['request_id']}").json()
+        assert found["delivery_error"] == NO_PROCEDURE
+        assert found["delivery_status"] == status
+        assert found["delivery_retry"] == "none"
+        assert retry(client, body["request_id"], confirm_duplicate_risk=True).json() == found
+    assert delivery(path) == original_delivery
+    assert toir.sent == []
+
+
+@pytest.mark.parametrize(
+    ("document_id", "revision"),
+    [("demo-manual-b", "demo-1"), ("demo-manual-a", "demo-2")],
+)
+def test_procedure_from_inapplicable_manual_stays_local(path, document_id, revision):
+    assessor = documented_assessor(demo_knowledge(path.parent), document_id=document_id, revision=revision)
+    toir = Toir()
+    with app(path, toir, assessor) as client:
+        body = confirmed(client).json()
+    assert body["delivery_error"] == NO_PROCEDURE
+    assert body["ticket_id"] is None and toir.sent == []
+
+
+def test_documented_repair_can_be_sent_once(path):
+    assessor = documented_assessor(demo_knowledge(path.parent), only("repair"))
+    toir = Toir()
+    with app(path, toir, assessor) as client:
+        body = confirmed(client).json()
+        assert body["ticket_id"] == "TKT-0001"
+        assert retry(client, body["request_id"]).json() == body
     [ticket] = toir.sent
-    [operation] = ticket["operations"]
-    assert operation.startswith("Ручная дефектовка по коду F08.") and "Ссылки на раздел руководства нет" in operation
-    assert "указано целиком, с первой страницы: demo-manual-a, demo-scan-a." in operation
-    # Раздел 5 ТЗ: `manual` — документ базы знаний. Раздела нет, поэтому руководства двигателя названы целиком.
-    assert ticket["references"] == [
-        {"manual": MANUAL, "pdf_page": 1},
-        {"manual": "Бюллетень по системе охлаждения УЧ-ДВС-А (скан)", "pdf_page": 1},
-    ]
-    assert (ticket["urgency"], ticket["spare_parts"]) == ("medium", [])
+    assert ticket["references"] == [{"manual": MANUAL, "pdf_page": 4}]
 
 
 @pytest.mark.parametrize(
@@ -334,7 +414,9 @@ def test_session_reports_preview_revision_and_request(path):
 )
 def test_toir_replies_map_to_statuses(path, response, status, reason):
     client = ToirClient("http://toir.test", timeout=1.0, transport=httpx2.MockTransport(lambda request: response))
-    with TestClient(create_app(FaultAdapter(), path, sourced_assessor, toir=client)) as session:
+    knowledge = demo_knowledge(path.parent)
+    application = create_app(FaultAdapter(), path, documented_assessor(knowledge), knowledge=knowledge, toir=client)
+    with TestClient(application) as session:
         body = confirmed(session).json()
     assert (body["delivery_status"], body["ticket_id"], body["delivery_error"]) == (status, None, reason)
 
