@@ -124,3 +124,8 @@
 @media (prefers-reduced-motion: reduce) {
   .quality *, .topbar * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+
+/* Единая навигация между экранами: те же три слова на всех страницах, текущая отмечена. */
+.pagenav { display: flex; gap: var(--gap-l); align-items: baseline; }
+.pagenav a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; font-weight: var(--w-medium); display: inline-flex; align-items: center; min-height: var(--tap-min); }
+.pagenav a[aria-current="page"] { color: var(--ink); text-decoration: none; font-weight: var(--w-strong); }

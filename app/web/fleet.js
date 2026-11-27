@@ -95,7 +95,7 @@ function renderItem(item, groupTitle) {
           when(latest.checked_at) ? ` · ${when(latest.checked_at)}` : "", ` · ${describeCheck(latest)}`)
       : el("p", { class: "hint" }, "Проверок нет."),
     el("div", { class: "actions" },
-      latest ? el("a", { class: "button primary", href: sessionLink(vehicle.vehicle_id, latest.session_id) }, "Открыть разбор") : null,
+      latest ? el("a", { class: "button primary", href: sessionLink(vehicle.vehicle_id, latest.session_id) }, "Открыть заключение") : null,
       button),
     history);
 }

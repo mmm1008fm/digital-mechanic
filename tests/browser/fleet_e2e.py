@@ -50,7 +50,7 @@ with sync_playwright() as p:
         page.screenshot(path=f"{OUT}/{tag}-fleet.png", full_page=True)
         sw = page.evaluate("document.documentElement.scrollWidth")
         check(sw <= width, f"{tag} нет горизонтальной прокрутки ({sw})")
-        page.locator("[data-vehicle=CRITICAL] >> text=Открыть разбор").click()
+        page.locator("[data-vehicle=CRITICAL] >> text=Открыть заключение").click()
         page.wait_for_selector(".status-anomaly")
         check(page.input_value("#vehicle") == "CRITICAL" and page.input_value("#session") == "CRITICAL-2", f"{tag} ссылка открыла нужную машину и сеанс")
         page.click("text=Парк: сводка для главного механика")

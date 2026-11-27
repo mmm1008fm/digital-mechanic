@@ -29,10 +29,10 @@ const GROUPS = {
   unsupported: "нет в руководстве",
 };
 const TILES = [
-  ["answer", "Ответ там, где он есть в руководстве"],
-  ["clarify", "Уточнение там, где вопрос неоднозначен"],
-  ["abstain", "Отказ там, где источника нет"],
-  ["evidence_complete", "Ответ со всеми нужными страницами"],
+  ["answer", "Отвечает, когда ответ есть"],
+  ["clarify", "Уточняет, когда вопрос неясен"],
+  ["abstain", "Отказывает, когда источника нет"],
+  ["evidence_complete", "Названы все нужные страницы"],
   ["norm", "Норматив с числом, единицей и условием"],
   ["critical", "Критические ошибки"],
 ];
@@ -67,7 +67,7 @@ function renderRow(row) {
     el("div", { class: "quality-head" },
       el("span", { class: "quality-mark", "aria-hidden": "true" }, row.ok ? "✓" : "×"),
       el("p", { class: "quality-question" }, row.question),
-      el("span", { class: "hint" }, `${row.case_id} · ${GROUPS[row.group] || row.group} · ${row.engine_model}`)),
+      el("span", { class: "hint" }, `${GROUPS[row.group] || row.group} · ${row.engine_model}`)),
     el("div", { class: "quality-outcome" },
       el("span", { class: "hint" }, "ожидалось "), el("span", { class: `badge ${OUTCOME_CSS[row.expected]}` }, OUTCOME[row.expected]),
       el("span", { class: "hint" }, " получено "), el("span", { class: `badge ${OUTCOME_CSS[row.got]}` }, OUTCOME[row.got])),
@@ -76,7 +76,7 @@ function renderRow(row) {
       ? el("ul", { class: "quality-claims" }, row.claims.map((text) => el("li", {}, text)))
       : el("p", { class: "hint" }, row.message),
     el("p", { class: "hint" }, "Страницы в ответе: ", pageLinks(row.cited_pages),
-      row.expected_pages.length ? [" · по эталону: ", pageLinks(row.expected_pages)] : null),
+      row.expected_pages.length ? [" · нужные: ", pageLinks(row.expected_pages)] : null),
   );
 }
 

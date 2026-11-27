@@ -15,14 +15,18 @@
         <p class="subtitle">Эталон вопросов прогоняется через тот же ответчик, что отвечает механику</p>
       </div>
     </div>
-    <a class="button" href="./">К механику</a>
+    <nav class="pagenav" aria-label="Экраны">
+      <a href="./">Механик</a>
+      <a href="fleet.html">Парк</a>
+      <a href="quality.html" aria-current="page">Качество</a>
+    </nav>
   </header>
 
   <main class="quality">
     <section class="panel">
       <p id="quality-scope" class="hint"></p>
       <div class="actions">
-        <button type="button" class="button primary" id="quality-run">Прогнать эталон сейчас</button>
+        <button type="button" class="button primary" id="quality-run">Проверить сейчас</button>
         <span id="quality-status" class="hint" aria-live="polite"></span>
       </div>
     </section>
