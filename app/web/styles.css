@@ -16,7 +16,7 @@
   --w-text: 400;
   --w-strong: 600;
   /* Цвета. Один акцент для действий, остальное — оттенки серого. Цвет состояния появляется только у состояния. */
-  --bg: #f3f4f1;
+  --bg: #eceee9;
   --panel: #ffffff;
   --ink: #161a18;
   --muted: #47524c;
@@ -24,6 +24,9 @@
   --line-soft: #e1e5e1;
   --accent: #0d5540;
   --accent-ink: #ffffff;
+  --chrome: #0e2a21;
+  --chrome-ink: #f3f7f5;
+  --chrome-muted: #bfd0c8;
   --on-tone: #ffffff;
   --ok: #17603a;
   --ok-bg: #e4f3e7;
@@ -77,6 +80,9 @@
     --line-soft: #333c37;
     --accent: #7fd6b4;
     --accent-ink: #06130e;
+    --chrome: #0a1411;
+    --chrome-ink: #f1f4f2;
+    --chrome-muted: #b5c4bd;
     --on-tone: #0b100e;
     --ok: #9be3ab;
     --ok-bg: #173522;
@@ -397,3 +403,31 @@ p.page-mark { padding: 4px 8px; border-left: 4px solid var(--warn); }
 .fleet-history-box[hidden] { display: none; }
 .fleet-rules { padding-left: 18px; display: grid; gap: 6px; font-size: var(--fs-small); }
 a.button { text-decoration: none; display: inline-flex; align-items: center; }
+
+
+/* Оформление «Мастерская» (oil-ui): тёмная шапка, панели с тонкой рамкой, подписи разделов капсом,
+   выдержки из руководства как отдельные карточки. Размеры нажатия, контраст и отсутствие теней не тронуты. */
+.topbar { background: var(--chrome); color: var(--chrome-ink); border-bottom: 0; padding: var(--gap) var(--gap-l); }
+.topbar h1 { font-size: var(--fs-xl); letter-spacing: 0.01em; }
+.topbar .subtitle { color: var(--chrome-muted); }
+.topbar .badge { color: var(--chrome-ink); border: 1.5px solid var(--chrome-muted); border-radius: 999px; padding: 6px 14px; }
+.brand-mark { width: 44px; height: 44px; border-radius: 12px; background: var(--accent); color: var(--accent-ink); }
+@media (prefers-color-scheme: dark) { .topbar { border-bottom: 1px solid var(--line-soft); } }
+
+.panel { border: 1px solid var(--line-soft); border-radius: 18px; }
+h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: var(--gap-l); }
+
+.facts { border-top: 1px solid var(--line-soft); padding-top: var(--gap); margin-top: var(--gap); }
+.facts div { align-items: baseline; }
+.facts dd { color: var(--ink); font-weight: var(--w-strong); }
+
+#result-body > .status { border-radius: 16px; border-left-width: 8px; }
+#result-body > .status strong { letter-spacing: -0.005em; }
+
+.excerpt { background: var(--bg); border-left: 4px solid var(--accent); border-radius: 0 10px 10px 0; padding: var(--gap); color: var(--ink); }
+.claim-head .badge { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.78rem; }
+.answer > h3 { font-size: var(--fs-xl); }
+
+.button { border-radius: 12px; }
+.hint-chip { border-radius: 12px; }
+.hint-chip:hover { background: var(--panel); }
