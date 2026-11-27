@@ -36,7 +36,7 @@
 .quality .quality-mark { display: none; }
 .quality .quality-head .badge { font-size: var(--fs-small); order: -1; }
 .quality .row-ok .quality-head::before { content: "Верно"; color: var(--ok); font-size: var(--fs-small); font-weight: var(--w-strong); order: -1; }
-.quality .row-miss .quality-head::before { content: "Промах"; color: var(--warn); font-size: var(--fs-small); font-weight: var(--w-strong); order: -1; }
+.quality .row-miss .quality-head::before { content: "Неверно"; color: var(--warn); font-size: var(--fs-small); font-weight: var(--w-strong); order: -1; }
 .quality .quality-head { display: flex; flex-direction: column; }
 
 /* Парк: причина главная, проверка и кнопки тише. */
