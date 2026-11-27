@@ -3,81 +3,127 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17181a">
   <title>Цифровой механик</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="diagram.css">
+  <link rel="stylesheet" href="car.css">
 </head>
-<body class="workshop">
-  <header class="topbar">
-    <div class="brand">
-      <h1>Цифровой механик</h1>
-    </div>
-    <span id="mode-badge" class="mode-note" hidden>Учебные контрактные ответы</span>
-  </header>
-
-  <main class="layout">
-    <section class="panel context" aria-labelledby="context-title">
-      <h2 id="context-title" class="sr-only">Машина и сеанс</h2>
-      <div class="context-fields">
-        <label class="pick" id="vehicle-pick">
-          <svg class="pick-art" viewBox="0 0 64 40" aria-hidden="true"><path d="M3 30V13a3 3 0 0 1 3-3h29v20M35 16h13l9 9v5M3 30h54"/><circle cx="15" cy="31" r="5"/><circle cx="46" cy="31" r="5"/><path d="M40 16v8h15"/></svg>
-          <span class="pick-text">
-            <span class="pick-label">Машина</span>
-            <span class="pick-value" id="vehicle-value">Загрузка…</span>
-            <span class="pick-sub" id="vehicle-sub"></span>
-          </span>
-          <span class="pick-chevron" aria-hidden="true"></span>
-          <select id="vehicle" class="pick-select" disabled aria-label="Машина"><option>Загрузка…</option></select>
-        </label>
-        <label class="pick" id="session-pick">
-          <span class="pick-dot" id="session-dot" aria-hidden="true"></span>
-          <span class="pick-text">
-            <span class="pick-label">Сеанс диагностики</span>
-            <span class="pick-value" id="session-value">Сначала выберите машину</span>
-            <span class="pick-sub" id="session-sub"></span>
-          </span>
-          <span class="pick-chevron" aria-hidden="true"></span>
-          <select id="session" class="pick-select" disabled aria-label="Сеанс диагностики"><option>Сначала выберите машину</option></select>
-        </label>
-      </div>
-    </section>
-
-    <section class="panel result" aria-live="polite" aria-labelledby="result-title">
-      <h2 id="result-title">Заключение</h2>
-      <div id="result-body" class="empty">Выберите машину и сеанс.</div>
-    </section>
-
-    <section class="panel order" id="order-panel" hidden aria-labelledby="order-title">
-      <h2 id="order-title">Заявка на дефектовку</h2>
-      <div id="order-body"></div>
-    </section>
-    <section class="panel ask" id="ask-panel" hidden aria-labelledby="ask-title">
-      <h2 id="ask-title">Спросить по руководству</h2>
-      <form id="ask-form" class="ask-form">
-        <textarea id="question" rows="1" maxlength="500" required
-          placeholder="Например: зазор клапана"></textarea>
-        <div class="ask-buttons">
-          <button type="submit" class="button primary">Спросить</button>
-          <button type="button" class="button" id="voice-button" hidden aria-pressed="false"
-            title="Продиктовать вопрос голосом">Голосом</button>
+<body class="workshop car">
+  <div class="app">
+    <aside class="home" id="home" aria-label="Машина">
+      <header class="home-head">
+        <div class="home-title">
+          <label class="title-pick" id="vehicle-pick">
+            <h1 id="vehicle-value">Загрузка…</h1>
+            <select id="vehicle" class="pick-select" disabled aria-label="Машина"><option>Загрузка…</option></select>
+          </label>
+          <p class="home-line"><span class="pick-dot" id="session-dot" aria-hidden="true"></span><span id="vehicle-sub"></span></p>
+          <label class="session-pick" id="session-pick">
+            <span id="session-value">Сначала выберите машину</span><span class="caret" aria-hidden="true"></span>
+            <span id="session-sub" class="sr-only"></span>
+            <select id="session" class="pick-select" disabled aria-label="Сеанс диагностики"><option>Сначала выберите машину</option></select>
+          </label>
         </div>
-      </form>
-      <p class="hint" id="voice-status" hidden aria-live="polite"></p>
-      <div id="hints" class="hints" hidden aria-label="Готовые вопросы по руководству этой машины"></div>
-      <div id="answers"></div>
-    </section>
+        <a class="avatar" href="fleet.html" aria-label="Парк: все машины" title="Парк">
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><circle cx="12" cy="9" r="4"/><path d="M4.5 20c.8-3.6 3.8-6 7.5-6s6.7 2.4 7.5 6z"/></svg>
+        </a>
+      </header>
+      <figure class="hero" id="hero" aria-label="Схема двигателя"></figure>
+      <nav class="quick" aria-label="Быстрые действия">
+        <button type="button" class="quick-btn" data-go="order" aria-label="Заявка на дефектовку" title="Заявка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg></button>
+        <button type="button" class="quick-btn" data-go="ask" aria-label="Вопрос по руководству" title="Вопрос"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></button>
+        <button type="button" class="quick-btn" data-go="repeat" aria-label="Обновить заключение" title="Повтор"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button>
+        <button type="button" class="quick-btn" data-go="manual" aria-label="Выдержки из руководства" title="Документы"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H5zM19 4h-4a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h4z"/></svg></button>
+      </nav>
+      <ul class="rows" aria-label="Разделы">
+        <li><a class="row" href="#scr-result" data-row="result"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg><span class="row-text"><span class="row-title">Заключение</span><span class="row-sub" id="row-result"></span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
+        <li><a class="row" href="#scr-nodes" data-row="nodes"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="13" height="10" rx="2"/><path d="M17 10h3v4h-3M8 7V4h5v3M7 17v3M14 17v3"/></svg><span class="row-text"><span class="row-title">Узлы и ошибки</span><span class="row-sub" id="row-nodes"></span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
+        <li><a class="row" href="#scr-ask" data-row="ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="row-text"><span class="row-title">Чат механика</span><span class="row-sub" id="row-ask"></span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
+        <li><a class="row" href="#scr-order" data-row="order"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg><span class="row-text"><span class="row-title">Заявка в ТОиР</span><span class="row-sub" id="row-order"></span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
+        <li><a class="row" href="#manual" data-row="manual"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H5zM19 4h-4a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h4z"/></svg><span class="row-text"><span class="row-title">Руководства</span><span class="row-sub" id="row-manual"></span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
+      </ul>
+      <footer class="home-foot">
+        <p class="model-mark" id="home-model"></p>
+        <p class="home-gray" id="home-model-sub"></p>
+        <p class="home-gray" id="mode-badge" hidden>Учебные контрактные ответы</p>
+      </footer>
+    </aside>
 
-  </main>
-  <footer class="meta">
-    <details class="facts-fold"><summary>О расчёте</summary>
-    <dl id="context-facts" class="facts" hidden>
-      <div><dt>Модель двигателя</dt><dd id="fact-model"></dd></div>
-      <div><dt>Результат</dt><dd id="fact-result"></dd></div>
-      <div><dt>Версия модели ML</dt><dd id="fact-ml"></dd></div>
-    </dl></details>
-    <p class="hint"><span id="demo-note" hidden>Данные учебные. </span>Заявка уходит в ТОиР только после вашего подтверждения.</p>
-  </footer>
-  <nav class="footer-link" aria-label="Другие экраны"><a href="fleet.html">Парк: сводка для главного механика</a><a href="quality.html">Качество ответов: прогон эталона вопросов</a></nav>
+    <main class="screens">
+      <section class="screen" id="scr-result" aria-labelledby="result-title">
+        <div class="screen-head"><a class="icon-btn" href="#home" aria-label="К машине"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h2 id="result-title">Заключение</h2><span class="icon-btn ghost" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span></div>
+        <section class="panel result" aria-live="polite">
+          <div id="result-body" class="empty">Выберите машину и сеанс.</div>
+        </section>
+      </section>
+
+      <section class="screen screen-nodes" id="scr-nodes" aria-labelledby="nodes-title" hidden>
+        <div class="screen-head"><a class="icon-btn square" href="#home" aria-label="К машине"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h2 id="nodes-title" class="sr-only">Узлы и ошибки</h2></div>
+        <figure class="topview" id="topview"></figure>
+        <p class="nodes-line" id="nodes-line"></p>
+        <div class="nodes-bar">
+          <button type="button" class="bar-btn" data-go="repeat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg><span>Повтор</span></button>
+          <div class="bar-value"><button type="button" class="arrow" data-step="-1" aria-label="Предыдущий сеанс"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span id="nodes-value">—</span><button type="button" class="arrow" data-step="1" aria-label="Следующий сеанс"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+          <button type="button" class="bar-btn" data-go="order"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg><span>Заявка</span></button>
+        </div>
+      </section>
+
+      <section class="screen" id="scr-history" aria-labelledby="history-title" hidden>
+        <div class="screen-head"><a class="icon-btn" href="#home" aria-label="К машине"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h2 id="history-title">История проверок</h2><span class="icon-btn ghost" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span></div>
+        <div class="hist-top"><h3>Все проверки</h3><span class="period">Сеансы<span class="caret" aria-hidden="true"></span></span></div>
+        <p class="hist-label">Индекс отклонения, последняя проверка</p>
+        <p class="hist-big"><span id="hist-value">—</span><small id="hist-unit"></small></p>
+        <div class="chart" id="hist-chart"></div>
+        <div class="hist-section"><h3>Проверки</h3><span class="hist-gray">Уверенность модели</span></div>
+        <ul class="boxlist" id="hist-list"></ul>
+      </section>
+
+      <section class="screen" id="scr-ask" aria-labelledby="ask-title">
+        <div class="screen-head"><a class="icon-btn" href="#home" aria-label="К машине"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h2 id="ask-title">Чат механика</h2><span class="icon-btn ghost" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span></div>
+        <section class="panel ask" id="ask-panel" hidden>
+          <form id="ask-form" class="ask-form">
+            <textarea id="question" rows="1" maxlength="500" required aria-label="Вопрос по руководству"
+              placeholder="Например: зазор клапана"></textarea>
+            <div class="ask-buttons">
+              <button type="submit" class="button primary">Спросить</button>
+              <button type="button" class="button" id="voice-button" hidden aria-pressed="false"
+                title="Продиктовать вопрос голосом">Голосом</button>
+            </div>
+          </form>
+          <p class="hint" id="voice-status" hidden aria-live="polite"></p>
+          <div id="hints" class="hints" hidden aria-label="Готовые вопросы по руководству этой машины"></div>
+          <div id="answers"></div>
+        </section>
+      </section>
+
+      <section class="screen" id="scr-order" aria-labelledby="order-title">
+        <div class="screen-head"><a class="icon-btn" href="#home" aria-label="К машине"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h2 id="order-title">Заявка в ТОиР</h2><span class="icon-btn ghost" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span></div>
+        <section class="panel order" id="order-panel" hidden>
+          <div id="order-body"></div>
+        </section>
+      </section>
+
+      <footer class="meta">
+        <details class="facts-fold"><summary>О расчёте</summary>
+        <dl id="context-facts" class="facts" hidden>
+          <div><dt>Модель двигателя</dt><dd id="fact-model"></dd></div>
+          <div><dt>Результат</dt><dd id="fact-result"></dd></div>
+          <div><dt>Версия модели ML</dt><dd id="fact-ml"></dd></div>
+        </dl></details>
+        <p class="hint"><span id="demo-note" hidden>Данные учебные. </span>Заявка уходит в ТОиР только после вашего подтверждения.</p>
+        <nav class="footer-link" aria-label="Другие экраны"><a href="fleet.html">Парк: сводка для главного механика</a><a href="quality.html">Качество ответов: прогон эталона вопросов</a></nav>
+      </footer>
+    </main>
+  </div>
+
+  <nav class="pill" aria-label="Разделы экрана">
+    <a href="#home" data-pill="home" aria-label="Машина"><svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></a>
+    <a href="#scr-nodes" data-pill="nodes" aria-label="Узлы и ошибки"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="13" height="10" rx="2"/><path d="M17 10h3v4h-3M8 7V4h5v3M7 17v3M14 17v3"/></svg></a>
+    <a href="#scr-history" data-pill="history" aria-label="История проверок"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h18M5 16l4-6 4 3 6-8"/></svg></a>
+    <a href="#scr-ask" data-pill="ask" aria-label="Чат механика"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></a>
+  </nav>
+
   <section id="sheet" class="sheet" hidden aria-label="Лист дефектовки для печати"></section>
 
   <template id="citation-template">
@@ -94,5 +140,6 @@
   <script src="contract-demo.js"></script>
   <script src="app.js"></script>
   <script src="diagram.js"></script>
+  <script src="car.js"></script>
 </body>
 </html>

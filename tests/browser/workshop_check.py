@@ -71,7 +71,9 @@ MEASURE = """() => [...document.querySelectorAll('button, select, textarea, a.bu
   .map(node => { const box = node.getBoundingClientRect();
     return {text: (node.innerText || node.value || node.id || node.tagName).trim().slice(0, 40), h: Math.round(box.height), w: Math.round(box.width),
             primary: node.classList.contains('primary')}; })"""
-GAPS = """() => { const boxes = [...document.querySelectorAll('.actions > *, .ask-buttons > *, .hints > *')]
+# Частые вопросы в раскладке приложения машины (.car) — один сгруппированный список с разделителями,
+# как в списках Apple HIG: строки стоят вплотную намеренно, правило зазора между кнопками к ним не относится.
+GAPS = """() => { const boxes = [...document.querySelectorAll('.actions > *, .ask-buttons > *, body:not(.car) .hints > *')]
   .filter(node => node.offsetParent !== null).map(node => node.getBoundingClientRect());
   let least = 999;
   for (const a of boxes) for (const b of boxes) { if (a === b) continue;
