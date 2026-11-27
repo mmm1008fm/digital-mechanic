@@ -81,7 +81,14 @@ uv run --locked python -m app.agent.usage data/digital-mechanic.sqlite3 --input-
 
 ## Настройка LLM
 
-Переменные `DIGITAL_MECHANIC_LLM_BASE_URL`, `DIGITAL_MECHANIC_LLM_API_KEY`, `DIGITAL_MECHANIC_LLM_MODEL` и `DIGITAL_MECHANIC_LLM_TIMEOUT` описаны в [`settings.py`](settings.py) и [`.env.example`](../../.env.example). Подходит любой провайдер с OpenAI-совместимым API и вызовом инструментов.
+Поставщик выбирается переменной `DIGITAL_MECHANIC_LLM_PROVIDER` ([`settings.py`](settings.py), [`.env.example`](../../.env.example)):
+
+| Поставщик | Что задать | Где работает |
+| --- | --- | --- |
+| `anthropic` | Ничего, кроме поставщика: модель по умолчанию `claude-sonnet-5-5`, вход из профиля `ant auth login` на сервере (или `ANTHROPIC_API_KEY`) | Основной вариант стенда |
+| `openai` | `DIGITAL_MECHANIC_LLM_BASE_URL`, `DIGITAL_MECHANIC_LLM_API_KEY`, `DIGITAL_MECHANIC_LLM_MODEL` | Локальная модель (Ollama, vLLM) или шлюз с OpenAI-совместимым API и вызовом инструментов |
+
+`DIGITAL_MECHANIC_LLM_TIMEOUT` — предел на весь ответ агента, по умолчанию 30 с. Без поставщика, при ошибке входа, таймауте или сбое модели чат отвечает запасным путём по руководствам (`mode: fallback`).
 
 ## Новый инструмент
 
