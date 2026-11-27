@@ -98,3 +98,29 @@
 .quality:not(:has(.tile-active)) #fleet-title { display: none; }
 .quality:has(#fleet-tiles:not(:empty)):not(:has(.tile-active)) #fleet-items::before { content: "Показаны машины, которым нужно внимание. Остальные откроются по нажатию на группу."; display: block; font-size: var(--fs-small); color: var(--muted); padding: var(--gap-s) 0; }
 #fleet-items:has(> li:first-child:not(.quality-row))::before { display: none !important; }
+
+/* Круг 3 */
+/* Шапка стоит в одну линию с содержимым страницы, а не прижата к краю окна. */
+.topbar { padding-inline: max(var(--gap), calc((100% - 760px) / 2 + var(--gap))); }
+/* Ошибка и загрузка парка: одна понятная строка, без пустых линий и свёрнутого пояснения. */
+.quality:not(:has(#fleet-tiles > *)) > .panel + .panel { display: none; }
+#fleet-tiles:empty + #fleet-status { font-size: var(--fs-base); color: var(--ink); }
+/* Выбрана группа: её название уже в заголовке списка, на каждой строке не повторяем. */
+.quality:has(.tile-active) .quality-head .badge { display: none; }
+/* Ссылка про верные ответы нужна, только когда они есть. Подпись меняется по состоянию. */
+.quality:not(:has(.row-ok)) .show-ok-label { display: none; }
+.show-ok-label .when-on, .show-ok:checked + .show-ok-label .when-off { display: none; }
+.show-ok:checked + .show-ok-label .when-on { display: inline; }
+/* Кнопка прогона и статус на одной линии. */
+.quality .panel > .actions { align-items: center; }
+/* Очень крупный текст или узкое окно: плитки и числа в одну колонку, слова не рвутся. */
+@media (max-width: 300px) {
+  #fleet-tiles.tiles { grid-template-columns: minmax(0, 1fr); }
+  #fleet-tiles .tile { grid-template-columns: 48px minmax(0, 1fr); align-items: baseline; }
+  #fleet-tiles .tile span { overflow-wrap: normal; }
+  .quality .tile { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .quality .actions .button, .quality .actions { max-width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quality *, .topbar * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
