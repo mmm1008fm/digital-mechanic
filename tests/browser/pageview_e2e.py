@@ -32,7 +32,7 @@ with sync_playwright() as p:
         page.wait_for_selector("#answers .answer")
         citation = page.locator("#answers .answer .citation").first
         toggle = citation.locator(".page-toggle")
-        check(toggle.inner_text() == "Показать страницу здесь", f"{tag} кнопка показа страницы есть")
+        check(toggle.inner_text() == "Показать здесь", f"{tag} кнопка показа страницы есть")
         toggle.click()
         citation.locator(".page-view table").first.wait_for()
         view = citation.locator(".page-view")
@@ -47,7 +47,7 @@ with sync_playwright() as p:
         sw = page.evaluate("document.documentElement.scrollWidth")
         check(sw <= width, f"{tag} нет горизонтальной прокрутки страницы ({sw})")
         toggle.click()
-        check(not view.is_visible() and toggle.inner_text() == "Показать страницу здесь", f"{tag} страница сворачивается")
+        check(not view.is_visible() and toggle.inner_text() == "Показать здесь", f"{tag} страница сворачивается")
         page.close()
     browser.close()
 print("ERRORS:", errors)

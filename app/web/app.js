@@ -168,7 +168,7 @@ function renderCitation(citation, shown) {
     : "без печатного номера";
   // Страница рядом с ответом: таблица собрана обратно в сетку, место ответа подсвечено.
   const view = el("div", { class: "page-view", hidden: true });
-  const toggle = el("button", { class: "button page-toggle", type: "button", "aria-expanded": "false" }, "Показать страницу здесь");
+  const toggle = el("button", { class: "button page-toggle", type: "button", "aria-expanded": "false" }, "Показать здесь");
   toggle.addEventListener("click", () => togglePage(citation, toggle, view));
   node.querySelector(".citation-meta").prepend(toggle);
   node.append(view);
@@ -196,7 +196,7 @@ async function togglePage(citation, toggle, view) {
   if (!view.hidden) {
     view.hidden = true;
     toggle.setAttribute("aria-expanded", "false");
-    toggle.textContent = "Показать страницу здесь";
+    toggle.textContent = "Показать здесь";
     return;
   }
   view.hidden = false;
