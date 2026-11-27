@@ -109,6 +109,8 @@ class ChatReply(BaseModel):
     notice: str | None = None
     preview: Preview | None = None
     confirmed_request_id: str | None = None
+    # Номер подтверждённой заявки в ТОиР (`TKT-…`), если она туда передана.
+    confirmed_ticket_id: str | None = None
 
 
 def as_messages(history: list[ChatTurn]) -> list[ModelMessage]:
@@ -210,6 +212,7 @@ class ChatAgent:
             notice=notice,
             preview=session.preview,
             confirmed_request_id=session.confirmed_request_id,
+            confirmed_ticket_id=session.confirmed_ticket_id,
         )
 
     async def reply(

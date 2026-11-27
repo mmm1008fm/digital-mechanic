@@ -16,18 +16,34 @@ def require_manual_without_checks(priority: Priority, checks: list["Check"]) -> 
         raise ValueError("A request without sourced checks needs manual assessment")
 
 
+class ManualRef(BaseModel):
+    """Руководство на двигатель целиком: документ и редакция без страницы и цитаты."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    document_id: NonBlank
+    document_revision: NonBlank
+
+
 class Check(BaseModel):
-    """Работа заявки. Пустой `citations` — ручная дефектовка: ссылки на руководство нет."""
+    """Работа заявки. Пустой `citations` — ручная дефектовка: ссылки на раздел руководства нет.
+
+    `manuals` заполняется только у ручной дефектовки: утверждённые руководства на двигатель,
+    которые заявка ТОиР называет целиком, потому что раздела по отклонению в них не найдено.
+    """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     instruction: NonBlank
     citations: list[Citation]
+    manuals: list[ManualRef] = []
 
     @model_validator(mode="after")
     def check_unique_citations(self) -> Self:
         if len(set(self.citations)) != len(self.citations):
             raise ValueError("Citations of a check must be unique")
+        if self.citations and self.manuals:
+            raise ValueError("A sourced check does not name whole manuals")
         return self
 
 
@@ -122,6 +138,8 @@ class RetryInput(BaseModel):
 
 
 class DefectRequestView(BaseModel):
+    """`request_id` — номер заявки в приложении, `ticket_id` — номер в ТОиР после успешной передачи."""
+
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     request_id: NonBlank

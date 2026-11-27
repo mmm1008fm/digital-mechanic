@@ -152,7 +152,8 @@ def test_manual_assessment_request_without_sources(path):
         put(client, None)
         payload = confirm(client, 1).json()["payload"]
     [work] = payload["checks"]
-    assert work["citations"] == [] and "Ссылки на руководство нет" in work["instruction"]
+    assert work["citations"] == [] and "Ссылки на раздел руководства нет" in work["instruction"]
+    assert [manual["document_id"] for manual in work["manuals"]] == ["demo-manual-a", "demo-scan-a"]
     assert payload["priority"] == "manual_assessment"
 
 

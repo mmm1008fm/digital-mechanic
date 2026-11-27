@@ -186,7 +186,32 @@ def test_statuses_are_normalized(client, service, session_id, status, state, qua
     assert result["failure_code"] == ("NEURODVS_CHECK_FAILED" if failed else None)
     assert result["failure_reason"] == ("Запись отбракована: вымышленная причина" if failed else None)
     warning = reason_code == "NEURODVS_SIGNAL_WARNING"
-    assert view["message"] == (f"{MESSAGES[state]} {QUALITY_WARNING}" if warning else MESSAGES[state])
+    base = f"{MESSAGES[state]} {QUALITY_WARNING}" if warning else MESSAGES[state]
+    if status != "anomaly":
+        assert (view["message"], view["verdict"]) == (base, None)
+        return
+    # Для двигателя ТЕСТ-ДВС-1 руководств нет: вердикт говорит об этом прямо и не выдаёт свой текст за руководство.
+    verdict = view["verdict"]
+    assert (verdict["anomaly_code"], verdict["anomaly_title"]) == ("F08", "Дизельная топливоподача")
+    assert (verdict["anomaly_score"], verdict["confidence"]) == (0.76, 0.73)
+    assert verdict["risk"] == [
+        {
+            "source": "none",
+            "text": "В руководствах на двигатель ТЕСТ-ДВС-1 сведений о риске по этому отклонению не найдено.",
+            "citations": [],
+        }
+    ]
+    missing, advice = verdict["recommendation"]
+    assert (missing["source"], missing["citations"]) == ("none", [])
+    assert missing["text"] == "В руководствах на двигатель ТЕСТ-ДВС-1 порядка проверки по этому отклонению не найдено."
+    assert (advice["source"], advice["citations"]) == ("diagnostic", [])
+    assert advice["text"].startswith("По данным диагностики, а не руководства: ")
+    assert "F08 «Дизельная топливоподача» (оценка отклонения 0,76, уверенность модели 0,73)" in advice["text"]
+    assert view["message"] == (
+        f"{base} Риск: в руководствах на двигатель ТЕСТ-ДВС-1 сведений о риске по этому отклонению не найдено. "
+        "Рекомендация: в руководствах на двигатель ТЕСТ-ДВС-1 порядка проверки по этому отклонению не найдено. "
+        f"{advice['text']}"
+    )
 
 
 def test_failed_recording_keeps_reason_apart(client, service):

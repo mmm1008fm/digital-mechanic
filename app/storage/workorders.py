@@ -143,6 +143,11 @@ class WorkorderStore:
         with closing(sqlite3.connect(self.path)) as database:
             return stored(database, actor, "request_id", request_id)
 
+    def find_request(self, actor: Actor, result_id: str) -> tuple[DefectRequest, Delivery] | None:
+        """Подтверждённая заявка по снимку диагностики и исход её передачи."""
+        with closing(sqlite3.connect(self.path)) as database:
+            return stored(database, actor, "result_id", result_id)
+
     def vehicle_requests(self, actor: Actor, vehicle_id: str) -> list[DefectRequest]:
         """Подтверждённые заявки машины от ранней к поздней. До `initialize` заявок нет."""
         with closing(sqlite3.connect(self.path)) as database:

@@ -97,7 +97,7 @@ def create_app(
         store,
         assessor,
         knowledge,
-        StoredPreviews(workorders, assessor),
+        StoredPreviews(workorders, assessor, knowledge, toir is not None),
         usage,
         llm or llm_from_env(),
         timeout_from_env(),
