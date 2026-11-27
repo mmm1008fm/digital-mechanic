@@ -226,7 +226,7 @@ select:focus, textarea:focus, input:focus, .button:focus-visible, a:focus-visibl
 .ask-form textarea { min-height: 84px; }
 .ask-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
 .ask-buttons:has(#voice-button[hidden]) { grid-template-columns: 1fr; }
-#voice-button { border-color: var(--accent); color: var(--accent); }
+#voice-button { border-color: var(--accent); color: var(--accent-text); }
 #voice-button[aria-pressed="true"] { background: var(--bad-solid); color: var(--bad-solid-ink); border-color: var(--bad-solid); }
 .hints { display: grid; gap: var(--gap-s); margin-top: var(--gap); }
 @media (min-width: 600px) { .hints { grid-template-columns: 1fr 1fr; } }
@@ -411,7 +411,7 @@ a.button { text-decoration: none; display: inline-flex; align-items: center; }
 
 /* Оформление «Ночная мастерская»: графитовый фон с тёплым и мятным светом, матовое стекло панелей.
    Тема тёмная всегда: в ремзоне свет неровный, тёмное стекло не слепит. Контраст текста к стеклу не ниже 7:1. */
-:root, :root[data-look="b"] {
+:root[data-look="dark"] {
   color-scheme: dark;
   --bg: #0b0d10; --panel: #181b20; --ink: #f4f1ec; --muted: #cdc9c1;
   --line: #a29d94; --line-soft: rgba(255,255,255,0.13);
@@ -421,6 +421,8 @@ a.button { text-decoration: none; display: inline-flex; align-items: center; }
   --bad: #ffb4aa; --bad-bg: rgba(210,70,56,0.30);
   --info: #b6d8f8; --info-bg: rgba(60,130,210,0.26);
   --on-tone: #0b100e;
+  --accent-text: #ff7d3a; --sheen: rgba(255,255,255,0.11); --knurl: rgba(255,255,255,0.028);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%23cdc9c1' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --glass: rgba(34,38,45,0.55); --glass-deep: rgba(9,11,14,0.60); --glass-edge: rgba(255,255,255,0.26);
   --glow-a: rgba(255,110,40,0.34); --glow-b: rgba(70,110,170,0.30); --glow-c: rgba(255,170,90,0.10);
   --font: "Inter", "IBM Plex Sans", serif;
@@ -429,15 +431,35 @@ a.button { text-decoration: none; display: inline-flex; align-items: center; }
   --w-strong: 500;
   --radius: 22px;
 }
-@media (prefers-color-scheme: dark) { :root { --accent: #ff7d3a; --accent-ink: #1c0b02; } }
 
+
+
+/* Светлая тема по умолчанию (в ремзоне блики и неровный свет). Тёмная включается адресом ?look=dark. */
+:root {
+  color-scheme: light;
+  --font: "Inter", "IBM Plex Sans", serif;
+  --font-head: "Montserrat", "Inter", serif;
+  --w-text: 400; --w-strong: 500; --radius: 22px;
+  --bg: #e8e5df; --panel: #f6f4f0; --ink: #16140f; --muted: #46423b;
+  --line: #6f6a60; --line-soft: rgba(22,20,15,0.14);
+  --accent: #ff7d3a; --accent-ink: #1c0b02; --accent-text: #9a3a07;
+  --ok: #17603a; --ok-bg: rgba(60,150,95,0.20);
+  --warn: #6e4300; --warn-bg: rgba(240,180,30,0.30);
+  --bad: #9a1f17; --bad-bg: rgba(210,70,56,0.18);
+  --info: #154a7a; --info-bg: rgba(60,130,210,0.18);
+  --on-tone: #ffffff;
+  --glass: rgba(255,255,255,0.58); --glass-deep: rgba(255,255,255,0.74); --glass-edge: rgba(255,255,255,0.95);
+  --glow-a: rgba(255,125,58,0.30); --glow-b: rgba(90,130,190,0.30); --glow-c: rgba(255,190,120,0.18);
+  --sheen: rgba(255,255,255,0.65); --knurl: rgba(22,20,15,0.035);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%2346423b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
 html { background: var(--bg); }
 body { background: transparent; position: relative; min-height: 100vh; }
 /* Свет за стеклом: три размытых пятна, стекло их преломляет. Фон не двигается, чтобы не мешать чтению. */
 body::before {
   content: ""; position: fixed; inset: 0; z-index: -1;
   background:
-    repeating-linear-gradient(115deg, rgba(255,255,255,0.028) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(115deg, var(--knurl) 0 1px, transparent 1px 7px),
     radial-gradient(48vmax 36vmax at 0% 100%, var(--glow-a), transparent 62%),
     radial-gradient(52vmax 38vmax at 100% 0%, var(--glow-b), transparent 62%),
     radial-gradient(30vmax 20vmax at 55% 55%, var(--glow-c), transparent 70%),
@@ -460,7 +482,7 @@ body::before {
 }
 
 .panel {
-  background: linear-gradient(135deg, rgba(255,255,255,0.11), rgba(255,255,255,0) 38%), var(--glass); border: 1px solid var(--line-soft); border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--sheen), transparent 38%), var(--glass); border: 1px solid var(--line-soft); border-radius: var(--radius);
   -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%);
   box-shadow: inset 0 1px 0 var(--glass-edge);
 }
@@ -489,15 +511,15 @@ select option { background: var(--panel); color: var(--ink); }
 .claim { border-top-color: var(--line-soft); }
 .claim-head .badge { text-transform: uppercase; letter-spacing: 0.09em; font-size: 0.76rem; }
 .answer > h3 { font-size: var(--fs-xl); }
-.page-link, .page-view a, .footer-link a { color: var(--accent); }
+.page-link, .page-view a, .footer-link a { color: var(--accent-text); }
 
 .button { border-radius: 14px; background: var(--glass-deep); color: var(--ink); border: 1px solid var(--line); }
 .button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .button.danger { color: var(--bad); border-color: var(--bad); }
-#voice-button { border-color: var(--accent); color: var(--accent); }
+#voice-button { border-color: var(--accent); color: var(--accent-text); }
 .hint-chip { border-radius: 14px; background: var(--glass-deep); border: 1px solid var(--line-soft); color: var(--ink); }
 .hint-chip:hover { border-color: var(--accent); background: var(--glass); }
-.layout:has(#order-panel:not([hidden])) .ask-form .button.primary { background: var(--glass-deep); color: var(--accent); }
+.layout:has(#order-panel:not([hidden])) .ask-form .button.primary { background: var(--glass-deep); color: var(--accent-text); }
 .page-view, .tile { background: var(--glass-deep); }
 .page-view table { background: transparent; }
 
@@ -510,3 +532,32 @@ select option { background: var(--panel); color: var(--ink); }
 h1, h2, h3, .status strong, .brand-mark, .badge, .claim-head .badge, .tile strong, .button { font-family: var(--font-head); }
 h1, #result-body > .status strong, .answer > h3 { letter-spacing: -0.02em; }
 .button { letter-spacing: 0.01em; }
+
+/* Расстояния и обрезка текста (27.11, замечание Тимофея по скрину): выпадающие списки не режут текст под стрелкой,
+   у стрелки свой отступ, колонка машины шире, подпись и кнопка страницы стоят на одной линии. */
+select {
+  -webkit-appearance: none; appearance: none; text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
+  padding: 0 48px 0 var(--gap);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1.5l6 6 6-6' fill='none' stroke='%23cdc9c1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 18px center; background-size: 14px 9px;
+}
+@media (min-width: 900px) {
+  .layout { grid-template-columns: 340px minmax(0, 1fr); }
+}
+@media (min-width: 1280px) {
+  .layout { grid-template-columns: 340px minmax(0, 1.1fr) minmax(0, 1fr); }
+}
+.citation-meta { align-items: center; gap: 6px var(--gap); }
+.citation-meta .printed { line-height: var(--tap-min); }
+.topbar .badge { line-height: 1.2; }
+
+/* Выпадающие списки: место под стрелку, длинное название не упирается в неё и обрезается многоточием. */
+select {
+  -webkit-appearance: none; appearance: none; background-image: var(--chevron); background-repeat: no-repeat;
+  background-position: right 16px center; background-size: 16px; padding-right: 48px; padding-left: 16px;
+  text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
+}
+@media (min-width: 900px) { .layout { grid-template-columns: 340px minmax(0, 1fr); } }
+@media (min-width: 1280px) { .layout { grid-template-columns: 340px minmax(0, 1.1fr) minmax(0, 1fr); } }
+.citation-meta { gap: 6px 14px; }
+.citation-meta .page-link { margin-left: 0; }
