@@ -25,7 +25,7 @@ def check(cond: bool, msg: str) -> None:
 def open_anomaly(browser, base):
     page = browser.new_page(viewport={"width": 1280, "height": 900})
     page.on("pageerror", lambda e: errors.append(f"js: {e}"))
-    page.goto(base + "/")
+    page.goto(base + "/?view=all")
     page.wait_for_selector("#session:not([disabled])")
     page.select_option("#session", "demo-session-002")
     page.wait_for_selector(".status-anomaly")

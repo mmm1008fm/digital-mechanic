@@ -39,7 +39,7 @@ with sync_playwright() as p:
         page = browser.new_page(viewport={"width": width, "height": 900})
         page.add_init_script(FAKE_SPEECH)
         page.on("pageerror", lambda e: errors.append(f"js: {e}"))
-        page.goto(BASE + "/")
+        page.goto(BASE + "/?view=all")
         page.wait_for_selector("#session:not([disabled])")
         page.select_option("#session", "demo-session-003")
         page.wait_for_selector(".status-retry")

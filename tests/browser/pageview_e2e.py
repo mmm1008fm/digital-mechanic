@@ -23,7 +23,7 @@ with sync_playwright() as p:
     for width, tag in [(1280, "wide"), (375, "narrow")]:
         page = browser.new_page(viewport={"width": width, "height": 900})
         page.on("pageerror", lambda e: errors.append(f"js: {e}"))
-        page.goto(BASE + "/")
+        page.goto(BASE + "/?view=all")
         page.wait_for_selector("#session:not([disabled])")
         page.select_option("#session", "demo-session-002")
         page.wait_for_selector(".status-anomaly")

@@ -24,7 +24,7 @@ with sync_playwright() as p:
         page = browser.new_page(viewport={"width": width, "height": 900})
         page.on("pageerror", lambda e: errors.append(f"js: {e}"))
         # Реальный API
-        page.goto(BASE + "/")
+        page.goto(BASE + "/?view=all")
         page.wait_for_selector("#session:not([disabled])")
         page.select_option("#session", "demo-session-001")
         page.wait_for_selector(".status-normal")
@@ -43,7 +43,7 @@ with sync_playwright() as p:
         check(page.is_visible("#order-panel"), f"{tag} real anomaly: панель заявки")
         page.screenshot(path=f"{OUT}/{tag}-real-anomaly.png", full_page=True)
         # Контрактный режим
-        page.goto(BASE + "/?demo=contract")
+        page.goto(BASE + "/?demo=contract&view=all")
         page.wait_for_selector("#vehicle:not([disabled])")
         check(page.is_visible("#mode-badge"), f"{tag} contract badge")
         page.select_option("#vehicle", "demo-vehicle-offline")
@@ -117,7 +117,7 @@ with sync_playwright() as p:
         "pending_reconciliation": ("Исход передачи неизвестен", None, "confirm"),
     }
     for status, (title, ticket, retry) in expectations.items():
-        page.goto(f"{BASE}/?demo=contract&delivery={status}")
+        page.goto(f"{BASE}/?demo=contract&delivery={status}&view=all")
         page.wait_for_selector("#vehicle:not([disabled])")
         page.select_option("#vehicle", "demo-vehicle-01")
         page.wait_for_selector("#session:not([disabled])")
@@ -148,7 +148,7 @@ with sync_playwright() as p:
     # Восстановление после перезагрузки на настоящем сервере
     page = browser.new_page(viewport={"width": 375, "height": 800})
     page.on("pageerror", lambda e: errors.append(f"js: {e}"))
-    page.goto(BASE + "/")
+    page.goto(BASE + "/?view=all")
     page.wait_for_selector("#session:not([disabled])")
     page.select_option("#session", "demo-session-002")
     page.wait_for_selector(".status-anomaly")

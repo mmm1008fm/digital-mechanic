@@ -548,10 +548,10 @@ a.button { text-decoration: none; display: inline-flex; align-items: center; }
 .pick-art { width: 52px; height: 32px; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .pick-art circle { fill: var(--panel); }
 .pick-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--line-soft); margin: 0 19px; }
-.pick-dot.status-normal { background: var(--ok-solid); }
-.pick-dot.status-anomaly { background: var(--warn-solid); }
-.pick-dot.status-retry { background: var(--bad-solid); }
-.pick-dot.status-review { background: var(--info-solid); }
+.pick-dot[data-state="normal"] { background: var(--ok-solid); }
+.pick-dot[data-state="anomaly"] { background: var(--warn-solid); }
+.pick-dot[data-state="retry"] { background: var(--bad-solid); }
+.pick-dot[data-state="review"] { background: var(--info-solid); }
 .pick-chevron { width: 9px; height: 9px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); margin: -4px 4px 0 0; }
 .pick.is-disabled .pick-chevron { opacity: 0.4; }
 @media (max-width: 380px) { .pick-art { width: 40px; height: 26px; } .pick-dot { margin: 0 13px; } }
