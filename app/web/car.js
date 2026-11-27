@@ -101,14 +101,15 @@
     const meta = view && typeof STATES !== "undefined" ? STATES[view.state] : null;
     const d = view && view.diagnostic;
     $("row-result").textContent = meta
-      ? (view.state === "anomaly" ? `Отклонение · уверенность ${pct(d.confidence)}` : meta.title)
-      : "Выберите сеанс";
-    $("row-nodes").textContent = active.size ? names(active) : (view ? "Отметок нет" : "");
-    $("row-ask").textContent = view ? "Вопросы по руководству" : "";
+      ? (view.state === "anomaly" ? `Найдено отклонение, модель уверена на ${pct(d.confidence)}`
+        : view.state === "normal" ? "Отклонений нет, машину можно выпускать" : meta.title)
+      : "Выберите проверку вверху";
+    $("row-nodes").textContent = active.size ? names(active) : (view ? "Ничего не отмечено" : "");
+    $("row-ask").textContent = view ? "Спросить о двигателе своими словами" : "";
     $("row-order").textContent = orderLine(view);
     const citations = view && view.assessment ? view.assessment.citations || [] : [];
     const docs = [...new Set(citations.map((c) => c.document_id))];
-    $("row-manual").textContent = citations.length ? `Выдержек ${citations.length} · ${docs.length === 1 ? docs[0] : "документов " + docs.length}` : (view ? "Выдержек нет" : "");
+    $("row-manual").textContent = citations.length ? `Мест в руководстве ${citations.length}, ${docs.length === 1 ? docs[0] : "документов " + docs.length}` : (view ? "Выдержек нет" : "");
 
     // Главное действие белым, остальные серым, как в образце.
     const lead = !view ? null : view.state === "anomaly" ? "order" : view.state === "normal" ? "ask" : "repeat";
@@ -116,7 +117,7 @@
 
     $("nodes-value").textContent = d ? pct(d.anomaly_score) : "—";
     $("nodes-line").textContent = d
-      ? `Индекс отклонения · уверенность ${pct(d.confidence)}`
+      ? `Насколько звук отличается от нормы. Модель уверена на ${pct(d.confidence)}`
       : "";
     const heading = [...document.querySelectorAll("#result-body h3")].find((h) => /руководств/i.test(h.textContent));
     if (heading && heading.id !== "manual") {
@@ -131,37 +132,55 @@
     const request = typeof state !== "undefined" ? state.request : null;
     if (view.ticket_id) return `Передана, номер ${view.ticket_id}`;
     if (request || view.defect_request_id) return "Подтверждена механиком";
-    if (view.can_preview) return "Не создана";
+    if (view.can_preview) return "Ещё не создана";
     return "Недоступна для этого сеанса";
   }
 
   // ---------- История проверок ----------
   let historyFor = null;
+  let lastChecks = null;
+  window.addEventListener("resize", () => { if (lastChecks && !$("scr-history").hidden) drawHistory(...lastChecks); });
   async function loadHistory() {
     const vehicle = typeof state !== "undefined" ? state.vehicle : null;
-    if (!vehicle || window.CONTRACT_DEMO) { $("scr-history").hidden = !vehicle; if (!vehicle) return; }
+    if (!vehicle) { $("scr-history").hidden = true; return; }
     const sessionId = typeof state !== "undefined" ? state.sessionId : null;
     const key = vehicle.vehicle_id + "|" + sessionId;
     if (historyFor === key) return;
     historyFor = key;
+    const base = `/api/vehicles/${encodeURIComponent(vehicle.vehicle_id)}`;
+    let checks = null;
     try {
-      const response = await fetch(`/api/vehicles/${encodeURIComponent(vehicle.vehicle_id)}/history`);
-      if (!response.ok) throw new Error(String(response.status));
-      const body = await response.json();
-      if (historyFor !== key) return;
-      drawHistory(body.checks || [], sessionId);
-      $("scr-history").hidden = false;
-    } catch {
-      $("scr-history").hidden = true;
+      const response = await fetch(`${base}/history`);
+      if (response.ok) checks = (await response.json()).checks || [];
+    } catch { /* соберём из сеансов ниже */ }
+    // Нет маршрута истории (учебные контрактные ответы): собираем её из сеансов машины.
+    if (!checks) {
+      try {
+        const list = await (await fetch(`${base}/sessions`)).json();
+        checks = (await Promise.all((list.items || []).map(async (item) => {
+          try {
+            const r = await fetch(`${base}/sessions/${encodeURIComponent(item.session_id)}`);
+            if (!r.ok) return { session_id: item.session_id, label: item.label, state: "error", anomaly_score: null, confidence: null };
+            const v = await r.json();
+            return { session_id: item.session_id, label: item.label, state: v.state,
+              anomaly_score: v.diagnostic.anomaly_score, confidence: v.diagnostic.confidence };
+          } catch { return null; }
+        }))).filter(Boolean);
+      } catch { checks = null; }
     }
+    if (historyFor !== key) return;
+    if (!checks || !checks.length) { $("scr-history").hidden = true; return; }
+    $("scr-history").hidden = false;
+    drawHistory(checks, sessionId);
   }
 
   function drawHistory(checks, current) {
     const scored = checks.filter((c) => typeof c.anomaly_score === "number");
     const now = scored.find((c) => c.session_id === current) || scored[scored.length - 1];
     $("hist-value").textContent = now ? num(now.anomaly_score) : "—";
-    $("hist-unit").textContent = now ? ` из 1 · ${now.label}` : "";
-    const W = 360, H = 220, padX = 24, top = 20, bottom = 186;
+    $("hist-unit").textContent = now ? ` из 1, проверка «${now.label}»` : "";
+    // Ширина по контейнеру: подписи остаются 16 px и на широком экране.
+    const W = Math.max(320, Math.round($("hist-chart").clientWidth || 360)), H = 220, padX = 24, top = 20, bottom = 186;
     const x = (i) => padX + (scored.length < 2 ? (W - 2 * padX) / 2 : (i * (W - 2 * padX)) / (scored.length - 1));
     const y = (v) => bottom - v * (bottom - top);
     const chart = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart-svg", role: "img",
@@ -170,8 +189,8 @@
     scored.forEach((c, i) => chart.append(svg("path", { d: `M${x(i)} ${top} V${bottom}`, class: "grid v" })));
     const threshold = 0.5;
     chart.append(svg("path", { d: `M0 ${y(threshold)} H${W}`, class: "threshold" }));
-    const t = svg("text", { x: W - 4, y: y(threshold) - 6, class: "tick end" });
-    t.textContent = "порог 0,5";
+    const t = svg("text", { x: 10, y: y(threshold) - 8, class: "tick start" });
+    t.textContent = "граница нормы";
     chart.append(t);
     if (scored.length) {
       const line = scored.map((c, i) => `${i ? "L" : "M"}${x(i)} ${y(c.anomaly_score)}`).join(" ");
@@ -186,6 +205,7 @@
       });
     }
     $("hist-chart").replaceChildren(chart);
+    lastChecks = [checks, current];
     $("hist-list").replaceChildren(...checks.map((c) => {
       const tone = c.state === "anomaly" ? "bad" : c.state === "normal" ? "ok" : "info";
       const li = document.createElement("li");
@@ -214,6 +234,7 @@
     if (ALL) return;
     const name = currentRoute();
     document.body.dataset.route = name;
+    if (name === "history" && lastChecks) requestAnimationFrame(() => drawHistory(...lastChecks));
     document.querySelectorAll(".screen").forEach((node) => node.classList.toggle("is-open", node.id === SCREENS[name]));
     document.querySelectorAll(".pill a[data-pill]").forEach((p) => p.classList.toggle("on", p.dataset.pill === (PILL[name] || "")));
     document.querySelectorAll(".row[data-row]").forEach((r) => {

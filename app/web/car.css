@@ -527,3 +527,20 @@ body.car[data-route] .screen-head .icon-btn.square { visibility: visible; }
 }
 .car [tabindex="-1"]:focus, .car [tabindex="-1"]:focus-visible { outline: none !important; }
 .car .result .answer .claims, .car .result .claims:first-child { border-top: 0; padding-top: 0; }
+
+/* Понятность для новичка: фраза под заголовком экрана, подписи под действиями, одна главная кнопка. */
+.car .screen-lead { margin: 0 0 24px; color: #555555; max-width: 60ch; }
+.home .screen-lead { margin: 16px 0 0; }
+.car .home-main { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; margin-top: 16px; border-radius: var(--r); background: #111111; color: #ffffff !important; font-weight: 600; text-decoration: none; }
+.car .home-main:hover { background: #2b2b2b; color: #ffffff !important; }
+.car .quick-btn { display: grid; justify-items: center; align-content: center; gap: 6px; height: auto; min-height: 72px; padding: 8px 2px; }
+.car .quick-label { color: inherit; line-height: 1.2; text-align: center; }
+.car .pick-prefix { color: #555555; }
+.screen-nodes .screen-head h2 { text-align: left; padding-left: 8px; }
+.car .bar-btn span { color: inherit; }
+.car .row-sub { white-space: normal; overflow: visible; text-overflow: clip; }
+@media (max-width: 1099px) {
+  body.car[data-route="nodes"] .topview .engine-wrap, body.car[data-route="nodes"] .topview .engine { height: min(380px, 42svh); }
+  body.car[data-route="nodes"] .screen-nodes { padding-bottom: 104px; }
+}
+.car .chart-svg text.start { text-anchor: start; }

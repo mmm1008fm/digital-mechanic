@@ -67,8 +67,8 @@ with sync_playwright() as p:
         page.screenshot(path=f"{OUT}/{tag}-ux-hints.png", full_page=True)
 
         if tag == "wide":
-            page.click("text=Сформировать предпросмотр")
-            page.wait_for_selector("text=Предпросмотр, версия 1")
+            page.click("text=Подготовить заявку")
+            page.wait_for_selector("text=Черновик заявки, версия 1")
             page.click("#confirm-button")
             page.wait_for_selector("#order-panel >> text=подтверждена")
         else:
