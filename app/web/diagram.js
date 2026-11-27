@@ -32,7 +32,7 @@
 
   function buildSvg(active) {
     const g = (id, ...kids) => svgNode("g", { "data-part": id, class: active.has(id) ? "on" : "off" }, ...kids);
-    const svg = svgNode("svg", { viewBox: "0 0 400 190", role: "img", class: "machine-svg",
+    const svg = svgNode("svg", { viewBox: "0 0 440 190", role: "img", class: "machine-svg",
       "aria-label": `Схема двигателя. Подсвечено: ${PARTS.filter((p) => active.has(p.id)).map((p) => p.name).join(", ")}` },
       // блок цилиндров, всегда спокойным контуром
       svgNode("rect", { class: "frame", x: 30, y: 70, width: 260, height: 78, rx: 6 }),
@@ -48,7 +48,7 @@
     );
     // Подписи прямо у узлов: тонкая линия и короткое слово. Только у подсвеченных.
     LABELS.filter((l) => active.has(l.id)).forEach((l) => {
-      const text = svgNode("text", { x: 306, y: l.ly + 4.5, class: "lbl" });
+      const text = svgNode("text", { x: 308, y: l.ly + 5.5, class: "lbl" });
       text.textContent = l.word;
       svg.append(svgNode("path", { d: `M${l.x} ${l.y} L296 ${l.ly} H300`, class: "lead" }), text);
     });
@@ -65,36 +65,31 @@
     if (!body) return;
     const old = body.querySelector(".machine");
     const heading = [...body.children].find((n) => n.tagName === "H3");
+    const status = body.querySelector(":scope > .status");
     const answer = body.querySelector(":scope > .answer");
     const active = answer ? partsIn(answer) : new Set();
     const key = [...active].sort().join(",");
-    if (old && old.dataset.key === key && (!heading || old.nextElementSibling === heading)) return;
+    if (old && old.dataset.key === key && (!status || old.previousElementSibling === status)) return;
     if (old) old.remove();
     if (!active.size || !heading) return;
-    const model = document.getElementById("fact-model");
+    const anchor = status || heading;
     const figure = document.createElement("figure");
     figure.className = "machine";
     figure.dataset.key = key;
     const caption = document.createElement("figcaption");
     const lead = document.createElement("strong");
     lead.textContent = "Где искать";
-    caption.append(lead, " Подсвечено то, что названо в заключении. Схема условная");
-    if (model && model.textContent) {
-      const name = document.createElement("span");
-      name.className = "nowrap";
-      name.textContent = model.textContent;
-      caption.append(", двигатель ", name);
-    }
-    caption.append(".");
+    const names = PARTS.filter((p) => active.has(p.id)).map((p) => p.name).join(", ");
+    caption.append(lead, ` ${names}. Схема условная.`);
     figure.append(buildSvg(active), caption);
-    heading.before(figure);
+    anchor === status ? status.after(figure) : heading.before(figure);
   }
 
   let busy = false;
   function schedule() {
     if (busy) return;
     busy = true;
-    requestAnimationFrame(() => { busy = false; render(); });
+    queueMicrotask(() => { busy = false; render(); });
   }
   document.addEventListener("DOMContentLoaded", () => {
     const body = document.getElementById("result-body");
