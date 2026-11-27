@@ -195,6 +195,7 @@ pre.json {
 .chat-agent .claims { margin: 8px 0; }
 .chat-agent .claim { background: var(--panel); }
 .chat-mode { margin-top: 8px; font-size: 0.85rem; color: var(--muted); }
+.chat-mode .badge { white-space: normal; max-width: 100%; }
 .chat-tools { font-size: 0.85rem; }
 .chat-tools ul { margin: 2px 0 6px; padding-left: 20px; }
 .chat-preview { font-weight: 600; }
