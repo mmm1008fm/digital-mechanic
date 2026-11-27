@@ -513,3 +513,5 @@ a.button { text-decoration: none; display: inline-flex; align-items: center; }
 @media (max-width: 260px) { .workshop .ask-buttons { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 380px) { .workshop #result-body > .status strong { font-size: 24px; overflow-wrap: break-word; } .workshop #result-body > .status { gap: var(--gap-s); } }
 @media (max-width: 260px) { .workshop #result-body > .status { grid-template-columns: minmax(0, 1fr); } .workshop .machine { display: none; } }
+.workshop .tech > summary::after { content: ""; width: 7px; height: 7px; margin: -3px 0 0 10px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.workshop .tech[open] > summary::after { transform: rotate(-135deg); margin-top: 3px; }
