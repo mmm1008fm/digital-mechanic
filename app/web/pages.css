@@ -92,3 +92,9 @@
 .show-ok:not(:checked) ~ #quality-body .row-ok { display: none; }
 .quality h2 { font-size: var(--fs-l); }
 .quality .row-miss .quality-why ~ .hint:not(:last-child) { display: none; }
+
+/* Парк: сначала только то, что требует внимания. Готовые и без данных по нажатию на их плитку. */
+.quality:not(:has(.tile-active)) .fleet-ready, .quality:not(:has(.tile-active)) .fleet-no_data { display: none; }
+.quality:not(:has(.tile-active)) #fleet-title { display: none; }
+.quality:has(#fleet-tiles:not(:empty)):not(:has(.tile-active)) #fleet-items::before { content: "Показаны машины, которым нужно внимание. Остальные откроются по нажатию на группу."; display: block; font-size: var(--fs-small); color: var(--muted); padding: var(--gap-s) 0; }
+#fleet-items:has(> li:first-child:not(.quality-row))::before { display: none !important; }
