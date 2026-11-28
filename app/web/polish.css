@@ -100,3 +100,12 @@ body.car .preview-box .actions + .actions { margin-top: 8px; }
   body.uni.car .ask.chat2 #answers { flex: 1 0 auto; min-height: 96px; }
   body.uni.car .ask.chat2 { min-height: 0; }
 }
+
+/* Компьютер: название машины первой строкой, под ним в одну строку выбор машины, проверки и кнопка результата. */
+@media (min-width: 1100px) {
+  body.uni.car .uni-chat-head { flex-wrap: wrap; align-items: center; gap: 8px; }
+  body.uni.car .uni-chat-head h1 { flex: 1 1 100%; margin: 0 0 4px; white-space: normal; }
+  body.uni.car .uni-chat-head #vehicle-pick { flex: 3 1 0; }
+  body.uni.car .uni-chat-head #session-pick { flex: 2 1 0; }
+  body.uni.car #uni-get { flex: 0 0 auto; min-height: 48px; }
+}
