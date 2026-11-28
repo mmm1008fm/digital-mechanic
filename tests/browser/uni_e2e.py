@@ -33,7 +33,7 @@ with sync_playwright() as p:
         page.goto(BASE + "/")
         page.wait_for_selector("#question:not([disabled])", timeout=20000)
         page.wait_for_selector("#hero .engine-dot", state="attached", timeout=20000)
-        page.wait_for_selector("#p3d .e3d-view canvas", timeout=20000)
+        page.wait_for_selector("#p3d-flat", timeout=20000)
         time.sleep(0.5)
         phone = w < 1100
         check(f"{label}: единый вид включён по умолчанию", page.evaluate("document.body.classList.contains('uni')"))
@@ -48,8 +48,14 @@ with sync_playwright() as p:
             page.click("#uni-get")
         check(f"{label}: кнопка запрашивает результат у сервера", True)
         time.sleep(0.6)
+        check(f"{label}: на главном сначала плоская схема, «Схема» выбрана",
+              page.locator("#hero .engine-wrap img").is_visible() and page.get_attribute("#p3d-flat", "aria-pressed") == "true"
+              and not page.locator("#p3d .e3d-stage").is_visible())
+        page.click("#p3d-3d")
+        page.wait_for_selector("#p3d .e3d-view canvas", timeout=20000)
+        time.sleep(0.4)
         view = box(page, "#p3d .e3d-view")
-        check(f"{label}: объёмный вид виден на главном сразу, без нажатий",
+        check(f"{label}: «3D» показывает объёмный вид вместо схемы",
               page.locator("#p3d .e3d-view canvas").is_visible() and page.get_attribute("#p3d-3d", "aria-pressed") == "true"
               and not page.locator("#hero").is_visible())
         check(f"{label}: высота объёмного вида в меру", 150 <= view["height"] <= (h * 0.28 if phone else 300) + 1, str(view))
