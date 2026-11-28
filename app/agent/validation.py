@@ -42,7 +42,9 @@ class Draft(BaseModel):
 
 
 def squeeze(text: str) -> str:
-    return " ".join(text.replace("ё", "е").replace("Ё", "Е").replace("-", "–").split()).casefold()
+    text = " ".join(text.replace("ё", "е").replace("Ё", "Е").replace("-", "–").split()).casefold()
+    # Перенос слова в PDF («ко- ленчатого»): модель цитирует слово целиком, сравнение идёт без переноса.
+    return re.sub(r"(?<=[^\W\d_])– (?=[^\W\d_])", "", text)
 
 
 def quoted(text: str, excerpt: str) -> bool:
