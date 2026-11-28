@@ -166,6 +166,8 @@ function renderCitation(citation, shown) {
   node.querySelector(".printed").textContent = citation.printed_page
     ? `печатная стр. ${citation.printed_page}`
     : "без печатного номера";
+  // Документ и печатная страница уходят в подсказку ссылки: в строке остаются только два действия.
+  link.title = `${citation.document_id}, ред. ${citation.document_revision}, ${node.querySelector(".printed").textContent}`;
   // Страница рядом с ответом: таблица собрана обратно в сетку, место ответа подсвечено.
   const view = el("div", { class: "page-view", hidden: true });
   const toggle = el("button", { class: "button page-toggle", type: "button", "aria-expanded": "false" }, "Показать здесь");

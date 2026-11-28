@@ -638,3 +638,10 @@ html.dialog-open, html.dialog-open body { overflow: hidden; }
 @media (max-width: 599px) {
   .engine-card { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: 12px 12px 0 0; border-bottom: 0; max-height: 85svh; padding-bottom: env(safe-area-inset-bottom); }
 }
+
+/* Заключение легче: у выдержки текст, два действия и печатная страница; документ в подсказке ссылки. */
+.car .citation-meta .doc { display: none; }
+.car .citation-meta::after { display: none; }
+.car .citation-meta .printed { order: 3; color: #555555; }
+.car .citation-meta { margin-top: 4px; }
+.car .citation + .citation { margin-top: 16px; padding-top: 16px; border-top: 1px solid #e6e6e6; }
