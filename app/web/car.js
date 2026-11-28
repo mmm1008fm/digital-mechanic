@@ -98,6 +98,9 @@
       });
     });
     document.body.append(dlg);
+    // Переход на другой экран (кнопка «Назад» браузера, ссылка) закрывает окно: оно не остаётся поверх нового экрана.
+    window.addEventListener("hashchange", () => { if (dlg.open) dlg.close(); });
+    window.addEventListener("popstate", () => { if (dlg.open) dlg.close(); });
     return dlg;
   }
 
