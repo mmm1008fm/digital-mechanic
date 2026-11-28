@@ -114,6 +114,14 @@ with sync_playwright() as p:
             check(f"{label}: прежний вид {query} открывается", "uni" not in classes and (cls is None or cls in classes), str(classes))
         check(f"{label}: без ошибок JS", not errors, "; ".join(errors[:2]))
         page.close()
+    # Невысокий экран ноутбука: схема в панели не обрезается.
+    page = browser.new_page(viewport={"width": 1280, "height": 720})
+    page.goto(BASE + "/")
+    page.wait_for_selector("#hero .engine-dot", timeout=20000)
+    time.sleep(0.5)
+    fig, wrap = box(page, "#hero"), box(page, "#hero .engine-wrap")
+    check("ноутбук 1280×720: схема в панели целиком, не обрезана", fig["height"] >= wrap["height"] - 1 and wrap["height"] > 150, f"{fig} {wrap}")
+    page.close()
     browser.close()
 
 print("ИТОГ:", "ошибок нет" if not failures else f"ошибок {failures}")

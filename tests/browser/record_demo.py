@@ -24,7 +24,7 @@ CAPTION = """
   if (!box) {
     box = document.createElement('div');
     box.id = 'demo-caption';
-    box.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);width:max-content;max-width:1100px;'
+    box.style.cssText = 'position:fixed;left:33%;bottom:132px;transform:translateX(-50%);width:max-content;max-width:760px;'
       + 'background:#111;color:#fff;font:600 20px/1.35 Arial,sans-serif;padding:10px 18px;'
       + 'border-radius:12px;z-index:2147483647;text-align:center;pointer-events:none';
     document.body.append(box);
