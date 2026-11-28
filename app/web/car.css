@@ -690,3 +690,4 @@ html.dialog-open, html.dialog-open body { overflow: hidden; }
 /* График истории на телефоне с полями 16 px, как весь текст, а не от края до края. */
 @media (max-width: 1099px) { .car #hist-chart { margin-left: 0; margin-right: 0; } }
 .car .hist-label { margin-top: 16px; }
+.car #nodes-value { white-space: nowrap; }
