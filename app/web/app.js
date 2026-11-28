@@ -656,7 +656,9 @@ async function loadHints() {
     if (generation !== state.generation) return;
     const items = (body && body.items) || [];
     $("hints").replaceChildren(
-      ...items.map((text) => el("button", { class: "hint-chip", type: "button", onclick: () => askText(text) }, text)),
+      // Подпись чипа без тире, маркера и номера пункта из руководства («– », «• », «3.2. »); в вопрос уходит тот же очищенный текст.
+      ...items.map((text) => String(text).replace(/^\s*(?:[–—•·*-]\s+|\d+(?:\.\d+)*[.)]\s+)+/, "").trim() || String(text))
+        .map((text) => el("button", { class: "hint-chip", type: "button", title: text, onclick: () => askText(text) }, text)),
     );
     $("hints").hidden = items.length === 0;
   } catch (error) {
@@ -1223,4 +1225,33 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   if (window.CONTRACT_DEMO) $("mode-badge").hidden = false;
   loadVehicles();
+});
+
+// Полоса готовых вопросов листается вбок: колесо мыши и перетаскивание мышью (на тачпаде и телефоне работает сама).
+document.addEventListener("DOMContentLoaded", () => {
+  const strip = document.getElementById("hints");
+  if (!strip) return;
+  strip.addEventListener("wheel", (event) => {
+    if (strip.scrollWidth <= strip.clientWidth || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+    strip.scrollLeft += event.deltaY;
+    event.preventDefault();
+  }, { passive: false });
+  let startX = 0, startLeft = 0, down = false, moved = false;
+  strip.addEventListener("pointerdown", (event) => {
+    if (event.pointerType !== "mouse" || event.button !== 0) return;
+    down = true; moved = false; startX = event.clientX; startLeft = strip.scrollLeft;
+  });
+  strip.addEventListener("pointermove", (event) => {
+    if (!down) return;
+    const dx = event.clientX - startX;
+    if (!moved && Math.abs(dx) > 5) { moved = true; strip.classList.add("dragging"); }
+    if (moved) strip.scrollLeft = startLeft - dx;
+  });
+  const stop = () => { down = false; setTimeout(() => strip.classList.remove("dragging"), 0); };
+  strip.addEventListener("pointerup", stop);
+  strip.addEventListener("pointerleave", stop);
+  // После перетаскивания чип под курсором не нажимается.
+  strip.addEventListener("click", (event) => {
+    if (moved) { event.stopPropagation(); event.preventDefault(); moved = false; }
+  }, true);
 });
