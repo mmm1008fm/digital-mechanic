@@ -687,3 +687,6 @@ html.dialog-open, html.dialog-open body { overflow: hidden; }
 .car .fleet-reason + .hint { display: block; -webkit-line-clamp: unset; overflow: visible; }
 .car .excerpt { display: block; -webkit-line-clamp: unset; overflow: visible; }
 @media (max-width: 599px) { .car .quality-row .actions > .button:not(.primary) { padding-left: 0; } }
+/* График истории на телефоне с полями 16 px, как весь текст, а не от края до края. */
+@media (max-width: 1099px) { .car #hist-chart { margin-left: 0; margin-right: 0; } }
+.car .hist-label { margin-top: 16px; }
