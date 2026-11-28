@@ -17,6 +17,8 @@ def source(tmp_path, monkeypatch):
     # Здесь проверяется контракт проверки доказательств. Настоящие локальные
     # модели и извлечение из PDF проверяются отдельным продуктовым replay.
     monkeypatch.setattr(relevance, "scorer", lambda: SimpleNamespace(score=lambda q, texts: [1.0] * len(texts)))
+    # Контракт включает перепроверку ответа точного пути; в приложении она по умолчанию выключена.
+    monkeypatch.setenv("DIGITAL_MECHANIC_RELEVANCE_EXACT", "check")
 
     def make(pages):
         pdf = tmp_path / "synthetic.pdf"

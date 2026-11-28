@@ -593,6 +593,9 @@ def manual_evidence(
     literal = literal_evidence(store, model, question, asked, query)
     if isinstance(literal, ConflictingValues) or relevance.active() is None:
         return literal
+    if literal and not relevance.checks_exact():
+        # Ответ точного пути остаётся как есть: модели подключаются только там, где он ничего не нашёл.
+        return literal
 
     semantic = semantic_question(question, model)
     intent = intent_of(question)

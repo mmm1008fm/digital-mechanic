@@ -101,6 +101,11 @@ def free_memory_mb() -> list[int]:
     return found
 
 
+def checks_exact() -> bool:
+    """Перепроверять ли моделью ответ точного пути. По умолчанию нет: он остаётся таким же, как без моделей."""
+    return os.environ.get("DIGITAL_MECHANIC_RELEVANCE_EXACT", "keep") == "check"
+
+
 def enough_memory() -> bool:
     """Модели занимают около 2,3 ГБ. На малом сервере их загрузка уронит приложение: тогда работает точный путь."""
     need = int(os.environ.get("DIGITAL_MECHANIC_RELEVANCE_MIN_FREE_MB", MIN_FREE_MB))
