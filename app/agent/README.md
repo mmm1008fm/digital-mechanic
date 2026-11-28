@@ -85,7 +85,7 @@ uv run --locked python -m app.agent.usage data/digital-mechanic.sqlite3 --input-
 
 | Поставщик | Что задать | Где работает |
 | --- | --- | --- |
-| `anthropic` | Ничего, кроме поставщика: модель по умолчанию `claude-opus-5-5`, вход из профиля `ant auth login` на сервере (или `ANTHROPIC_API_KEY`) | Основной вариант стенда |
+| `anthropic` | Ничего, кроме поставщика: модель по умолчанию `claude-sonnet-5-5`, вход из профиля `ant auth login` на сервере (или `ANTHROPIC_API_KEY`) | Основной вариант стенда |
 | `openai` | `DIGITAL_MECHANIC_LLM_BASE_URL`, `DIGITAL_MECHANIC_LLM_API_KEY`, `DIGITAL_MECHANIC_LLM_MODEL` | Локальная модель (Ollama, vLLM) или шлюз с OpenAI-совместимым API и вызовом инструментов |
 
 `DIGITAL_MECHANIC_LLM_TIMEOUT` — предел на весь ответ агента, по умолчанию 30 с. Без поставщика, при ошибке входа, таймауте или сбое модели чат отвечает запасным путём по руководствам (`mode: fallback`).
