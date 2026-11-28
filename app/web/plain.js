@@ -88,6 +88,14 @@
     turn.dataset.result = (view.diagnostic && view.diagnostic.result_id) || "";
     const bubble = make("div", "bubble-bot");
     bubble.append(make("p", "bubble-line verdict-title", verdict.title));
+    // Запись принята, но с помехами (signal_quality=warning): предупреждение видно сразу под вердиктом.
+    const quality = view.diagnostic && view.diagnostic.audio_quality;
+    if (quality && quality.reason_code && (view.state === "normal" || view.state === "anomaly")) {
+      const noise = make("p", "bubble-line verdict-noise");
+      noise.append(make("span", "verdict-label", "Запись с помехами: "),
+        "уверенность модели снижена. Если результат вызывает сомнения, запишите двигатель повторно.");
+      bubble.append(noise);
+    }
     if (verdict.what) {
       const what = make("p", "bubble-line verdict-what");
       what.append(make("span", "verdict-label", "Что не так: "), lowerFirst(verdict.what).replace(/^скорее всего: /, "скорее всего, "));

@@ -80,7 +80,7 @@
 - Без ключей LLM все функции стенда (разбор сеансов, заключения по F01–F14, ответы по руководствам, сверка замера с допуском, предпросмотр и отправка заявок в ТОиР, сводка парка и страница качества) работают на детерминированном запасном пути (mode: fallback).
 
 Автоматические тесты в актуальном main:
-- Набор pytest (uv run --locked python -m pytest -q -W error): 611 проходящих тестов, 3 пропущенных (611 passed, 3 skipped), 0 ошибок и 0 предупреждений.
+- Набор pytest (uv run --locked python -m pytest -q -W error): 818 проходящих тестов, 1 пропущенный (818 passed, 1 skipped), 0 ошибок и 0 предупреждений.
 - Сквозные браузерные проверки Playwright: stand_e2e.py (27 проверок сквозного сценария на живом сервере), ui_smoke.py (36 проверок состояний экрана на ширине 1280 и 375 px), workshop_check.py (52 проверки контраста WCAG, размеров целей нажатия и типографики).
 ```
 
@@ -188,7 +188,7 @@ DIGITAL_MECHANIC_MANUALS=$MANUALS/manifest.json
 EOF
 uv run --locked --env-file .env uvicorn app.main:app --host 127.0.0.1 --port 8829
 
-# 3. Прогон всех автотестов (611 passed, 3 skipped):
+# 3. Прогон всех автотестов (818 passed, 1 skipped):
 uv run --locked python -m pytest -q -W error
 ```
 

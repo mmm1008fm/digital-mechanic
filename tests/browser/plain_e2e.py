@@ -4,6 +4,7 @@
 """
 import re
 import sys
+import time
 
 from playwright.sync_api import sync_playwright
 
@@ -113,6 +114,32 @@ with sync_playwright() as p:
               answer.locator("details.chat-sources > summary").is_visible() and not answer.locator(".src-chip").first.is_visible())
         check(f"{label}: без ошибок JS", not errors, "; ".join(errors[:2]))
         page.close()
+    # Запись принята с помехами (signal_quality=warning): предупреждение видно в первой реплике и в статусе панели.
+    import json as _json
+    import re as _re
+
+    def noisy(route, request):
+        response = route.fetch()
+        try:
+            data = response.json()
+        except Exception:
+            route.fulfill(response=response)
+            return
+        if isinstance(data, dict) and isinstance(data.get("diagnostic"), dict) and data["diagnostic"].get("audio_quality"):
+            data["diagnostic"]["audio_quality"]["reason_code"] = "NEURODVS_SIGNAL_WARNING"
+        route.fulfill(response=response, body=_json.dumps(data), headers={**response.headers, "content-type": "application/json"})
+
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.route(_re.compile(r".*/api/vehicles/[^/]+/sessions/[^/?]+$"), noisy)
+    page.goto(BASE + "/")
+    page.wait_for_selector("#answers .verdict-turn", timeout=20000)
+    time.sleep(0.8)
+    turn = page.locator("#answers .verdict-turn").inner_text()
+    print(("OK   " if "с помехами" in turn else "FAIL ") + "помехи: предупреждение в первой реплике чата")
+    status = page.locator("#uni-status").inner_text()
+    print(("OK   " if "с помехами" in status else "FAIL ") + "помехи: предупреждение рядом со статусом в панели")
+    failures += ("с помехами" not in turn) + ("с помехами" not in status)
+    page.close()
     browser.close()
 
 print("ИТОГ:", "ошибок нет" if not failures else f"ошибок {failures}")
