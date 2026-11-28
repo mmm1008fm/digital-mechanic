@@ -98,6 +98,26 @@ MODEL_TITLES = {
 }
 
 
+EXAMPLES = "Спросите про двигатель этой машины, например: «Какой зазор впускного клапана?» или «Зазор 0,45 мм, это нормально?»"
+# Реплика целиком — приветствие, благодарность или прощание, без вопроса по делу.
+SMALL_TALK = re.compile(
+    r"^(?:(?:привет(?:ик|ствую)?|здравствуй(?:те)?|здрасьте|добр(?:ый|ое|ого)\s+(?:день|утро|вечер|дня|вечера|утра)|хай|hello|hi"
+    r"|спасибо(?:\s+(?:большое|огромное))?|благодарю|пасиб|ок|окей|понял|понятно|ясно|хорошо|пока|до\s+свидания|как\s+дела|как\s+ты)"
+    r"[\s,.!?)]*)+$"
+)
+THANKS = re.compile(r"спасибо|благодарю|пасиб")
+
+
+def small_talk(message: str) -> str | None:
+    """Короткий живой ответ на приветствие или благодарность; на вопрос по делу возвращает None."""
+    text = message.casefold().replace("ё", "е").strip()
+    if not text or len(text) > 60 or not SMALL_TALK.match(text):
+        return None
+    if THANKS.search(text):
+        return "Пожалуйста. Если появится ещё вопрос по двигателю, пишите."
+    return "Здравствуйте. " + EXAMPLES
+
+
 def about_me(model_name: str | None) -> str:
     """Короткий честный ответ о себе: какая языковая модель отвечает в чате и чем помощник занят."""
     if model_name is None:
@@ -260,9 +280,13 @@ class ChatAgent:
 
     def about_assistant(self, result: DiagnosticResult, message: str) -> ChatReply | None:
         """Вопрос о самом помощнике получает короткий честный ответ правилом сервера, без поиска по руководству."""
-        if not ABOUT_ASSISTANT.search(message.casefold().replace("ё", "е")) or wants_request(message):
+        if wants_request(message):
             return None
-        text = about_me(None if self.model is None else self.model.model_name)
+        text = small_talk(message)
+        if text is None:
+            if not ABOUT_ASSISTANT.search(message.casefold().replace("ё", "е")):
+                return None
+            text = about_me(None if self.model is None else self.model.model_name)
         answer = Answer(result_id=result.result_id, disposition="abstain", message=text, claims=[], citations=[])
         return ChatReply(answer=answer, state=session_state(result), tools=[], mode="fallback")
 

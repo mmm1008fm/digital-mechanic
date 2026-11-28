@@ -401,3 +401,29 @@ def test_engine_questions_are_not_taken_for_questions_about_assistant(question):
     from app.agent.chat import ABOUT_ASSISTANT
 
     assert not ABOUT_ASSISTANT.search(question.casefold())
+
+
+@pytest.mark.parametrize(
+    ("message", "start"),
+    [("Привет", "Здравствуйте."), ("привет!", "Здравствуйте."), ("Добрый день", "Здравствуйте."), ("Спасибо большое", "Пожалуйста."),
+     ("как дела?", "Здравствуйте.")],
+)
+def test_small_talk_gets_short_live_reply_without_llm_and_without_manual(tmp_path, knowledge, message, start):
+    def respond(messages, info):
+        raise AssertionError("модель не должна вызываться для приветствия")
+
+    with demo_client(tmp_path, knowledge, FunctionModel(respond)) as client:
+        reply = chat(client, message).json()
+    assert reply["mode"] == "fallback" and reply["answer"]["disposition"] == "abstain"
+    assert reply["answer"]["message"].startswith(start) and "не нашлось" not in reply["answer"]["message"]
+    assert reply["answer"]["claims"] == []
+
+
+@pytest.mark.parametrize(
+    "message",
+    ["Привет, какой зазор впускного клапана?", "Спасибо, а момент затяжки какой?", "Хорошо ли затянуты болты?", "Какой зазор?"],
+)
+def test_real_questions_are_not_small_talk(message):
+    from app.agent.chat import small_talk
+
+    assert small_talk(message) is None
