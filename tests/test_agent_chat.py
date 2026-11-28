@@ -379,7 +379,17 @@ def test_question_about_assistant_gets_short_honest_reply_without_llm(tmp_path, 
     with demo_client(tmp_path, knowledge, FunctionModel(respond)) as client:
         reply = chat(client, question).json()
     assert reply["mode"] == "fallback" and reply["answer"]["disposition"] == "abstain"
-    assert reply["answer"]["message"].startswith("Я помощник механика") and reply["answer"]["claims"] == []
+    # Подменная модель в тесте называется по-своему: в ответе стоит её имя и роль помощника, выдержек нет.
+    assert "Я работаю на языковой модели" in reply["answer"]["message"] and "Я помощник механика" in reply["answer"]["message"]
+    assert reply["answer"]["claims"] == []
+
+
+def test_about_me_names_the_model_honestly():
+    from app.agent.chat import about_me
+
+    assert "Claude Opus 5.5 от Anthropic" in about_me("claude-opus-5-5")
+    assert "без языковой модели" in about_me(None)
+    assert "my-local-model" in about_me("my-local-model")
 
 
 @pytest.mark.parametrize(
