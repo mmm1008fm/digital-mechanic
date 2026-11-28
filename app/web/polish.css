@@ -1,1 +1,95 @@
 /* Доводка кнопок и основ вёрстки. Подключается последним. */
+
+/* Шрифт: кнопки, поля и списки не наследуют его сами. */
+.car button, .car input, .car select, .car textarea, .car summary { font-family: inherit; }
+
+/* ---------- Кнопки: одна главная (чёрная), остальные белые с тонкой рамкой ---------- */
+body.car .button:not(.primary):not(#confirm-button):not(.send-btn):not(.mic-btn):not(.page-toggle),
+body.uni.car #uni-get, body.uni .verdict-turn .verdict-actions .button {
+  min-height: 48px; padding: 0 16px; box-sizing: border-box; border: 1px solid #d6d6d6; border-radius: 12px;
+  background: #ffffff; color: #111111; font-size: 16px; font-weight: 600; box-shadow: none; background-image: none;
+}
+body.car .button:not(.primary):not(#confirm-button):not(.send-btn):not(.mic-btn):not(.page-toggle):hover,
+body.uni.car #uni-get:hover, body.uni .verdict-turn .verdict-actions .button:hover { background: #f7f7f7; border-color: #bdbdbd; }
+body.car .button:not(.primary):not(#confirm-button):not(.send-btn):not(.mic-btn):not(.page-toggle):active,
+body.uni.car #uni-get:active, body.uni .verdict-turn .verdict-actions .button:active { background: #ececec; }
+/* Главная: чёрная заливка. Единственная в строке действий остаётся главной, как и раньше. */
+body.car .status .actions > .button:only-child:not(.page-toggle):not(#confirm-button),
+body.uni.car .verdict-turn .verdict-actions .verdict-order:not(.page-toggle):not(#confirm-button) { background: #111111; border-color: #111111; color: #ffffff; }
+body.car .status .actions > .button:only-child:not(.page-toggle):not(#confirm-button):hover,
+body.uni.car .verdict-turn .verdict-actions .verdict-order:not(.page-toggle):not(#confirm-button):hover,
+body.car .button.primary:not(#confirm-button):hover { background: #2b2b2b; border-color: #2b2b2b; }
+body.car .button.primary:not(#confirm-button):active { background: #000000; }
+body.car .button.primary, body.car #confirm-button { border-radius: 12px; box-shadow: none; background-image: none; }
+body.car .ask.chat2 .send-btn { border-radius: 50%; }
+/* На широком экране главная кнопка одна: «Создать заявку» в панели, в чате действие вторичное. */
+@media (min-width: 1100px) {
+  body.uni.car .verdict-turn .verdict-actions .verdict-order:not(.page-toggle):not(#confirm-button) { background: #ffffff; border-color: #d6d6d6; color: #111111; }
+  body.uni.car .verdict-turn .verdict-actions .verdict-order:not(.page-toggle):not(#confirm-button):hover { background: #f7f7f7; border-color: #bdbdbd; }
+}
+/* Удаление: тот же вторичный вид, красный текст (6,6:1 на белом). */
+body.car .button.danger:not(.primary):not(#confirm-button):not(.send-btn):not(.mic-btn):not(.page-toggle) { color: #b42318; }
+/* Недоступная кнопка: серая, без рамки, не «полупрозрачная». */
+body.car .button:disabled:not(.send-btn):not(.mic-btn):not(.page-toggle), body.car #confirm-button:disabled {
+  opacity: 1; background: #f2f2f2; border-color: #f2f2f2; color: #555555; cursor: not-allowed; transform: none;
+}
+body.car .ask.chat2 .send-btn:disabled { opacity: 1; background: #d6d6d6; color: #ffffff; cursor: not-allowed; transform: none; }
+
+/* Переключатель «Схема / 3D»: та же высота и радиус. */
+body.car .p3d-switch { border-radius: 12px; }
+body.car .p3d-switch button { min-height: 48px; font-size: 16px; }
+body.car .p3d-switch button:hover { background: #f7f7f7; }
+body.car .p3d-switch button[aria-pressed="true"] { background: #f2f2f2; color: #111111; }
+
+/* ---------- Поля и выбор: одна система с кнопками ---------- */
+body.car .pick-row { min-height: 48px; border: 1px solid #d6d6d6; border-radius: 12px; }
+body.car .pick-row:hover { background: #f7f7f7; border-color: #bdbdbd; }
+body.car textarea, body.car select:not(.pick-select), body.car input[type="text"], body.car input[type="search"], body.car input[type="number"] {
+  border: 1px solid #d6d6d6; border-radius: 12px; background-color: #ffffff; color: #111111; font-size: 16px; box-shadow: none;
+}
+body.car textarea:hover, body.car select:not(.pick-select):hover { border-color: #bdbdbd; }
+body.car textarea:focus, body.car select:not(.pick-select):focus { border-color: #111111; }
+body.car textarea::placeholder, body.car input::placeholder { color: #555555; opacity: 1; }
+body.car select:not(.pick-select) {
+  appearance: none; -webkit-appearance: none; min-height: 48px; padding: 0 44px 0 16px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='%23555555' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; background-size: 20px 20px;
+}
+body.car .ask.chat2 #question { border-radius: 12px; padding: 16px; }
+
+/* Шапка на узком телефоне: название проверки не обрезается, кнопка результата на своей строке. */
+@media (max-width: 1099px) {
+  body.uni .uni-chat-head .pick-row .pick-value { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; line-height: 1.2; }
+}
+@media (max-width: 380px) { body.uni #uni-get { flex: 1 1 100%; } }
+
+/* ---------- Чипы готовых вопросов: одна строка с прокруткой вбок (колесо, тачпад, палец, мышь) ---------- */
+body.car .ask.chat2 .hints {
+  display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; overflow-y: hidden; max-height: none;
+  margin: 0 0 8px; padding: 2px 24px; scroll-snap-type: x proximity; scroll-padding: 0 24px;
+  overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; cursor: grab;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
+}
+body.car .ask.chat2 .hints::-webkit-scrollbar { display: none; }
+body.car .ask.chat2 .hints.dragging { cursor: grabbing; scroll-snap-type: none; user-select: none; }
+body.car .ask.chat2 .hints[hidden] { display: none; }
+body.car .ask.chat2 .hints > .hint-chip,
+body.car .ask.chat2 .hints > .hint-chip:first-of-type,
+body.car .ask.chat2 .hints > .hint-chip:last-of-type,
+body.car .ask.chat2 .hints > .hint-chip:only-of-type {
+  flex: 0 0 auto; width: auto; max-width: none; min-width: 0; height: 48px; min-height: 48px; box-sizing: border-box;
+  padding: 0 16px; border: 1px solid #d6d6d6; border-radius: 24px; background: #ffffff; color: #111111;
+  font-size: 16px; font-weight: 400; line-height: 46px; text-align: left; white-space: nowrap;
+  overflow: visible; text-overflow: clip; scroll-snap-align: start; display: inline-block;
+}
+body.car .ask.chat2 .hints > .hint-chip:hover { background: #f7f7f7; border-color: #bdbdbd; }
+body.car .ask.chat2 .hints > .hint-chip:active { background: #ececec; }
+/* Рамка фокуса внутри чипа: снаружи её обрезал край строки (чёрная дуга слева от чипа). */
+body.car .ask.chat2 .hints > .hint-chip:focus-visible { outline-offset: -2px; }
+
+/* Длинный текст в кнопках и ответах переносится. */
+body.car .button, body.car .bubble, body.car .answer { overflow-wrap: break-word; }
+
+/* Заявка: между рядами действий тот же шаг 8 px, что и между кнопками. */
+body.car .preview-box .actions + .actions { margin-top: 8px; }
