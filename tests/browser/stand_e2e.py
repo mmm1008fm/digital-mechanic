@@ -111,7 +111,7 @@ with sync_playwright() as p:
             )
             page.click("#confirm-button")
             page.wait_for_selector("#order-panel >> text=подтверждена")
-            confirmed = re.compile(r"Заявка (\S+) подтверждена")
+            confirmed = re.compile(r"Номер заявки:\s*(\S+)")
             rid = confirmed.search(page.locator("#order-panel").inner_text()).group(1)
             if page.is_visible("text=Повторить подтверждение"):
                 page.click("text=Повторить подтверждение")

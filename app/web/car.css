@@ -656,3 +656,10 @@ html.dialog-open, html.dialog-open body { overflow: hidden; }
 /* Карточки в списках «Парка» и «Качества»: текст не прилипает к рамке. */
 .car .quality-row { padding: 16px; }
 .car .quality-row .button, .car .quality-row a[class*="button"] { padding-left: 16px; padding-right: 16px; }
+/* Подтверждённая заявка: номер серой строкой, JSON свёрнут и прокручивается внутри, не вылезает за край. */
+.car .request-id-line { color: #555555; overflow-wrap: anywhere; margin: 4px 0 0; }
+.car .request-id-line strong { font-weight: 400; color: #555555; }
+.car .json-fold pre.json { max-width: 100%; overflow-x: auto; white-space: pre; margin-top: 8px; padding: 12px; border: 1px solid #e6e6e6; border-radius: 12px; }
+/* После подтверждения повтор — второстепенное действие, не чёрная кнопка. */
+.car [data-delivery] #confirm-button { background: #f2f2f2; color: #111111; border: 0; width: auto; }
+.car .request-id-line strong { font-size: 16px; }

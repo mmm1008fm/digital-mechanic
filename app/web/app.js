@@ -833,7 +833,7 @@ function renderPreview() {
         el("button", { class: "button danger", type: "button", onclick: cancelPreview }, "Отменить")),
       el("div", { class: "actions" },
         el("button", { class: "button primary", type: "button", id: "confirm-button", onclick: confirmRequest },
-          `Подтвердить заявку (версия ${state.preview.preview_revision})`)),
+          "Подтвердить и отправить")),
       el("div", { id: "order-status" }),
     ),
   );
@@ -1078,7 +1078,9 @@ function renderConfirmed() {
     : request.restored ? "Заявка по этому результату уже подтверждена."
       : null;
   return el("div", { "data-delivery": status },
-    statusBox("status-normal", "✓", `Заявка ${request.request_id} подтверждена механиком`, note),
+    // Длинный номер не в заголовке: отдельной серой строкой под ним.
+    statusBox("status-normal", "✓", "Заявка подтверждена механиком", note,
+      el("p", { class: "request-id-line" }, "Номер заявки: ", el("strong", { class: "request-id" }, request.request_id))),
     statusBox(delivery.css, delivery.icon, delivery.title, message,
       ticket ? el("p", {}, "Номер в ТОиР: ", el("strong", { class: "external-id" }, ticket)) : null,
       request.delivery_error ? el("p", { class: "delivery-reason" }, `Причина: ${request.delivery_error}`) : null),
@@ -1090,7 +1092,9 @@ function renderConfirmed() {
       state.preview ? el("button", { class: "button", type: "button", onclick: confirmRequest, id: "confirm-button" }, "Повторить подтверждение") : null,
       status === "queued" ? el("button", { class: "button", type: "button", id: "refresh-delivery", onclick: refreshDelivery }, "Обновить статус") : null),
     el("div", { id: "order-status" }),
-    el("pre", { class: "json", "aria-label": "Итоговый JSON заявки" }, json),
+    el("details", { class: "facts-fold json-fold" },
+      el("summary", {}, "Данные заявки для ТОиР (JSON)"),
+      el("pre", { class: "json", "aria-label": "Итоговый JSON заявки" }, json)),
   );
 }
 
