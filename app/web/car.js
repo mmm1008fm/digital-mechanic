@@ -203,7 +203,10 @@
     $("row-order").textContent = orderLine(view);
     const citations = view && view.assessment ? view.assessment.citations || [] : [];
     const docs = [...new Set(citations.map((c) => c.document_id))];
-    $("row-manual").textContent = citations.length ? `Мест в руководстве ${citations.length}, ${docs.length === 1 ? docs[0] : "документов " + docs.length}` : (view ? "Выдержек нет" : "");
+    // Без служебных кодов документов: механику важно, сколько выдержек с номером страницы.
+    $("row-manual").textContent = citations.length
+      ? `Выдержек с номером страницы: ${citations.length}` + (docs.length > 1 ? `, руководств: ${docs.length}` : "")
+      : (view ? "Выдержек нет" : "");
 
     // Главное действие белым, остальные серым, как в образце.
     const lead = !view ? null : view.state === "anomaly" ? "order" : view.state === "normal" ? "ask" : "repeat";
