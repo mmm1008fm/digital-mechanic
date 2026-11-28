@@ -191,6 +191,13 @@
 
     const model = engineModel();
     const type = engineType(model);
+    // В списке машин у каждой видны модель двигателя и тип схемы.
+    if (CFG && typeof state !== "undefined" && state.vehicles) {
+      [...$("vehicle").options].forEach((option) => {
+        const item = state.vehicles.find((v) => v.vehicle_id === option.value);
+        if (item) option.textContent = `${item.label}, двигатель ${item.engine_model}, схема: ${engineType(item.engine_model).label}`;
+      });
+    }
     $("hero").replaceChildren(engine(active, "side", type));
     $("topview").replaceChildren(engine(active, "top", type));
     const note = engineNote(active, type, model);

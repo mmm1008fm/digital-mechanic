@@ -425,8 +425,8 @@ function syncPicks() {
   const vehicleItem = state.vehicles && state.vehicles.find((item) => item.vehicle_id === vehicle.value);
   $("vehicle-value").textContent = vehicleItem ? vehicleItem.label : (chosen(vehicle)?.textContent || "");
   $("vehicle-sub").textContent = vehicleItem
-    ? ["Двигатель " + vehicleItem.engine_model, vehicleItem.garage_no ? "гаражный " + vehicleItem.garage_no : ""].filter(Boolean).join(" · ")
-    : "";
+    ? ["двигатель " + vehicleItem.engine_model, vehicleItem.garage_no ? "гаражный " + vehicleItem.garage_no : ""].filter(Boolean).join(", ")
+    : (chosen(vehicle)?.textContent || "");
   const option = chosen(session);
   $("session-value").textContent = option ? option.textContent : "";
   const meta = state.view && STATES[state.view.state];
