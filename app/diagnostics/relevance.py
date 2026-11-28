@@ -10,8 +10,14 @@ from pathlib import Path
 import numpy as np
 
 log = logging.getLogger(__name__)
-# Положительный logit модели. Оценка сама по себе не доказывает применимость.
+# Порог нейтрального logit; применимость проверяется отдельно.
 MIN_RELEVANCE = 0.0
+MAX_WINDOWS = 32
+
+
+def accepts(score: float) -> bool:
+    """Неконечная или слабая оценка не подтверждает ответ."""
+    return math.isfinite(score) and score >= MIN_RELEVANCE
 
 
 class CrossEncoder:
@@ -20,8 +26,12 @@ class CrossEncoder:
         from tokenizers import Tokenizer
 
         self.tokenizer = Tokenizer.from_file(str(path / "tokenizer.json"))
-        self.tokenizer.enable_truncation(max_length=128)
-        self.tokenizer.enable_padding(pad_id=1, pad_token="<pad>")
+        self.max_length, self.stride = 128, 32
+        self.query_tokenizer = Tokenizer.from_file(str(path / "tokenizer.json"))
+        self.query_tokenizer.no_truncation()
+        self.query_tokenizer.no_padding()
+        self.tokenizer.enable_truncation(max_length=self.max_length, stride=self.stride, strategy="only_second")
+        self.tokenizer.no_padding()
         self.batch_size = batch_size
         options = ort.SessionOptions()
         options.intra_op_num_threads = 4
@@ -31,18 +41,27 @@ class CrossEncoder:
                                            providers=["CPUExecutionProvider"])
 
     def score(self, question: str, texts: list[str]) -> list[float]:
-        order = sorted(range(len(texts)), key=lambda i: len(texts[i]))
-        values = [0.0] * len(texts)
+        budget = (self.max_length - self.tokenizer.num_special_tokens_to_add(is_pair=True)
+                  - len(self.query_tokenizer.encode(question, add_special_tokens=False).ids))
+        if budget <= self.stride:
+            return [-float("inf")] * len(texts)
+        eligible = [index for index, item in enumerate(self.query_tokenizer.encode_batch(texts, add_special_tokens=False))
+                    if 1 + math.ceil(max(0, len(item.ids) - budget) / (budget - self.stride)) <= MAX_WINDOWS]
+        encoded = self.tokenizer.encode_batch([(question, texts[index]) for index in eligible])
+        windows = [(index, part) for index, item in zip(eligible, encoded, strict=True)
+                   if len(item.overflowing) < MAX_WINDOWS for part in [item, *item.overflowing]]
+        windows.sort(key=lambda item: len(item[1].ids))
+        values = [-float("inf")] * len(texts)
         names = {item.name for item in self.session.get_inputs()}
-        for start in range(0, len(order), self.batch_size):
-            indexes = order[start:start + self.batch_size]
-            batch = self.tokenizer.encode_batch([(question, texts[i]) for i in indexes])
-            inputs = {"input_ids": np.array([x.ids for x in batch], dtype=np.int64),
-                      "attention_mask": np.array([x.attention_mask for x in batch], dtype=np.int64)}
+        for start in range(0, len(windows), self.batch_size):
+            batch = windows[start:start + self.batch_size]
+            width = max(len(item.ids) for _, item in batch)
+            inputs = {"input_ids": np.array([x.ids + [1] * (width - len(x.ids)) for _, x in batch], dtype=np.int64),
+                      "attention_mask": np.array([x.attention_mask + [0] * (width - len(x.ids)) for _, x in batch], dtype=np.int64)}
             if "token_type_ids" in names:
-                inputs["token_type_ids"] = np.array([x.type_ids for x in batch], dtype=np.int64)
-            for index, value in zip(indexes, self.session.run(None, inputs)[0].reshape(-1), strict=True):
-                values[index] = float(value)
+                inputs["token_type_ids"] = np.array([x.type_ids + [0] * (width - len(x.ids)) for _, x in batch], dtype=np.int64)
+            for (index, _), value in zip(batch, self.session.run(None, inputs)[0].reshape(-1), strict=True):
+                values[index] = max(values[index], float(value))
         return values
 
 
@@ -63,10 +82,39 @@ class Relevance:
         return result
 
 
+MIN_FREE_MB = 2600
+
+
+def free_memory_mb() -> list[int]:
+    """Свободная память хоста и запас до лимита контейнера, МБ. Пусто, если узнать не удалось."""
+    found = []
+    try:
+        for line in Path("/proc/meminfo").read_text(encoding="ascii").splitlines():
+            if line.startswith("MemAvailable:"):
+                found.append(int(line.split()[1]) // 1024)
+        limit = Path("/sys/fs/cgroup/memory.max").read_text(encoding="ascii").strip()
+        if limit != "max":
+            used = int(Path("/sys/fs/cgroup/memory.current").read_text(encoding="ascii"))
+            found.append((int(limit) - used) // (1024 * 1024))
+    except (OSError, ValueError):
+        pass
+    return found
+
+
+def enough_memory() -> bool:
+    """Модели занимают около 2,3 ГБ. На малом сервере их загрузка уронит приложение: тогда работает точный путь."""
+    need = int(os.environ.get("DIGITAL_MECHANIC_RELEVANCE_MIN_FREE_MB", MIN_FREE_MB))
+    free = free_memory_mb()
+    return not free or min(free) >= need
+
+
 @lru_cache(maxsize=1)
 def scorer():
     try:
         cache = Path(os.environ.get("DIGITAL_MECHANIC_MODEL_CACHE", "data/rag-cache"))
+        if not enough_memory():
+            log.warning("Модель релевантности не загружена: мало свободной памяти (%s МБ)", free_memory_mb())
+            return None
         from app.diagnostics.relevance_setup import verify
         verify(cache)
         return Relevance(cache)
