@@ -39,6 +39,12 @@ with sync_playwright() as p:
         check(f"{label}: в шапке машина и выбор проверки",
               page.locator("#uni-chat-head #vehicle-value").is_visible() and page.locator("#uni-chat-head #session-pick").is_visible()
               and page.locator("#uni-chat-head #vehicle-pick").is_visible())
+        check(f"{label}: в шапке явная кнопка «Получить результат диагностики»",
+              page.locator("#uni-get").is_visible() and box(page, "#uni-get")["height"] >= 48)
+        with page.expect_response(lambda r: "/sessions/" in r.url and r.request.method == "GET", timeout=10000):
+            page.click("#uni-get")
+        check(f"{label}: кнопка запрашивает результат у сервера", True)
+        time.sleep(0.6)
         check(f"{label}: схема двигателя с красными точками видна на главном",
               page.locator("#hero .engine-wrap img").is_visible() and page.locator("#hero .engine-dot").count() > 0)
         check(f"{label}: статус виден сразу", page.locator("#uni-status").is_visible()

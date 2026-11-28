@@ -421,7 +421,13 @@
       document.body.classList.add("uni");
       PILL.chat = "home";
       // Выбор машины и проверки переезжает в шапку чата.
-      $("uni-chat-head").append($("vehicle-value"), $("vehicle-pick"), $("session-pick"));
+      $("uni-chat-head").append($("vehicle-value"), $("vehicle-pick"), $("session-pick"), $("uni-get"));
+      // Явный запрос результата по выбранной проверке (требование F2): перезапрашивает заключение у сервиса диагностики.
+      $("uni-get").hidden = false;
+      $("uni-get").addEventListener("click", () => {
+        const select = $("session");
+        if (select.value) select.dispatchEvent(new Event("change", { bubbles: true }));
+      });
       // На телефоне панель под шапкой показывает статус и схему; строки и действие раскрываются кнопкой «Подробнее».
       const more = $("uni-more");
       more.addEventListener("click", () => {
