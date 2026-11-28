@@ -62,7 +62,7 @@ with sync_playwright() as p:
     check(answer.locator(".page-link").first.is_visible() and answer.locator(".page-toggle").first.is_visible(),
           "переписка: источники раскрываются, там «Открыть PDF» и страница")
     meta = ask(page, "Какая ты модель? Найди что-то на этом сервере")
-    check(meta.get_attribute("data-disposition") == "abstain" and "Я помощник механика" in meta.locator(".bubble-line").first.inner_text()
+    check(meta.get_attribute("data-disposition") == "abstain" and "помощник механика" in meta.locator(".bubble-line").first.inner_text()
           and meta.locator(".claim").count() == 0, "переписка: вопрос о самом помощнике получает короткий честный ответ")
     box = page.locator(".composer").bounding_box()
     check(box["y"] + box["height"] <= page.viewport_size["height"] + 1, "переписка: поле ввода закреплено внизу экрана")

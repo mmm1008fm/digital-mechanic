@@ -108,6 +108,20 @@ ABOUT_ME = (
     "Я помощник механика по этой машине. Отвечаю по её диагностике и руководству на её двигатель, "
     "могу сравнить замер с допуском и подготовить заявку. На другие вопросы не отвечаю."
 )
+# Понятные названия моделей для честного ответа «какая ты модель». Неизвестная модель называется своим идентификатором.
+MODEL_TITLES = {
+    "claude-opus-5-5": "Claude Opus 5.5 от Anthropic",
+    "claude-fable-5-2": "Claude Fable 5.2 от Anthropic",
+}
+
+
+def about_me(model_name: str | None) -> str:
+    """Короткий честный ответ о себе: какая языковая модель отвечает в чате и чем помощник занят."""
+    if model_name is None:
+        return "Сейчас я отвечаю без языковой модели, выдержками из руководства. " + ABOUT_ME
+    return f"Я работаю на языковой модели {MODEL_TITLES.get(model_name, model_name)}. " + ABOUT_ME
+
+
 # Вопрос о самом помощнике или сервере, а не о двигателе: «какая ты модель», «кто ты», «что на этом сервере».
 # Слово «модель» само по себе сюда не относится: «какая модель двигателя» — обычный вопрос по машине.
 ABOUT_ASSISTANT = re.compile(
@@ -237,12 +251,12 @@ class ChatAgent:
         answer = self.manual_answer(self.knowledge, result, message)
         return ChatReply(answer=answer, state=session_state(result), tools=[], mode="fallback", notice=OTHER_ENGINE)
 
-    @staticmethod
-    def about_assistant(result: DiagnosticResult, message: str) -> ChatReply | None:
+    def about_assistant(self, result: DiagnosticResult, message: str) -> ChatReply | None:
         """Вопрос о самом помощнике получает короткий честный ответ правилом сервера, без поиска по руководству."""
         if not ABOUT_ASSISTANT.search(message.casefold().replace("ё", "е")) or wants_request(message):
             return None
-        answer = Answer(result_id=result.result_id, disposition="abstain", message=ABOUT_ME, claims=[], citations=[])
+        text = about_me(None if self.model is None else self.model.model_name)
+        answer = Answer(result_id=result.result_id, disposition="abstain", message=text, claims=[], citations=[])
         return ChatReply(answer=answer, state=session_state(result), tools=[], mode="fallback")
 
     @staticmethod
