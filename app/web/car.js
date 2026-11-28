@@ -17,7 +17,7 @@
   // Тип выбирается по engine_model машины (рядный 6 дизель, V-образный дизель, бензиновый, общий вид).
   // Пометка ставится только на узел, который есть на картинке этого типа; остальные называются подписью.
   let CFG = null;
-  const cfgReady = fetch("engine-types.json").then((r) => r.json()).then((c) => { CFG = c; }).catch(() => { CFG = null; });
+  const cfgReady = fetch("engine-types.json").then((r) => r.json()).then((c) => { CFG = c && c.types && c.models && c.parts ? c : null; }).catch(() => { CFG = null; });
 
   function engineModel() {
     const s = typeof state !== "undefined" ? state : null;
@@ -191,6 +191,13 @@
 
     const model = engineModel();
     const type = engineType(model);
+    // В списке машин у каждой видны модель двигателя и тип схемы.
+    if (CFG && typeof state !== "undefined" && state.vehicles) {
+      [...$("vehicle").options].forEach((option) => {
+        const item = state.vehicles.find((v) => v.vehicle_id === option.value);
+        if (item) option.textContent = `${item.label}, двигатель ${item.engine_model}, схема: ${engineType(item.engine_model).label}`;
+      });
+    }
     $("hero").replaceChildren(engine(active, "side", type));
     $("topview").replaceChildren(engine(active, "top", type));
     const note = engineNote(active, type, model);

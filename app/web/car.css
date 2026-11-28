@@ -701,3 +701,99 @@ html.dialog-open, html.dialog-open body { overflow: hidden; }
 .car .engine-dot { transition: transform 450ms cubic-bezier(0.2, 0, 0, 1); }
 .car .engine-wrap.zoomed .engine-dot { transform: scale(0.6); }
 @media (prefers-reduced-motion: reduce) { .car .engine-dot { transition: none; } }
+
+/* Выбор машины и проверки заметными строками со стрелкой; сам список системный (на телефоне лист снизу). */
+.car .home-title { display: grid; gap: 8px; }
+.car .home-title h1 { margin: 0 0 4px; }
+.car .pick-row {
+  position: relative; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; box-sizing: border-box;
+  border: 1px solid #e6e6e6; border-radius: 12px; background: #ffffff; color: #111111; cursor: pointer; width: 100%;
+}
+.car .pick-row .pick-prefix { color: #555555; flex: none; }
+.car .pick-row .pick-value { flex: 1; min-width: 0; color: #111111; }
+.car .pick-row .caret { flex: none; color: #555555; }
+.car .pick-row:hover { background: #f7f7f7; }
+.car .pick-row.is-disabled { cursor: default; }
+.car .pick-row.is-disabled .caret { visibility: hidden; }
+.car .pick-row:has(select:focus-visible) { outline: 2px solid #111111; outline-offset: 2px; }
+.car .pick-all { display: inline-flex; align-items: center; min-height: 48px; color: #111111; font-weight: 600; width: fit-content; }
+.car .home-head { grid-template-columns: minmax(0, 1fr); }
+.car .nodes-bar { grid-template-columns: auto auto; justify-content: space-around; }
+.car .quick { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.car .pick-row { min-height: 50px; }
+
+/* ---------- Чат как переписка: вопрос справа, ответ слева, поле ввода закреплено внизу ---------- */
+.car .ask.chat2 { display: flex; flex-direction: column; padding-bottom: 0; }
+.car .ask.chat2 #answers { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 8px 0 16px; min-height: 96px; }
+.car .ask.chat2 #answers:empty::before {
+  content: "Напишите вопрос или выберите готовый ниже."; color: #555555; align-self: flex-start;
+}
+.car .ask.chat2 #answers .chat-turn,
+.car .ask.chat2 #answers .answer,
+.car .ask.chat2:has(#answers .answer) #answers .answer,
+.car .ask.chat2:has(#answers .answer) #answers .answer:first-child {
+  display: flex; flex-direction: column; gap: 8px; border: 0; padding: 0; margin: 0; background: none; border-radius: 0;
+}
+.car .ask.chat2 .answer-question {
+  align-self: flex-end; max-width: 85%; margin: 0; padding: 10px 14px; border-radius: 16px 16px 4px 16px;
+  background: #111111; color: #ffffff; font-weight: 400; overflow-wrap: anywhere;
+}
+.car .ask.chat2 .bubble-bot {
+  align-self: flex-start; max-width: 92%; box-sizing: border-box; padding: 10px 14px; border-radius: 16px 16px 16px 4px;
+  background: #f2f2f2; color: #111111; overflow-wrap: anywhere;
+}
+.car .ask.chat2 .bubble-line { margin: 0 0 8px; color: #111111; }
+.car .ask.chat2 .bubble-line:last-of-type { margin-bottom: 0; }
+.car .ask.chat2 .typing { color: #555555; }
+@media (prefers-reduced-motion: no-preference) {
+  .car .ask.chat2 .typing .dots { display: inline-block; animation: dm-typing 1.2s steps(4, end) infinite; overflow: hidden; vertical-align: bottom; width: 0; }
+  @keyframes dm-typing { to { width: 1.2em; } }
+  .car .ask.chat2 .answer-pending { animation: dm-in 220ms cubic-bezier(0.2, 0, 0, 1) both; }
+}
+.car .ask.chat2 .chat-card { margin-top: 8px; padding: 12px; border: 1px solid #e6e6e6; border-radius: 12px; background: #ffffff; }
+.car .ask.chat2 .chat-card p { margin: 0 0 8px; }
+.car .ask.chat2 .chat-card .button { width: 100%; justify-content: center; }
+.car .ask.chat2 .chat-sources { margin-top: 4px; }
+.car .ask.chat2 .chat-sources > summary { color: #555555; font-weight: 400; padding: 8px 0 4px; min-height: 44px; }
+.car .ask.chat2 .chat-sources-body { padding: 8px 0 4px; display: grid; gap: 8px; }
+.car .ask.chat2 .chat-sources-body .claims { border-top: 0; padding-top: 0; }
+.car .ask.chat2 .chat-sources-body .page-view { background: #ffffff; }
+.car .ask.chat2 .composer {
+  position: sticky; bottom: calc(65px + env(safe-area-inset-bottom)); z-index: 5; background: #ffffff;
+  margin: 0 calc(-1 * var(--side, 16px)); padding: 8px var(--side, 16px) 12px; border-top: 1px solid #e6e6e6;
+}
+@media (min-width: 1100px) { .car .ask.chat2 .composer { bottom: 0; } }
+.car .ask.chat2 .hints {
+  display: flex; flex-wrap: nowrap; gap: 8px; margin: 0 0 8px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.car .ask.chat2 .hints::before { display: none; }
+.car .ask.chat2 .hints::-webkit-scrollbar { display: none; }
+.car .ask.chat2 .hints > .hint-chip,
+.car .ask.chat2 .hints > .hint-chip:first-of-type,
+.car .ask.chat2 .hints > .hint-chip:last-of-type,
+.car .ask.chat2 .hints > .hint-chip:only-of-type {
+  flex: none; width: auto; min-height: 44px; padding: 0 14px; border: 1px solid #d6d6d6; border-radius: 22px;
+  background: #ffffff; color: #111111; white-space: nowrap; text-align: center;
+}
+.car .ask.chat2 .ask-form { display: flex; align-items: flex-end; gap: 8px; margin: 0; }
+.car .ask.chat2 #question {
+  flex: 1; min-width: 0; min-height: 48px; max-height: 144px; margin: 0; padding: 12px 14px; border: 1px solid #d6d6d6;
+  border-radius: 24px; resize: none; background: #ffffff; box-sizing: border-box;
+}
+.car .ask.chat2 .send-btn, .car .ask.chat2 .mic-btn {
+  flex: none; width: 48px; min-width: 48px; height: 48px; min-height: 48px; padding: 0; border-radius: 50%;
+  display: grid; place-items: center;
+}
+.car .ask.chat2 .send-btn { order: 3; background: #111111; color: #ffffff; }
+.car .ask.chat2 .mic-btn { order: 2; background: #f2f2f2; color: #111111; border: 0; }
+.car .ask.chat2 .mic-btn[aria-pressed="true"] { background: #111111; color: #ffffff; }
+.car .ask.chat2 .send-btn svg, .car .ask.chat2 .mic-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.car .ask.chat2 #voice-status { margin: 8px 0 0; }
+/* Пустая лента: поле ввода стоит внизу экрана, а не сразу под подсказкой. */
+@media (max-width: 1099px) { .car .ask.chat2 { min-height: calc(100svh - 250px); } .car .ask.chat2 #answers { flex: 1; } }
+.car .ask.chat2 .chat-sources > summary { padding-bottom: 0; }
+.car .ask.chat2 .hints > .hint-chip, .car .ask.chat2 .hints > .hint-chip:first-of-type, .car .ask.chat2 .hints > .hint-chip:last-of-type, .car .ask.chat2 .hints > .hint-chip:only-of-type { min-height: 48px; border-radius: 24px; }
+.car .ask.chat2 .send-btn, .car .ask.chat2 .mic-btn { width: 56px; min-width: 56px; height: 56px; min-height: 56px; }
+.car .ask.chat2 #question { min-height: 56px; padding: 16px; border-radius: 28px; }
+.car .ask.chat2 .chat-sources > summary { min-height: 48px; padding: 12px 0 0; }
+.car .ask.chat2 #answers .answer, .car .ask.chat2 #answers .chat-turn { scroll-margin-bottom: 220px; scroll-margin-top: 16px; }

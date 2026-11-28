@@ -425,8 +425,8 @@ function syncPicks() {
   const vehicleItem = state.vehicles && state.vehicles.find((item) => item.vehicle_id === vehicle.value);
   $("vehicle-value").textContent = vehicleItem ? vehicleItem.label : (chosen(vehicle)?.textContent || "");
   $("vehicle-sub").textContent = vehicleItem
-    ? ["Двигатель " + vehicleItem.engine_model, vehicleItem.garage_no ? "гаражный " + vehicleItem.garage_no : ""].filter(Boolean).join(" · ")
-    : "";
+    ? ["двигатель " + vehicleItem.engine_model, vehicleItem.garage_no ? "гаражный " + vehicleItem.garage_no : ""].filter(Boolean).join(", ")
+    : (chosen(vehicle)?.textContent || "");
   const option = chosen(session);
   $("session-value").textContent = option ? option.textContent : "";
   const meta = state.view && STATES[state.view.state];
@@ -594,8 +594,13 @@ async function ask(event) {
   const button = event.submitter || $("ask-form").querySelector("button");
   state.asking = true;
   button.disabled = true;
-  const pending = el("p", { class: "spinner" }, "Ищем в руководстве…");
-  $("answers").prepend(pending);
+  // Лента как в переписке: вопрос механика справа сразу, слева помощник «печатает…», новое внизу.
+  const pending = el("article", { class: "chat-turn answer-pending" },
+    el("p", { class: "answer-question" }, question),
+    el("div", { class: "bubble-bot typing", role: "status" }, "печатает", el("span", { class: "dots", "aria-hidden": "true" }, "…")));
+  $("answers").append(pending);
+  $("question").value = "";
+  pending.scrollIntoView({ block: "end", behavior: "smooth" });
   const started = performance.now();
   try {
     const reply = await askServer(question);
@@ -607,11 +612,13 @@ async function ask(event) {
       seconds < 1
         ? `Ответ за ${Math.max(1, Math.round(seconds * 1000))} мс`
         : `Ответ за ${seconds < 10 ? seconds.toFixed(1).replace(".", ",") : Math.round(seconds)} с`));
-    pending.replaceWith(node);
-    $("question").value = "";
+    const turn = asBubbles(node, reply.chat || null);
+    pending.replaceWith(turn);
+    turn.scrollIntoView({ block: "nearest", behavior: "smooth" });
     if (reply.chat) applyChatReply(reply.chat, question);
   } catch (error) {
     if (generation !== state.generation) return;
+    if (!$("question").value) $("question").value = question;
     if (error instanceof ApiError && error.code === "stale_result") {
       pending.replaceWith(statusBox("status-info", "↻", "Результат сеанса обновился",
         "Загрузите текущий результат и задайте вопрос снова.",
@@ -743,6 +750,75 @@ async function askServer(question) {
     body: JSON.stringify({ result_id: resultId, question }),
   });
   return { answer: body };
+}
+
+// Строка таблицы руководства обычной фразой: «Впускной клапан: 0,25–0,30 мм (на холодном двигателе, 20 °C)».
+// Значения берутся из дословной выдержки без изменений, меняется только запись.
+function plainClaim(text) {
+  const found = TABLE_ROW.exec(text);
+  if (!found) return text;
+  const cells = new Map(found[2].split(/;\s+/).map((part) => /^([^:]{1,40}):\s*(.+)$/.exec(part)).filter(Boolean)
+    .map((pair) => [pair[1].trim().toLowerCase(), pair[2].trim()]));
+  const name = cells.get("параметр");
+  const value = cells.get("значение");
+  if (!name || !value) return text;
+  const unit = cells.get("ед.") || cells.get("единица") || "";
+  const when = cells.get("условие");
+  return `${name}: ${value}${unit ? " " + unit : ""}${when ? ` (${when})` : ""}.`;
+}
+
+// Ответ как сообщение в переписке: вопрос справа, слева короткий текст помощника.
+// Рубрики, инструменты, выдержки и ссылки на PDF свёрнуты в строку «Источники» под текстом.
+function asBubbles(node, chat) {
+  const answer = node.dataset.disposition;
+  const question = node.querySelector(".answer-question");
+  const details = [...node.children].filter((child) => child !== question);
+  const claims = [...node.querySelectorAll(".claim")].filter((claim) => claim.dataset.kind !== "observation");
+  const verdict = node.querySelector(".verdict p");
+  const message = node.querySelector(".answer-message");
+  const lines = [];
+  if (chat && (chat.preview || chat.confirmed_request_id)) {
+    // О заявке говорит карточка ниже, выдержки остаются в источниках.
+  } else if (answer !== "answer") {
+    lines.push(message ? message.textContent : "Ответа нет.");
+  } else if (verdict) {
+    lines.push(verdict.textContent);
+  } else {
+    const texts = [...new Set(claims.map((claim) => plainClaim(claim.querySelector(".claim-text")
+      ? [...claim.querySelectorAll(".claim-caption, .claim-cells > div")].length
+        ? `${claim.querySelector(".claim-caption").textContent} ${[...claim.querySelectorAll(".claim-cells > div")]
+          .map((cell) => `${cell.querySelector("dt").textContent}: ${cell.querySelector("dd").textContent}`).join("; ")}`
+        : claim.querySelector(".claim-text").textContent
+      : "")).filter(Boolean))];
+    lines.push(...texts.slice(0, 3));
+    if (texts.length > 3) lines.push(`Ещё ${texts.length - 3} в источниках.`);
+    if (!texts.length && message) lines.push(message.textContent);
+  }
+  const pages = [...new Set([...node.querySelectorAll(".citation")].map((citation) => {
+    const link = citation.querySelector(".page-link");
+    const printed = citation.querySelector(".printed");
+    return `${link ? link.textContent.replace("Открыть PDF, ", "") : ""}${printed && printed.textContent ? ", " + printed.textContent : ""}`;
+  }).filter(Boolean))];
+  const bubble = el("div", { class: "bubble-bot" }, lines.map((line) => el("p", { class: "bubble-line" }, line)));
+  if (chat && chat.preview) {
+    bubble.append(el("div", { class: "chat-card" },
+      el("p", {}, el("strong", {}, `Черновик заявки, версия ${chat.preview.preview_revision}`)),
+      el("p", {}, "Заявка не отправлена. Проверьте черновик и подтвердите её сами."),
+      el("a", { class: "button", href: "#/order" }, "Открыть черновик заявки")));
+  }
+  if (chat && chat.confirmed_request_id) {
+    bubble.append(el("div", { class: "chat-card" },
+      el("p", {}, "По этой проверке заявка уже подтверждена."),
+      el("a", { class: "button", href: "#/order" }, "Открыть заявку")));
+  }
+  const fold = el("details", { class: "chat-sources" },
+    el("summary", {}, pages.length ? `Источники: ${pages.slice(0, 2).join("; ")}${pages.length > 2 ? ` и ещё ${pages.length - 2}` : ""}` : "Подробности"),
+    el("div", { class: "chat-sources-body" }, details));
+  // У отказа и ответа без выдержек раскрывать нечего: строка «Источники» только там, где есть страницы.
+  if (pages.length) bubble.append(fold);
+  node.replaceChildren(...(question ? [question] : []), bubble);
+  node.classList.add("chat-turn");
+  return node;
 }
 
 function renderChatReply(reply, question) {
