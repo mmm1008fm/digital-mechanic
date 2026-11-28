@@ -68,7 +68,7 @@ uv run --locked uvicorn app.main:app --port 8000
 uv run --locked python -m pytest -q -W error
 ```
 
-Чат с языковой моделью (Claude Sonnet 5.5 по умолчанию), ключ берите у Тимофея:
+Чат с языковой моделью (Claude Opus 5.5 по умолчанию), ключ берите у Тимофея:
 
 ```console
 export ANTHROPIC_API_KEY=...    # или вход без ключа: ant auth login

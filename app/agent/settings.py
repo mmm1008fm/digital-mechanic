@@ -4,7 +4,7 @@
 
 - `anthropic` — Claude через официальный SDK `anthropic`. Ключ не обязателен: без
   `ANTHROPIC_API_KEY` SDK берёт вход из профиля `ant auth login` (`~/.config/anthropic`)
-  и сам обновляет токен. Модель по умолчанию `claude-sonnet-5-5`;
+  и сам обновляет токен. Модель по умолчанию `claude-opus-5-5`;
 - `openai` — любой OpenAI-совместимый адрес: локальная модель (`http://127.0.0.1:11434/v1`
   у Ollama, vLLM) или шлюз. Нужны `DIGITAL_MECHANIC_LLM_BASE_URL`, `DIGITAL_MECHANIC_LLM_API_KEY`
   (для локальной модели подойдёт любое значение) и `DIGITAL_MECHANIC_LLM_MODEL`.
@@ -25,7 +25,7 @@ from collections.abc import Mapping
 from pydantic_ai.models import Model
 
 DEFAULT_TIMEOUT = 30.0
-DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-5-5"
+DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-5"
 
 
 def provider_from_env(env: Mapping[str, str] = os.environ) -> str | None:
