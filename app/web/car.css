@@ -645,3 +645,14 @@ html.dialog-open, html.dialog-open body { overflow: hidden; }
 .car .citation-meta .printed { order: 3; color: #555555; }
 .car .citation-meta { margin-top: 4px; }
 .car .citation + .citation { margin-top: 16px; padding-top: 16px; border-top: 1px solid #e6e6e6; }
+
+/* Ненажимаемые «три точки» в шапке были обманкой: место под них остаётся для симметрии заголовка. */
+.icon-btn.ghost { visibility: hidden; }
+/* На компьютере нижняя панель страниц собрана по центру, а не растянута на всю ширину. */
+@media (min-width: 1100px) {
+  .pill { grid-template-columns: repeat(var(--tabs, 4), 120px); justify-content: center; }
+  .pages-pill { --tabs: 3; }
+}
+/* Карточки в списках «Парка» и «Качества»: текст не прилипает к рамке. */
+.car .quality-row { padding: 16px; }
+.car .quality-row .button, .car .quality-row a[class*="button"] { padding-left: 16px; padding-right: 16px; }
