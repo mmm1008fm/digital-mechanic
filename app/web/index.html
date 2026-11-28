@@ -35,11 +35,6 @@
       <figure class="hero" id="hero" aria-label="Общий вид двигателя"></figure>
       <p class="hero-note" id="hero-note"></p>
       <a class="button primary home-main" href="#/result" id="home-main">Открыть заключение</a>
-      <nav class="quick" aria-label="Быстрые действия">
-        <button type="button" class="quick-btn" data-go="order" aria-label="Заявка на дефектовку" title="Заявка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg><span class="quick-label">Оформить заявку</span></button>
-        <button type="button" class="quick-btn" data-go="ask" aria-label="Вопрос по руководству" title="Вопрос"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="quick-label">Задать вопрос</span></button>
-        <button type="button" class="quick-btn" data-go="manual" aria-label="Выдержки из руководства" title="Документы"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H5zM19 4h-4a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h4z"/></svg><span class="quick-label">Руководство</span></button>
-      </nav>
       <ul class="rows" aria-label="Разделы">
         <li><a class="row" href="#/result" data-row="result"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg><span class="row-text"><span class="row-title">Заключение</span><span class="row-sub" id="row-result"></span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
         <li><a class="row" href="#/nodes" data-row="nodes"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="13" height="10" rx="2"/><path d="M17 10h3v4h-3M8 7V4h5v3M7 17v3M14 17v3"/></svg><span class="row-text"><span class="row-title">Где искать неисправность</span><span class="row-sub" id="row-nodes"></span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
@@ -68,10 +63,9 @@
         <p class="screen-lead">Отмечены места двигателя из вероятных причин в заключении. Начните проверку с них.</p>
         <figure class="topview" id="topview"></figure>
         <p class="hero-note" id="nodes-note"></p>
-        <p class="nodes-line" id="nodes-line"></p>
+        <p class="nodes-line">Отличие звука от нормы: <strong id="nodes-value">—</strong> из 1 (0 значит норма). <span id="nodes-line"></span></p>
         <div class="nodes-bar">
-          <div class="bar-value"><button type="button" class="arrow" data-step="-1" aria-label="Предыдущий сеанс"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span id="nodes-value">—</span><button type="button" class="arrow" data-step="1" aria-label="Следующий сеанс"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
-          <button type="button" class="bar-btn" data-go="order"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg><span>Оформить заявку</span></button>
+          <button type="button" class="bar-btn" data-go="order"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg><span>Перейти к заявке в ТОиР</span></button>
         </div>
       </section>
 
@@ -120,7 +114,7 @@
           <div><dt>Версия модели ML</dt><dd id="fact-ml"></dd></div>
         </dl></details>
         <p class="hint"><span id="demo-note" hidden>Данные учебные. </span>Заявка уходит в ТОиР только после вашего подтверждения.</p>
-        <nav class="footer-link" aria-label="Другие экраны"><a href="fleet.html">Парк: сводка для главного механика</a><a href="quality.html">Качество ответов: прогон эталона вопросов</a></nav>
+        <nav class="footer-link" aria-label="Другие экраны"><a href="quality.html">Проверка качества ответов</a></nav>
       </footer>
     </main>
   </div>

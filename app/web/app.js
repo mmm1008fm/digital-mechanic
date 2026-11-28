@@ -170,7 +170,7 @@ function renderCitation(citation, shown) {
   link.title = `${citation.document_id}, ред. ${citation.document_revision}, ${node.querySelector(".printed").textContent}`;
   // Страница рядом с ответом: таблица собрана обратно в сетку, место ответа подсвечено.
   const view = el("div", { class: "page-view", hidden: true });
-  const toggle = el("button", { class: "button page-toggle", type: "button", "aria-expanded": "false" }, "Показать здесь");
+  const toggle = el("button", { class: "button page-toggle", type: "button", "aria-expanded": "false" }, "Показать страницу");
   toggle.addEventListener("click", () => togglePage(citation, toggle, view));
   node.querySelector(".citation-meta").prepend(toggle);
   node.append(view);
@@ -198,7 +198,7 @@ async function togglePage(citation, toggle, view) {
   if (!view.hidden) {
     view.hidden = true;
     toggle.setAttribute("aria-expanded", "false");
-    toggle.textContent = "Показать здесь";
+    toggle.textContent = "Показать страницу";
     return;
   }
   view.hidden = false;
@@ -521,14 +521,14 @@ function renderSession() {
       el("p", {}, "Заключение о двигателе по этой записи не делается. Вопросы и заявка недоступны."),
       reason ? el("p", { class: "hint" }, `Код причины: ${reason}`) : null,
       el("div", { class: "actions" },
-        el("button", { class: "button primary", type: "button", onclick: showRetryInstruction }, "Повторить запись")),
+        el("button", { class: "button primary", type: "button", onclick: showRetryInstruction }, "Как повторить запись")),
       el("div", { id: "retry-instruction" }),
     );
   } else if (view.state === "review_recording") {
     parts.push(
       el("p", {}, "Сначала проверьте качество записи вручную или запишите двигатель повторно. Заключение и заявка недоступны."),
       el("div", { class: "actions" },
-        el("button", { class: "button primary", type: "button", onclick: showRetryInstruction }, "Повторить запись")),
+        el("button", { class: "button primary", type: "button", onclick: showRetryInstruction }, "Как повторить запись")),
       el("div", { id: "retry-instruction" }),
     );
   } else {
@@ -917,7 +917,7 @@ function renderPreview() {
       el("label", { class: "field" }, el("span", {}, "Приоритет"), priority),
       el("div", { class: "actions" },
         el("button", { class: "button", type: "button", onclick: () => savePreview(comment.value, priority.value) }, "Сохранить изменения"),
-        el("button", { class: "button danger", type: "button", onclick: cancelPreview }, "Отменить")),
+        el("button", { class: "button danger", type: "button", onclick: cancelPreview }, "Удалить черновик")),
       el("div", { class: "actions" },
         el("button", { class: "button primary", type: "button", id: "confirm-button", onclick: confirmRequest },
           "Подтвердить и отправить")),
@@ -1173,14 +1173,17 @@ function renderConfirmed() {
       request.delivery_error ? el("p", { class: "delivery-reason" }, `Причина: ${request.delivery_error}`) : null),
     retryControls(request),
     el("div", { class: "actions" },
-      el("button", { class: "button", type: "button", onclick: download }, "Скачать JSON"),
-      el("button", { class: "button", type: "button", id: "print-sheet", onclick: () => printSheet(request) }, "Печать листа дефектовки"),
-      // Повтор подтверждения безопасен: сервер возвращает ту же заявку и в ТОиР не отправляет.
-      state.preview ? el("button", { class: "button", type: "button", onclick: confirmRequest, id: "confirm-button" }, "Повторить подтверждение") : null,
-      status === "queued" ? el("button", { class: "button", type: "button", id: "refresh-delivery", onclick: refreshDelivery }, "Обновить статус") : null),
+      el("button", { class: "button", type: "button", id: "print-sheet", onclick: () => printSheet(request) }, "Распечатать лист дефектовки"),
+      status === "queued" ? el("button", { class: "button", type: "button", id: "refresh-delivery", onclick: refreshDelivery }, "Проверить, дошла ли заявка") : null),
     el("div", { id: "order-status" }),
-    el("details", { class: "facts-fold json-fold" },
-      el("summary", {}, "Данные заявки для ТОиР (JSON)"),
+    // Механику это не нужно: файл для ТОиР и проверка повтора лежат в одном сворачиваемом блоке.
+    // После повтора подтверждения блок остаётся раскрытым: инженер продолжает работать в нём.
+    el("details", { class: "facts-fold json-fold", open: request.repeated ? "" : null },
+      el("summary", {}, "Для инженера: данные заявки"),
+      el("div", { class: "actions" },
+        el("button", { class: "button", type: "button", onclick: download }, "Скачать JSON"),
+        // Повтор подтверждения безопасен: сервер возвращает ту же заявку и в ТОиР не отправляет.
+        state.preview ? el("button", { class: "button", type: "button", onclick: confirmRequest, id: "confirm-button" }, "Повторить подтверждение") : null),
       el("pre", { class: "json", "aria-label": "Итоговый JSON заявки" }, json)),
   );
 }
