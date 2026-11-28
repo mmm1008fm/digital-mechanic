@@ -36,6 +36,9 @@ with sync_playwright() as p:
 
         page.evaluate("window.scrollTo(0, 120)")
         open_dot(page, 0)
+        zoom = page.evaluate("getComputedStyle(document.querySelector('#scr-nodes .engine-wrap')).transform")
+        check(f"{label}: схема приближена к узлу при открытой карточке", zoom.startswith("matrix(1.9"), zoom)
+        check(f"{label}: приближение не даёт прокрутки вбок", page.evaluate("document.documentElement.scrollWidth") <= w)
         box = page.locator("#part-dialog").bounding_box()
         check(f"{label}: окно в пределах экрана", box and box["x"] >= 0 and box["y"] >= 0
               and box["x"] + box["width"] <= w + 0.5 and box["y"] + box["height"] <= h + 0.5, str(box))
@@ -57,6 +60,9 @@ with sync_playwright() as p:
         page.keyboard.press("Escape")
         time.sleep(0.3)
         check(f"{label}: Escape закрывает", page.locator("#part-dialog[open]").count() == 0)
+        time.sleep(0.6)
+        check(f"{label}: после закрытия схема вернулась к обычному виду",
+              page.evaluate("getComputedStyle(document.querySelector('#scr-nodes .engine-wrap')).transform") == "none")
         check(f"{label}: после закрытия фон снова прокручивается",
               page.evaluate("getComputedStyle(document.documentElement).overflow") != "hidden")
 
@@ -87,6 +93,16 @@ with sync_playwright() as p:
               page.locator("#scr-order button:visible, #order-panel button:visible").first.is_enabled())
         check(f"{label}: без ошибок JS", not errors, "; ".join(errors[:2]))
         page.close()
+    # При «уменьшить движение» карточка открывается сразу, схема не двигается.
+    page = browser.new_page(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+    page.goto(BASE + "/#/nodes")
+    page.wait_for_selector("#scr-nodes .engine-dot", timeout=15000)
+    page.locator("#scr-nodes .engine-dot").first.click()
+    time.sleep(0.15)
+    check("уменьшить движение: карточка открыта сразу", page.locator("#part-dialog[open]").count() == 1)
+    check("уменьшить движение: схема не приближается",
+          page.evaluate("getComputedStyle(document.querySelector('#scr-nodes .engine-wrap')).transform") == "none")
+    page.close()
     browser.close()
 
 print("ИТОГ:", "ошибок нет" if not failures else f"ошибок {failures}")
