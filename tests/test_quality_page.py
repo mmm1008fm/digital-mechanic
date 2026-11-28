@@ -4,12 +4,19 @@ import json
 import shutil
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import create_app
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = ROOT / "app" / "knowledge" / "demo"
+
+
+@pytest.fixture(autouse=True)
+def exact_path(monkeypatch):
+    # Отчёты в quality/reports сняты на точном пути без моделей релевантности: так же работает CI.
+    monkeypatch.setenv("DIGITAL_MECHANIC_RELEVANCE", "off")
 
 
 def test_live_run_matches_committed_stand_report(tmp_path):

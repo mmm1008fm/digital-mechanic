@@ -1,8 +1,10 @@
 from collections.abc import Callable
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from app.api.errors import request_not_allowed
@@ -11,7 +13,7 @@ from app.diagnostics.adapter import DiagnosticAdapter
 from app.diagnostics.answers import Composer, compose_verbatim
 from app.diagnostics.models import Answer, DiagnosticResult, NonBlank
 from app.diagnostics.presentation import session_state
-from app.diagnostics.questions import answer_question
+from app.diagnostics.questions import answer_question, validated_card_answer
 from app.knowledge.answer import cards_answer
 from app.knowledge.measured import measured_verdict, measurement_question
 from app.knowledge.spelling import correct_question
@@ -52,6 +54,24 @@ def manual_answerer(
         if not fix_typos:
             return decide(knowledge, result, question)
         fixed, changes = correct_question(knowledge, result.engine_model, question)
+        # Словарь руководств не охватывает обычную речь. Известное русское
+        # слово сохраняет смысл даже при отсутствии в конкретном документе.
+        if changes:
+            import re
+
+            from app.diagnostics.answerability import morphology
+
+            retained = [(before, after) for before, after in changes
+                        if " " not in before and morphology().word_is_known(before.casefold())]
+            pattern = re.compile(r"[a-zа-яё]+", re.IGNORECASE)
+            original_words, fixed_words = list(pattern.finditer(question)), list(pattern.finditer(fixed))
+            reverted = []
+            if len(original_words) == len(fixed_words):
+                for original, replacement in reversed(list(zip(original_words, fixed_words, strict=True))):
+                    if (original[0], replacement[0]) in retained:
+                        fixed = fixed[:replacement.start()] + original[0] + fixed[replacement.end():]
+                        reverted.append((original[0], replacement[0]))
+            changes = [change for change in changes if change not in reverted]
         answer = decide(knowledge, result, fixed)
         if not changes:
             return answer
@@ -60,15 +80,20 @@ def manual_answerer(
     def decide(knowledge: KnowledgeStore, result: DiagnosticResult, question: str) -> Answer:
         compared = measured_verdict(knowledge, cards_path, result.engine_model, question)
         if compared is not None:
-            return Answer(result_id=result.result_id, **compared)
-        answer = answer_question(knowledge, result, measurement_question(question), compose)
-        if answer.disposition != "abstain" or cards_path is None:
+            return validated_card_answer(knowledge, result.engine_model, question, Answer(result_id=result.result_id, **compared))
+        asked = measurement_question(question)
+        # Порядок: точный поиск, проверенная карточка, затем оценка соответствия моделью релевантности.
+        if cards_path is None:
+            return answer_question(knowledge, result, asked, compose)
+        answer = answer_question(knowledge, result, asked, compose, semantic_search=False)
+        if answer.disposition != "abstain":
             return answer
         by_card = cards_answer(knowledge, cards_path, result.engine_model, question)
         # Отказ карточки («условие вне норматива») ничего не добавляет к отказу ответчика.
         if by_card is None or by_card["disposition"] == "abstain":
-            return answer
-        return Answer(result_id=result.result_id, **by_card)
+            return answer_question(knowledge, result, asked, compose)
+        checked = validated_card_answer(knowledge, result.engine_model, question, Answer(result_id=result.result_id, **by_card))
+        return answer_question(knowledge, result, asked, compose) if checked.disposition == "abstain" else checked
 
     return respond
 
@@ -80,7 +105,14 @@ def question_router(
     compose: Composer = compose_verbatim,
     cards_path: Path | None = None,
 ) -> APIRouter:
-    router = APIRouter(prefix="/api/vehicles", tags=["Вопросы механика"])
+    @asynccontextmanager
+    async def lifespan(application):
+        from app.diagnostics.relevance import startup
+
+        application.state.manual_relevance = await run_in_threadpool(startup)
+        yield
+
+    router = APIRouter(prefix="/api/vehicles", tags=["Вопросы механика"], lifespan=lifespan)
 
     @router.post("/{vehicle_id}/sessions/{session_id}/questions")
     def ask(vehicle_id: str, session_id: str, request: QuestionRequest) -> Answer:
