@@ -75,21 +75,37 @@
   }
 
   // Карточка узла под схемой: что за узел, в чём может быть проблема, что делать.
+  // Одно окно на весь экран: новое нажатие заменяет содержимое, а не добавляет второе окно.
+  function partDialog() {
+    let dlg = document.getElementById("part-dialog");
+    if (dlg) return dlg;
+    dlg = document.createElement("dialog");
+    dlg.id = "part-dialog";
+    dlg.className = "engine-card";
+    dlg.setAttribute("aria-labelledby", "part-dialog-title");
+    dlg.innerHTML = '<div class="engine-card-head"><h3 id="part-dialog-title"></h3>' +
+      '<button type="button" class="engine-card-x" aria-label="Закрыть">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+      '<div class="engine-card-body"></div>';
+    dlg.querySelector(".engine-card-x").addEventListener("click", () => dlg.close());
+    // Клик мимо окна (по затемнению) закрывает его.
+    dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener("close", () => {
+      document.documentElement.classList.remove("dialog-open");
+      document.querySelectorAll(".engine-dot[aria-expanded='true']").forEach((b) => {
+        b.setAttribute("aria-expanded", "false");
+        b.focus({ preventScroll: true });
+      });
+    });
+    document.body.append(dlg);
+    return dlg;
+  }
+
   function openPartCard(wrap, button, part) {
-    const host = wrap.parentElement;
-    if (!host) return;
-    const old = host.querySelector(".engine-card");
-    const same = old && old.dataset.part === part.id;
-    host.querySelectorAll(".engine-dot").forEach((b) => b.setAttribute("aria-expanded", "false"));
-    if (old) old.remove();
-    if (same) return;
+    const dlg = partDialog();
     const claims = (state.view && state.view.assessment && state.view.assessment.claims) || [];
     const fromCause = claims.find((c) => c.kind === "cause" && part.rx.test(c.text));
     const fromCheck = claims.find((c) => c.kind === "check" && part.rx.test(c.text));
-    const card = document.createElement("section");
-    card.className = "engine-card";
-    card.dataset.part = part.id;
-    card.setAttribute("aria-label", part.name);
     const row = (title, text) => {
       const p = document.createElement("p");
       const b = document.createElement("b");
@@ -97,24 +113,19 @@
       p.append(b, " ", text);
       return p;
     };
-    const head = document.createElement("h3");
-    head.textContent = part.name.charAt(0).toUpperCase() + part.name.slice(1);
-    head.tabIndex = -1;
-    const close = document.createElement("button");
-    close.type = "button";
-    close.className = "engine-card-close";
-    close.textContent = "Закрыть";
-    close.addEventListener("click", () => { card.remove(); button.setAttribute("aria-expanded", "false"); button.focus(); });
-    card.append(head,
+    dlg.dataset.part = part.id;
+    dlg.querySelector("h3").textContent = part.name.charAt(0).toUpperCase() + part.name.slice(1);
+    const body = dlg.querySelector(".engine-card-body");
+    body.replaceChildren(
       row("Что это.", part.about || ""),
       row("В чём может быть проблема.", fromCause ? `По заключению: ${fromCause.text}` : (part.risk || "")),
-      row("Что делать.", fromCheck ? fromCheck.text : (part.todo || "")),
-      close);
-    card.addEventListener("keydown", (e) => { if (e.key === "Escape") close.click(); });
-    wrap.after(card);
+      row("Что делать.", fromCheck ? fromCheck.text : (part.todo || "")));
+    body.scrollTop = 0;
+    document.querySelectorAll(".engine-dot").forEach((b) => b.setAttribute("aria-expanded", "false"));
     button.setAttribute("aria-expanded", "true");
-    head.focus({ preventScroll: true });
-    card.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    if (!dlg.open) dlg.showModal();
+    document.documentElement.classList.add("dialog-open");
+    dlg.querySelector(".engine-card-x").focus({ preventScroll: true });
   }
 
   const names = (active) => {
@@ -167,7 +178,11 @@
     $("hero").replaceChildren(engine(active, "side", type));
     $("topview").replaceChildren(engine(active, "top", type));
     const note = engineNote(active, type, model);
-    $("hero-note").textContent = note;
+    // На главном одна короткая строка, полное описание схемы — на экране «Где искать неисправность».
+    $("hero-note").textContent = type
+      ? `Схема: ${type.label}${model ? `, двигатель ${model}` : ""}. Создана нейросетью, вид условный.` +
+        (active.size ? " Нажмите красную точку." : "")
+      : "";
     $("nodes-note").textContent = note;
     $("home-model").textContent = vehicle ? vehicle.engine_model : "";
     $("home-model-sub").textContent = vehicle
