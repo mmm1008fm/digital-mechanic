@@ -105,3 +105,33 @@ body.uni.car #uni-action .button { width: 100%; justify-content: center; box-siz
 /* Невысокий экран (ноутбук 1280×720): панель прокручивается, схема не сжимается и не обрезается. */
 body.uni.car .home > * { flex-shrink: 0; }
 @media (min-width: 1100px) and (max-height: 820px) { body.uni.car #hero { --engine-max: 250px; } body.uni.car .home { gap: 8px; padding-top: 16px; } }
+
+/* Явная кнопка запроса результата в шапке (F2). */
+body.uni #uni-get { display: inline-flex !important; align-items: center; justify-content: center; min-height: 50px; padding: 0 16px; border: 1px solid #d6d6d6; border-radius: 12px; background: #ffffff; color: #111111; white-space: nowrap; flex: 0 0 auto; }
+body.uni #uni-get[hidden] { display: none !important; }
+@media (max-width: 1099px) { body.uni #uni-get { flex: 1 1 100%; min-height: 48px; } }
+@media (min-width: 1100px) { body.uni.car .uni-chat-head .pick-row { flex: 0 1 200px; } body.uni.car .uni-chat-head { flex-wrap: nowrap; } body.uni.car .uni-chat-head h1 { white-space: nowrap; } }
+
+/* Объёмный вид стоит прямо в панели (engine3d-boot.js): «Подробнее» и то, что за ней, на телефоне спрятаны
+   (заявка и подробное заключение остаются в первой реплике чата); прежняя кнопка «Объёмный вид» спрятана везде. */
+body.uni.car #uni-3d { display: none !important; }
+@media (max-width: 1099px) {
+  body.uni.car #uni-more, body.uni.car .uni-rows, body.uni.car #uni-action, body.uni.car .uni-fleet { display: none !important; }
+}
+/* Шапка на настоящих данных: длинные названия машины и проверки не обрезаются. */
+body.uni #uni-get .get-short { display: none; }
+@media (min-width: 1100px) {
+  body.uni.car .uni-chat-head { flex-wrap: wrap; }
+  body.uni.car .uni-chat-head #vehicle-pick { flex: 1 1 240px; }
+  body.uni.car .uni-chat-head #session-pick { flex: 1 1 260px; }
+}
+@media (max-width: 1099px) {
+  body.uni .uni-chat-head #vehicle-pick { flex: 1 1 100%; }
+  body.uni .uni-chat-head #session-pick { flex: 1 1 0; }
+  body.uni #uni-get { flex: 0 0 auto; }
+  body.uni #uni-get .get-long { display: none; }
+  body.uni #uni-get .get-short { display: inline; }
+}
+
+/* Без кнопки микрофона поле ввода и кнопка отправки стоят ровно по одной линии. */
+.car .ask.chat2 .ask-form { align-items: center; }

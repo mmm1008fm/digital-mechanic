@@ -1215,7 +1215,9 @@ document.addEventListener("DOMContentLoaded", () => {
   $("vehicle").addEventListener("change", (event) => selectVehicle(event.target.value));
   $("session").addEventListener("change", (event) => selectSession(event.target.value));
   $("ask-form").addEventListener("submit", ask);
-  if (Recognition) {
+  // Голосовой ввод выключен решением Тимофея 28.11 (кнопкой микрофона не пользуются). Код оставлен:
+  // включается параметром адреса ?voice=1.
+  if (Recognition && new URLSearchParams(location.search).get("voice") === "1") {
     $("voice-button").hidden = false;
     $("voice-button").addEventListener("click", toggleVoice);
   }

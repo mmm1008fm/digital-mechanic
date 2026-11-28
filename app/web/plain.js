@@ -24,6 +24,19 @@
     return found ? found[0] : text;
   };
 
+  // Выдержка из таблицы руководства обычной фразой: без «Таблица 3. Причины неисправности: 39», без «Порядок работ 1»
+  // и без сплошных прописных. Слова выдержки не меняются, убирается только служебная разметка таблицы.
+  const tidy = (text) => {
+    let out = String(text || "")
+      .replace(/^Таблица\s+[0-9.]+\.?\s*/i, "")
+      .replace(/^(?:Причин[аы] неисправност(?:и|ей)|Способ[ы]? устранения|Порядок работ|Метод[ы]? устранения)\s*:?\s*/i, "")
+      .replace(/^[0-9]+(?:\.[0-9]+)*\.?\s+/, "")
+      .trim();
+    const letters = out.replace(/[^A-Za-zА-Яа-яЁё]/g, "");
+    if (letters.length > 6 && letters === letters.toUpperCase()) out = out.toLowerCase();
+    return upperFirst(out);
+  };
+
   function plainVerdict(view) {
     const verdict = { tone: "muted", title: "", what: "", todo: [], risk: "" };
     if (!view) return verdict;
@@ -42,7 +55,12 @@
     }
     if (view.state === "anomaly") {
       verdict.tone = "warn";
-      verdict.title = "Звук двигателя отличается от нормы. Это повод проверить, а не подтверждённая поломка.";
+      // Название отклонения от сервиса диагностики человеческими словами, без кода вида F10.
+      const named = typeof diagnostic.anomaly_title === "string" && !/^[A-Z0-9_]+$/.test(diagnostic.anomaly_title.trim())
+        ? diagnostic.anomaly_title.trim() : "";
+      verdict.title = named
+        ? `Звук двигателя отличается от нормы, похоже на: ${lowerFirst(named)}. Это повод проверить, а не подтверждённая поломка.`
+        : "Звук двигателя отличается от нормы. Это повод проверить, а не подтверждённая поломка.";
       if (typeof diagnostic.confidence === "number") {
         verdict.title += ` Модель уверена на ${Math.round(diagnostic.confidence * 100)} %.`;
       }
@@ -50,9 +68,10 @@
       if (cause) {
         // «Вероятные причины повторяющегося стука: …» → «Скорее всего: …».
         const lead = /^[^:.]{0,80}причин[^:.]{0,80}:\s*(.+)$/i.exec(cause);
-        verdict.what = "Скорее всего: " + lowerFirst(lead ? lead[1] : cause);
+        const said = tidy(lead ? lead[1] : cause);
+        if (said) verdict.what = "Скорее всего: " + lowerFirst(said);
       }
-      verdict.todo = of("check").slice(0, 2);
+      verdict.todo = [...of("check"), ...of("repair")].map(tidy).filter(Boolean).slice(0, 2);
       if (!verdict.todo.length) verdict.todo = ["Проверьте двигатель по руководству, решение остаётся за механиком."];
       const risks = of("risk").map((text) => upperFirst(text.replace(/^Риск:\s*/i, "")));
       // Сначала риск, который требует действия (остановить двигатель), иначе первый по порядку.
@@ -88,6 +107,14 @@
     turn.dataset.result = (view.diagnostic && view.diagnostic.result_id) || "";
     const bubble = make("div", "bubble-bot");
     bubble.append(make("p", "bubble-line verdict-title", verdict.title));
+    // Запись принята, но с помехами (signal_quality=warning): предупреждение видно сразу под вердиктом.
+    const quality = view.diagnostic && view.diagnostic.audio_quality;
+    if (quality && quality.reason_code && (view.state === "normal" || view.state === "anomaly")) {
+      const noise = make("p", "bubble-line verdict-noise");
+      noise.append(make("span", "verdict-label", "Запись с помехами: "),
+        "уверенность модели снижена. Если результат вызывает сомнения, запишите двигатель повторно.");
+      bubble.append(noise);
+    }
     if (verdict.what) {
       const what = make("p", "bubble-line verdict-what");
       what.append(make("span", "verdict-label", "Что не так: "), lowerFirst(verdict.what).replace(/^скорее всего: /, "скорее всего, "));

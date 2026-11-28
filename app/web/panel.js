@@ -38,6 +38,8 @@
       line = `Отличие звука от нормы ${num(d.anomaly_score)} из 1. Модель уверена на ${pct(d.confidence)}.`;
       const title = view.state === "anomaly" ? humanTitle(d.anomaly_title || (view.verdict && view.verdict.anomaly_title)) : "";
       if (title) line = `${title}. ${line}`;
+      // Запись принята с помехами (signal_quality=warning): говорим об этом рядом со статусом.
+      if (d.audio_quality && d.audio_quality.reason_code) line += " Запись с помехами, уверенность снижена.";
     } else if (view.state === "retry_recording") {
       line = "Вывода о двигателе нет. Запишите звук заново.";
     } else {
