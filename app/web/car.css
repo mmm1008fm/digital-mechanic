@@ -590,14 +590,51 @@ body.car[data-route] .screen-head .icon-btn.square { visibility: visible; }
 @media (prefers-reduced-motion: no-preference) {
   @keyframes dm-dot { 0%, 100% { box-shadow: 0 0 0 1px #111111, 0 0 0 0 rgba(211, 47, 47, 0.35); } 50% { box-shadow: 0 0 0 1px #111111, 0 0 0 8px rgba(211, 47, 47, 0); } }
   .car .engine-dot::after { animation: dm-dot 2.4s ease-in-out infinite; }
-  .car .engine-card { animation: dm-in 220ms cubic-bezier(0.2, 0, 0, 1) both; }
+  .engine-card[open] { animation: dm-sheet 220ms cubic-bezier(0.2, 0, 0, 1) both; }
+  @keyframes dm-sheet { from { opacity: 0; transform: translateY(16px); } }
 }
-.car .engine-card { max-width: 560px; margin: 16px auto 0; padding: 16px; border: 1px solid #e6e6e6; border-radius: 12px; background: #ffffff; text-align: left; }
-.car .engine-card h3 { margin: 0 0 8px; }
-.car .engine-card h3:focus { outline: none; }
-.car .engine-card p { margin: 0 0 8px; color: #111111; }
-.car .engine-card p b { font-weight: 600; }
-.car .engine-card-close { min-height: 44px; padding: 0 16px; margin-top: 8px; border: 1px solid #d6d6d6; border-radius: 12px; background: #ffffff; color: #111111; font-weight: 600; cursor: pointer; }
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 .car .quick { margin-left: 0; margin-right: 0; }
+
+/* Нижняя панель вместо плавающей таблетки: не лежит поверх содержимого, у пунктов подписи. */
+.pill {
+  left: 0; right: 0; bottom: 0; transform: none; width: auto; border-radius: 0;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
+  background: #ffffff; border-top: 1px solid #e6e6e6;
+}
+.pages-pill { grid-template-columns: repeat(3, 1fr); }
+.pill a { display: grid; justify-items: center; align-content: center; gap: 2px; height: 56px; color: #555555; text-decoration: none; }
+.pill a span { line-height: 1.1; }
+.pill a.on { color: #111111; font-weight: 600; }
+.pill a.on::after { display: none; }
+.car { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+body.car[data-route="nodes"] .screen-nodes { padding-bottom: 24px; }
+/* Главный экран легче: без повтора модели и разрядки внизу. */
+.car .home-foot .model-mark, .car .home-foot #home-model-sub { display: none; }
+.car .home-foot { margin-top: 16px; padding-top: 16px; }
+.car .hist-top { justify-content: flex-start; }
+@media (min-width: 1100px) { body.car:not(.page) .pill { display: none; } body.car:not(.page) { padding-bottom: 0; } }
+
+/* Окно узла: на телефоне лист снизу, на компьютере по центру; прокрутка внутри, фон стоит. */
+html.dialog-open, html.dialog-open body { overflow: hidden; }
+.engine-card {
+  box-sizing: border-box; width: min(560px, calc(100vw - 32px)); max-height: min(80svh, 640px);
+  padding: 0; border: 1px solid #e6e6e6; border-radius: 12px; background: #ffffff; color: #111111;
+  font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 1.5;
+  overflow: hidden; display: none; flex-direction: column;
+}
+.engine-card[open] { display: flex; }
+.engine-card::backdrop { background: rgba(17, 17, 17, 0.4); }
+.engine-card-head { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border-bottom: 1px solid #e6e6e6; }
+.engine-card-head h3 { flex: 1; margin: 0; font-size: 22px; line-height: 1.25; font-weight: 600; }
+.engine-card-x { flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: #111111; cursor: pointer; }
+.engine-card-x:hover { background: #f2f2f2; }
+.engine-card-x svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.engine-card-body { padding: 16px; overflow-y: auto; overscroll-behavior: contain; }
+.engine-card-body p { margin: 0 0 12px; }
+.engine-card-body p:last-child { margin-bottom: 0; }
+.engine-card-body b { font-weight: 600; }
+@media (max-width: 599px) {
+  .engine-card { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: 12px 12px 0 0; border-bottom: 0; max-height: 85svh; padding-bottom: env(safe-area-inset-bottom); }
+}
