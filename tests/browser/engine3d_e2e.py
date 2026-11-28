@@ -106,7 +106,14 @@ with sync_playwright() as p:
         time.sleep(0.3)
         page.evaluate("location.hash = '#/nodes'")
         time.sleep(0.4)
-        check(f"{label}: после возврата на экран вид на месте", note.is_visible())
+        # На главном объёмный вид стоит в панели и забирает единственный WebGL-контекст: здесь снова схема.
+        check(f"{label}: на странице не больше одного canvas объёмного вида", page.locator(".e3d-view canvas").count() <= 1)
+        if button.inner_text() == "Объёмный вид":
+            check(f"{label}: после главного на экране узлов снова схема", page.locator("#topview .engine-wrap").is_visible())
+            button.click()
+            page.wait_for_selector("#scr-nodes .e3d-view canvas, #scr-nodes .e3d-msg", timeout=15000)
+            time.sleep(0.4)
+        check(f"{label}: после возврата на экран вид включается", note.is_visible())
 
         button.click()
         time.sleep(0.3)

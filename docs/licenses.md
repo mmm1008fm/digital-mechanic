@@ -15,7 +15,7 @@
 | [Pydantic](https://github.com/pydantic/pydantic/blob/main/LICENSE) | 2.14.4 | MIT | Валидация | Сохранить уведомление |
 | [poppler-utils](https://poppler.freedesktop.org/), программа `pdftotext` | из системы | GPL-2.0-or-later | Запасное чтение страниц, которые не прочитал pypdf (#131). Необязательна: без неё импорт работает | Запускается отдельным процессом, с кодом проекта не связывается. В образ ставится системным пакетом, его лицензия и исходники идут от дистрибутива. В закрытую поставку можно не включать |
 | Шрифты экрана [Inter](https://github.com/rsms/inter) и [Montserrat](https://github.com/JulietaUla/Montserrat) | файлы woff2 в `app/web/fonts` | SIL Open Font License 1.1 | Текст на экране механика | Тексты лицензий лежат рядом с файлами (`OFL-*.txt`). Названия шрифтов зарезервированы: изменённые версии под этими именами не распространять |
-| [three.js](https://github.com/mrdoob/three.js/blob/r160/LICENSE) | 0.160.0, файл `app/web/vendor/three.module.min.js` | MIT | Объёмный вид двигателя на экране механика (грузится по кнопке) | Сохранить уведомление: оно в начале файла сборки |
+| [three.js](https://github.com/mrdoob/three.js/blob/r160/LICENSE) | 0.160.0, файл `app/web/vendor/three.module.min.js` | MIT | Объёмный вид двигателя на экране механика (на главном грузится после события load, на экране узлов по кнопке) | Сохранить уведомление: оно в начале файла сборки |
 | [@chatscope/chat-ui-kit-styles](https://github.com/chatscope/chat-ui-kit-styles/blob/master/LICENSE) | 1.4.0, фрагмент в `app/web/vendor/chatscope-typing.css` | MIT | Индикатор «печатает» в чате | Сохранить уведомление: оно в начале файла |
 | Встроенный просмотрщик PDF браузера | — | Браузер пользователя | Открытие `#page=N` | Не распространяется с проектом |
 

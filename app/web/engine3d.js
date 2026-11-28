@@ -26,6 +26,8 @@ const THROW = 0.3;      // радиус кривошипа
 const ROD = 1.15;       // длина шатуна
 const DECK = 1.75;      // верх блока от оси вала
 const rad = (deg) => (deg * Math.PI) / 180;
+const TAP_MOVE = 6;     // смещение указателя в пикселях, до которого это нажатие, а не поворот
+const TAP_RADIUS = 24;  // радиус попадания по красному шарику
 
 function engineModel() {
   // `state` объявлен в app.js; car.js читает его так же.
@@ -161,6 +163,7 @@ function buildEngine(layout, marks) {
     const dot = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 14), mats.mark);
     dot.position.set(at.pos[0], at.pos[1], at.pos[2]);
     dot.renderOrder = 10;
+    dot.userData.part = id;
     at.parent.add(dot);
   });
   return root;
@@ -173,7 +176,8 @@ function dispose(root) {
   });
 }
 
-export async function mount(view, figure) {
+// fit: насколько близко камера (меньше — крупнее); в низкой широкой панели модель показываем крупнее.
+export async function mount(view, figure, fit = 0.8) {
   let cfg = null;
   try {
     cfg = await fetch("engine-types.json").then((r) => (r.ok ? r.json() : null));
@@ -219,13 +223,14 @@ export async function mount(view, figure) {
   let frame = 0;
   let last = 0;
 
-  const visible = () => active && !document.hidden && canvas.isConnected && canvas.offsetParent !== null;
+  let dead = false;
+  const visible = () => !dead && active && !document.hidden && canvas.isConnected && canvas.offsetParent !== null;
 
   function place() {
     const aspect = camera.aspect;
     const v = rad(camera.fov) / 2;
     const h = Math.atan(Math.tan(v) * aspect);
-    const dist = (radius / Math.sin(Math.min(v, h))) * 0.8;
+    const dist = radius * Math.max(fit / Math.sin(v), 0.92 / Math.sin(h)); // по высоте fit, по ширине модель целиком
     camera.position.set(
       center.x + dist * Math.sin(yaw) * Math.cos(pitch),
       center.y + dist * Math.sin(pitch),
@@ -250,6 +255,7 @@ export async function mount(view, figure) {
   }
 
   function resize() {
+    if (dead) return;
     const w = view.clientWidth;
     const h = view.clientHeight;
     if (!w || !h) return;
@@ -282,18 +288,57 @@ export async function mount(view, figure) {
     invalidate();
   }
 
+  // Красные шарики на экране: координаты внутри canvas в CSS-пикселях. Нужны для нажатия и для теста.
+  function markers() {
+    if (!model || dead) return [];
+    place();
+    camera.updateMatrixWorld(true);
+    model.updateMatrixWorld(true);
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    const out = [];
+    const v = new THREE.Vector3();
+    model.traverse((node) => {
+      if (!node.userData || !node.userData.part) return;
+      node.getWorldPosition(v).project(camera);
+      if (v.z > 1) return;
+      out.push({ part: node.userData.part, x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h });
+    });
+    return out;
+  }
+  // Нажатие без перетаскивания: ближайший шарик в щадящем радиусе открывает ту же карточку, что точка на схеме.
+  function pick(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    let best = null;
+    markers().forEach((m) => {
+      const d = Math.hypot(m.x - x, m.y - y);
+      if (d <= TAP_RADIUS && (!best || d < best.d)) best = { d, part: m.part };
+    });
+    if (!best) return;
+    const dot = [...figure.querySelectorAll(".engine-dot")].find((b) => b.dataset.part === best.part);
+    if (dot) dot.click();
+  }
+  // Для проверки в браузере: где сейчас шарики (координаты окна).
+  window.__e3dMarkers = () => {
+    const rect = canvas.getBoundingClientRect();
+    return markers().map((m) => ({ part: m.part, x: rect.left + m.x, y: rect.top + m.y }));
+  };
+
   // Свой простой поворот вокруг модели: один указатель, без приближения.
   let drag = null;
   const stopAuto = () => { auto = false; touched = true; };
   canvas.addEventListener("pointerdown", (e) => {
     if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
     stopAuto();
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: 0 };
     canvas.setPointerCapture(e.pointerId);
     canvas.classList.add("is-drag");
   });
   canvas.addEventListener("pointermove", (e) => {
     if (!drag || e.pointerId !== drag.id) return;
+    drag.moved = Math.max(drag.moved, Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0));
     yaw -= (e.clientX - drag.x) * 0.009;
     pitch = Math.max(-1.3, Math.min(1.3, pitch + (e.clientY - drag.y) * 0.009));
     drag.x = e.clientX;
@@ -302,8 +347,10 @@ export async function mount(view, figure) {
   });
   const release = (e) => {
     if (!drag || e.pointerId !== drag.id) return;
+    const tap = e.type === "pointerup" && drag.moved < TAP_MOVE;
     drag = null;
     canvas.classList.remove("is-drag");
+    if (tap) pick(e.clientX, e.clientY);
   };
   canvas.addEventListener("pointerup", release);
   canvas.addEventListener("pointercancel", release);
@@ -319,11 +366,14 @@ export async function mount(view, figure) {
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); });
   canvas.addEventListener("webglcontextrestored", () => invalidate());
 
-  if (typeof ResizeObserver !== "undefined") new ResizeObserver(resize).observe(view);
+  const watchers = [];
+  if (typeof ResizeObserver !== "undefined") { const ro = new ResizeObserver(resize); ro.observe(view); watchers.push(ro); }
   else window.addEventListener("resize", resize);
   document.addEventListener("visibilitychange", () => { last = 0; invalidate(); });
   window.addEventListener("hashchange", () => { last = 0; setTimeout(() => { resize(); invalidate(); }, 0); });
-  new MutationObserver(() => { if (active) sync(); }).observe(figure, { childList: true });
+  const mo = new MutationObserver(() => { if (active) sync(); });
+  mo.observe(figure, { childList: true });
+  watchers.push(mo);
 
   return {
     setActive(flag) {
@@ -333,6 +383,18 @@ export async function mount(view, figure) {
       sync();
       resize();
       invalidate();
+    },
+    // Освобождает WebGL-контекст: на странице держим один объёмный вид.
+    destroy() {
+      if (dead) return;
+      dead = true;
+      active = false;
+      if (frame) cancelAnimationFrame(frame);
+      watchers.forEach((w) => w.disconnect());
+      if (model) { scene.remove(model); dispose(model); model = null; }
+      renderer.dispose();
+      renderer.forceContextLoss();
+      canvas.remove();
     },
   };
 }
