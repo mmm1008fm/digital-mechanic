@@ -95,3 +95,9 @@ body.uni.car #uni-action .button { width: 100%; justify-content: center; box-siz
   body.uni .uni-chat-head #vehicle-pick { flex: 2 1 0; }
   body.uni .uni-chat-head #session-pick { flex: 1 1 0; }
 }
+
+/* Индикатор «печатает» (chatscope, MIT): цвета и шрифт стенда, без движения при «уменьшить движение». */
+.car .typing .cs-typing-indicator { font-family: inherit; align-items: center; }
+.car .typing .cs-typing-indicator__dot { background-color: #555555; width: 6px; height: 6px; }
+.car .typing .cs-typing-indicator__text { color: #555555; }
+@media (prefers-reduced-motion: reduce) { .car .typing .cs-typing-indicator__dot { animation: none; } }

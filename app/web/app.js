@@ -597,7 +597,12 @@ async function ask(event) {
   // Лента как в переписке: вопрос механика справа сразу, слева помощник «печатает…», новое внизу.
   const pending = el("article", { class: "chat-turn answer-pending" },
     el("p", { class: "answer-question" }, question),
-    el("div", { class: "bubble-bot typing", role: "status" }, "печатает", el("span", { class: "dots", "aria-hidden": "true" }, "…")));
+    // Индикатор набора — готовый кусок стилей chatscope (MIT), см. vendor/chatscope-typing.css и NOTICE.
+    el("div", { class: "bubble-bot typing", role: "status" },
+      el("div", { class: "cs-typing-indicator" },
+        el("div", { class: "cs-typing-indicator__indicator", "aria-hidden": "true" },
+          el("div", { class: "cs-typing-indicator__dot" }), el("div", { class: "cs-typing-indicator__dot" }), el("div", { class: "cs-typing-indicator__dot" })),
+        el("div", { class: "cs-typing-indicator__text" }, "печатает"))));
   $("answers").append(pending);
   $("question").value = "";
   pending.scrollIntoView({ block: "end", behavior: "smooth" });

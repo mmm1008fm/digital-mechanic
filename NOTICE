@@ -1,0 +1,24 @@
+Цифровой механик: сторонние компоненты и источники приёмов
+
+Включено в репозиторий
+
+1. three.js 0.160.0, файл app/web/vendor/three.module.min.js.
+   Лицензия MIT, Copyright 2010-2023 Three.js Authors. https://github.com/mrdoob/three.js
+   Используется для объёмного вида двигателя, грузится только по нажатию кнопки.
+
+2. @chatscope/chat-ui-kit-styles 1.4.0, фрагмент в app/web/vendor/chatscope-typing.css.
+   Лицензия MIT, Copyright (c) 2020 chatscope.io. https://github.com/chatscope/chat-ui-kit-styles
+   Скопированы без изменений правила индикатора «печатает» (.cs-typing-indicator*) и их анимация.
+   Текст лицензии приведён в начале файла.
+
+Приёмы оформления чата, код не копировался
+
+Экран чата (app/web/index.html, app.js, car.css, uni.css, plain.js) написан на простых HTML, CSS и JavaScript
+без сборки, поэтому готовые React-компоненты открытых чатов подключить нельзя. Взяты их приёмы:
+- раскладка «лента сообщений слева, панель справа», закреплённое внизу поле ввода с круглыми кнопками отправки
+  и микрофона, готовые вопросы чипами над полем: assistant-ui (MIT, https://github.com/assistant-ui/assistant-ui)
+  и Vercel ai-chatbot (Apache License 2.0, https://github.com/vercel/ai-chatbot);
+- пузыри сообщений (вопрос справа, ответ слева), источники значками под ответом: chatscope chat-ui-kit
+  (MIT, https://github.com/chatscope/chat-ui-kit-react) и LibreChat (MIT, https://github.com/danny-avila/LibreChat).
+
+Остальные зависимости Python и их лицензии перечислены в docs/licenses.md, изображения и шрифты в docs/credits.md.
