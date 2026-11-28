@@ -814,6 +814,22 @@ function asBubbles(node, chat) {
   const fold = el("details", { class: "chat-sources" },
     el("summary", {}, pages.length ? `Источники: ${pages.slice(0, 2).join("; ")}${pages.length > 2 ? ` и ещё ${pages.length - 2}` : ""}` : "Подробности"),
     el("div", { class: "chat-sources-body" }, details));
+  // Единый экран: источники значками «документ, с. N» со ссылкой на страницу PDF, по одному на документ и страницу.
+  // Прежние виды показывают раскрывающийся блок, выбор делает plain.css по классу body.uni.
+  const chips = new Map();
+  for (const citation of fold.querySelectorAll(".citation")) {
+    const link = citation.querySelector(".page-link");
+    const href = link ? link.getAttribute("href") : "";
+    const pdfPage = (/#page=(\d+)$/.exec(href || "") || [])[1];
+    if (!pdfPage) continue;
+    const doc = citation.querySelector(".doc").textContent.split(", ред. ");
+    const printed = (/печатная стр\. (.+)$/.exec(citation.querySelector(".printed").textContent) || [])[1];
+    const key = `${doc[0]}|${pdfPage}`;
+    if (chips.has(key)) continue;
+    chips.set(key, el("a", { class: "src-chip", target: "_blank", rel: "noopener", href, title: `Редакция ${doc[1] || ""}`.trim() },
+      `${doc[0]}, с. ${pdfPage}${printed && printed !== pdfPage ? ` (печ. ${printed})` : ""}`));
+  }
+  if (chips.size) bubble.append(el("div", { class: "chat-chips" }, [...chips.values()]));
   // У отказа и ответа без выдержек раскрывать нечего: строка «Источники» только там, где есть страницы.
   if (pages.length) bubble.append(fold);
   node.replaceChildren(...(question ? [question] : []), bubble);
