@@ -6,7 +6,7 @@
 
 | Поле | Значение |
 | --- | --- |
-| Репозиторий | https://github.com/mmm1008fm/digital-mechanic (на 28.11 08:00 закрыт: открыть может только владелец mmm1008fm; секретов в файлах и истории нет, проверено `scripts/preflight_public_release.py --check-history`) |
+| Репозиторий | https://github.com/mmm1008fm/digital-mechanic (открыт; секретов в файлах и истории нет, проверено `scripts/preflight_public_release.py --check-history`) |
 | Стенд | https://194-87-25-215.sslip.io:2099/ (учебные данные; должен работать до 23:59 3 декабря) |
 | Расчёт стоимости | https://194-87-25-215.sslip.io:2099/cost-calculator.xlsx |
 | Демовидео | https://194-87-25-215.sslip.io:2099/demo.webm (один проход без склеек, 2 минуты 10 секунд, записан 28.11 на учебных данных; ролик на данных задачи записывается по `docs/demo-customer-runbook.md`, #146) |
