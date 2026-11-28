@@ -1,0 +1,3 @@
+/* Единый экран: раскладка. */
+.uni-only { display: none !important; }
+body.uni .uni-only { display: revert !important; }

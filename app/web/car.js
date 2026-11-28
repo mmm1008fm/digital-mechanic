@@ -342,7 +342,10 @@
   const PILL = { home: "home", nodes: "nodes", history: "history", chat: "ask", more: "more" };
   const ALL = new URLSearchParams(location.search).get("view") === "all";
   // Простой вид (по умолчанию): главный экран — чат, остальное в «Ещё». Полный вид: ?full=1. Ничего не удалено, только спрятано.
-  const SIMPLE = !ALL && new URLSearchParams(location.search).get("full") !== "1";
+  // Единый экран (по умолчанию): чат слева, панель справа. Прежние виды остаются: ?simple=1 и ?full=1.
+  const QUERY = new URLSearchParams(location.search);
+  const SIMPLE = !ALL && QUERY.get("simple") === "1";
+  const UNI = !ALL && !SIMPLE && QUERY.get("full") !== "1";
 
   function currentRoute() {
     const match = location.hash.match(/^#\/(\w+)/);
@@ -412,6 +415,16 @@
     const observer = new MutationObserver(schedule);
     targets.forEach((t) => observer.observe(t, { childList: true, subtree: true }));
     if (ALL) document.body.classList.add("all");
+    if (UNI) {
+      document.body.classList.add("uni");
+      PILL.chat = "home";
+      // Выбор машины и проверки переезжает в шапку чата.
+      $("uni-chat-head").append($("vehicle-pick"), $("session-pick"));
+      $("uni-3d").addEventListener("click", () => {
+        open("nodes");
+        setTimeout(() => { const b = document.querySelector("#scr-nodes .e3d-toggle"); if (b && b.getAttribute("aria-pressed") !== "true") b.click(); }, 150);
+      });
+    }
     if (SIMPLE) {
       document.body.classList.add("simple");
       // В простом виде чат открыт на главном: «#/chat» и «#/» показывают одно и то же.
