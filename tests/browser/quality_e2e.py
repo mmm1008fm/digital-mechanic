@@ -24,7 +24,7 @@ with sync_playwright() as p:
         page = browser.new_page(viewport={"width": width, "height": 900})
         page.on("pageerror", lambda e: errors.append(f"js: {e}"))
         page.goto(BASE + "/?view=all")
-        page.click("text=Качество ответов")
+        page.click("text=Проверка качества ответов")
         page.wait_for_selector("[data-split=holdout] .quality-row")
         check("не проверял" in page.inner_text("#quality-scope"), f"{tag} оговорка об учебном эталоне видна")
         tune = page.locator("[data-split=tune]")

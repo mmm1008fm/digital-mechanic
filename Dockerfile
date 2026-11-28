@@ -17,6 +17,14 @@ RUN --mount=from=ghcr.io/astral-sh/uv:0.13.10,source=/uv,target=/bin/uv \
     --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev
 
+# Открытые переранжировщики для оценки соответствия выдержек вопросу (app/diagnostics/README-relevance.md):
+# скачиваются по закреплённым revisions и проверяются по SHA256 из relevance-models.json.
+# При сбое сети образ собирается без моделей, а приложение отвечает прежним точным путём.
+COPY app/diagnostics/relevance_setup.py app/diagnostics/relevance-models.json /tmp/relevance/
+RUN HF_HOME=/tmp/hf /app/.venv/bin/python /tmp/relevance/relevance_setup.py --cache /app/models \
+    || { echo "Модели релевантности не скачаны: приложение будет работать без них" >&2; rm -rf /app/models; mkdir -p /app/models; } \
+    ; rm -rf /tmp/hf /tmp/relevance && chmod -R a+rX /app/models
+
 COPY app ./app
 # Эталон вопросов и скрипты замера: без них страница «Качество ответов» сообщает, что эталона нет.
 COPY quality ./quality
@@ -28,6 +36,7 @@ ARG APP_VERSION=dev
 LABEL org.opencontainers.image.title="digital-mechanic" \
       org.opencontainers.image.version="${APP_VERSION}"
 ENV PATH=/app/.venv/bin:$PATH \
+    DIGITAL_MECHANIC_MODEL_CACHE=/app/models \
     APP_VERSION=${APP_VERSION} \
     UVICORN_HOST=0.0.0.0 \
     UVICORN_PORT=8000

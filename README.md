@@ -68,12 +68,14 @@ uv run --locked uvicorn app.main:app --port 8000
 uv run --locked python -m pytest -q -W error
 ```
 
-Чат с языковой моделью (Claude Opus 5.5 по умолчанию), ключ берите у Тимофея:
+Чат с языковой моделью (Claude Sonnet 5.5 по умолчанию), ключ берите у Тимофея:
 
 ```console
 export ANTHROPIC_API_KEY=...    # или вход без ключа: ant auth login
 DIGITAL_MECHANIC_LLM_PROVIDER=anthropic uv run --locked uvicorn app.main:app --port 8000
 ```
+
+Соответствие выдержки вопросу дополнительно оценивают открытые переранжировщики mMARCO и GTE (ONNX, CPU): локально их скачивает `uv run --locked python -m app.diagnostics.relevance_setup` в `data/rag-cache`, образ Docker — при сборке в `/app/models`. Без моделей или с `DIGITAL_MECHANIC_RELEVANCE=off` работает прежний точный поиск, подробности в [app/diagnostics/README-relevance.md](app/diagnostics/README-relevance.md).
 
 **Стенд:** https://194-87-25-215.sslip.io:2099/ обновляется сам: влили в `main`, примерно через минуту это на стенде (при провале проверки здоровья стенд откатывается на прошлый коммит).
 

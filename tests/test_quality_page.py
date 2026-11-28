@@ -26,7 +26,9 @@ def test_live_run_matches_committed_stand_report(tmp_path):
         assert all(row["ok"] or row["case_id"] in {"G17", "G25"} for row in part["rows"])
 
 
-def test_miss_is_shown_with_expected_pages(tmp_path):
+def test_miss_is_shown_with_expected_pages(tmp_path, monkeypatch):
+    # С моделью релевантности G17 отвечен; промах прежнего точного пути показывает, как страница выводит промах.
+    monkeypatch.setenv("DIGITAL_MECHANIC_RELEVANCE", "off")
     with TestClient(create_app(db_path=tmp_path / "s.sqlite3")) as client:
         rows = client.get("/api/quality/run", params={"split": "holdout"}).json()["splits"][0]["rows"]
     miss = next(row for row in rows if row["case_id"] == "G17")

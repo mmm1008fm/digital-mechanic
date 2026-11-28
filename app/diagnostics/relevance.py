@@ -75,12 +75,27 @@ def scorer():
         return None
 
 
+def switched_off() -> bool:
+    """DIGITAL_MECHANIC_RELEVANCE=off возвращает прежний путь: совпадение всех слов вопроса в одной выдержке."""
+    return os.environ.get("DIGITAL_MECHANIC_RELEVANCE", "on").strip().casefold() in {"off", "0", "false", "no"}
+
+
+def active():
+    """Готовая модель релевантности или None: выключена, не установлена или не прогрелась."""
+    if switched_off():
+        return None
+    model = scorer()
+    if model is None or getattr(model, "disabled", False):
+        return None
+    return model
+
+
 def startup() -> dict[str, str | float]:
     """Подготовить локальный ответчик до ASGI ready, без установки моделей."""
     mode = os.environ.get("DIGITAL_MECHANIC_RERANKER_STARTUP", "auto")
     if mode not in {"auto", "required", "off"}:
         raise ValueError("DIGITAL_MECHANIC_RERANKER_STARTUP: допустимы auto, required, off")
-    if mode == "off":
+    if mode == "off" or switched_off():
         return {"status": "disabled", "seconds": 0.0}
     started = time.perf_counter()
     model = scorer()

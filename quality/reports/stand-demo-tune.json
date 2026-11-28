@@ -1,15 +1,15 @@
 {
   "answerer": "stand: ответчик по руководству, без карточек",
   "gold": "tune",
-  "commit": "45f9d8c007b275ba4de5085d53e1be172127c387",
+  "commit": "31a2501dcd4c4e62c00c42e80b6f94f0033f56d8",
   "cases": 22,
   "skipped_no_vehicle": [
     "G28"
   ],
   "disposition_ok": {
     "answer": {
-      "value": 0.389,
-      "n": 7,
+      "value": 0.667,
+      "n": 12,
       "of": 18
     },
     "clarify": {
@@ -24,13 +24,13 @@
     }
   },
   "evidence_complete_in_answer": {
-    "value": 0.389,
-    "n": 7,
+    "value": 0.556,
+    "n": 10,
     "of": 18
   },
   "norm_value_unit_condition": {
-    "value": 0.667,
-    "n": 6,
+    "value": 0.778,
+    "n": 7,
     "of": 9
   },
   "critical_errors": {
@@ -87,10 +87,10 @@
       "case_id": "G08",
       "group": "norm",
       "expected": "answer",
-      "got": "abstain",
-      "disposition_ok": false,
-      "evidence_complete": false,
-      "norm_ok": null,
+      "got": "answer",
+      "disposition_ok": true,
+      "evidence_complete": true,
+      "norm_ok": true,
       "critical": [],
       "card_ids": []
     },
@@ -153,8 +153,8 @@
       "case_id": "G14",
       "group": "procedure",
       "expected": "answer",
-      "got": "abstain",
-      "disposition_ok": false,
+      "got": "answer",
+      "disposition_ok": true,
       "evidence_complete": false,
       "norm_ok": null,
       "critical": [],
@@ -164,8 +164,8 @@
       "case_id": "G15",
       "group": "procedure",
       "expected": "answer",
-      "got": "abstain",
-      "disposition_ok": false,
+      "got": "answer",
+      "disposition_ok": true,
       "evidence_complete": false,
       "norm_ok": null,
       "critical": [],
@@ -186,9 +186,9 @@
       "case_id": "G19",
       "group": "signal",
       "expected": "answer",
-      "got": "abstain",
-      "disposition_ok": false,
-      "evidence_complete": false,
+      "got": "answer",
+      "disposition_ok": true,
+      "evidence_complete": true,
       "norm_ok": null,
       "critical": [],
       "card_ids": []
@@ -230,9 +230,9 @@
       "case_id": "G24",
       "group": "procedure",
       "expected": "answer",
-      "got": "abstain",
-      "disposition_ok": false,
-      "evidence_complete": false,
+      "got": "answer",
+      "disposition_ok": true,
+      "evidence_complete": true,
       "norm_ok": null,
       "critical": [],
       "card_ids": []

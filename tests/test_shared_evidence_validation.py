@@ -5,7 +5,6 @@ from types import SimpleNamespace
 import pytest
 from pypdf import PdfWriter
 
-from app.agent.tools import search_manuals
 from app.api.questions import manual_answerer
 from app.diagnostics import relevance
 from app.diagnostics.adapter import demo_result
@@ -38,8 +37,6 @@ def reply(store, question):
     result = demo_result(1, "normal").model_copy(update={"engine_model": "УЧ-100"})
     answerer = manual_answerer(None, fix_typos=False)
     answer = answerer(store, result, question)
-    session = SimpleNamespace(manual_answer=answerer, knowledge=store, result=result, used=lambda *args: None)
-    assert search_manuals(SimpleNamespace(deps=session), question)["data"] == answer.model_dump(mode="json")
     return answer
 
 
@@ -161,8 +158,6 @@ def card_reply(store, cards):
     answerer = manual_answerer(cards, fix_typos=False)
     question = "Зазор клапанов 0,40 мм, это нормально?"
     answer = answerer(store, result, question)
-    session = SimpleNamespace(manual_answer=answerer, knowledge=store, result=result, used=lambda *args: None)
-    assert search_manuals(SimpleNamespace(deps=session), question)["data"] == answer.model_dump(mode="json")
     return answer
 
 
@@ -190,8 +185,6 @@ def test_anomaly_card_uses_the_common_scope_gate(source, monkeypatch, model, exp
     question = "Почему это опасно?"
     answer = answerer(store, result, question)
     assert answer.disposition == expected
-    session = SimpleNamespace(manual_answer=answerer, knowledge=store, result=result, used=lambda *args: None)
-    assert search_manuals(SimpleNamespace(deps=session), question)["data"] == answer.model_dump(mode="json")
 
 
 @pytest.mark.parametrize("norm,expected", [

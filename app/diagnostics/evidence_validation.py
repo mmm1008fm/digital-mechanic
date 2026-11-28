@@ -240,6 +240,19 @@ def support_block(block, row, quote):
     return m.Block(hit, quote, quote, quote, row["ordinal"], False)
 
 
+def engine_scope(rows, position: int, model: str, foreign) -> bool:
+    """Область наследуется от последней явной шапки с обозначением модели,
+    включая шапку в середине страницы и на предыдущей странице."""
+    for row in reversed(rows[:position + 1]):
+        if heading(row):
+            if foreign(model, row["text"]):
+                return False
+            brand = re.match(r"[^\W\d]+", model)
+            if brand and re.search(rf"\b{re.escape(brand[0])}\s*[-–−]\s*\d", row["text"], re.I):
+                break
+    return True
+
+
 def validate(store, model: str, question: str, block, foreign, *, require_measure=True):
     """Один этап после любого способа поиска. Возвращает цитаты с реальными страницами."""
     rows = store.fragments(block.hit.document_id, block.hit.revision)
@@ -248,15 +261,8 @@ def validate(store, model: str, question: str, block, foreign, *, require_measur
             or not qualification_scope(question, rows[:position + 1])):
         return []
     anchor = rows[position]
-    # Область наследуется от последней явной шапки с обозначением модели,
-    # включая шапку в середине страницы и на предыдущей странице.
-    for row in reversed(rows[:position + 1]):
-        if heading(row):
-            if foreign(model, row["text"]):
-                return []
-            brand = re.match(r"[^\W\d]+", model)
-            if brand and re.search(rf"\b{re.escape(brand[0])}\s*[-–−]\s*\d", row["text"], re.I):
-                break
+    if not engine_scope(rows, position, model, foreign):
+        return []
     if (not a.compatible(question, block.statement, block.quote, require_measure=require_measure)[0]
             or not local_modifiers(question, block.statement)):
         return []

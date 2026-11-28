@@ -204,7 +204,7 @@ def test_spelling_keeps_known_russian_verb_without_changing_later_fix(monkeypatc
     monkeypatch.setattr(api, "correct_question", lambda *args: (
         "Сколько масла слить в двигатле?", [("лить", "слить")]))
     monkeypatch.setattr(api, "measured_verdict", lambda *args: None)
-    def capture(store, result, question, compose):
+    def capture(store, result, question, compose, **options):
         observed.append(question)
         return Answer(result_id="synthetic", disposition="abstain", message="Нет данных.", claims=[], citations=[])
     monkeypatch.setattr(api, "answer_question", capture)

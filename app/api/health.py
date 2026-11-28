@@ -126,6 +126,14 @@ def toir_outcome(env: Mapping[str, str], client: httpx2.Client) -> Outcome:
 
 
 def llm_outcome(env: Mapping[str, str]) -> Outcome:
+    # Чат подключается двумя способами (app/agent/settings.py): Anthropic по ключу или любая модель с OpenAI-совместимым API.
+    from app.agent.settings import DEFAULT_ANTHROPIC_MODEL, provider_from_env
+
+    if provider_from_env(env) == "anthropic":
+        name = env.get("DIGITAL_MECHANIC_LLM_MODEL", "").strip() or DEFAULT_ANTHROPIC_MODEL
+        if env.get("ANTHROPIC_API_KEY", "").strip():
+            return "ok", f"Модель настроена: {name} (Anthropic)."
+        return "not_configured", f"Выбрана модель {name} (Anthropic), но ключ ANTHROPIC_API_KEY не задан."
     missing = [name for name in LLM_VARIABLES if not env.get(name, "").strip()]
     if missing:
         return "not_configured", f"Модель не настроена: нет {', '.join(missing)}."
