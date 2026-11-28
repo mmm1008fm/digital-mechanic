@@ -174,7 +174,7 @@ with sync_playwright() as p:
     # Невысокий экран ноутбука: схема в панели не обрезается.
     page = browser.new_page(viewport={"width": 1280, "height": 720})
     page.goto(BASE + "/")
-    page.wait_for_selector("#p3d .e3d-view canvas", timeout=20000)
+    page.wait_for_selector("#p3d-flat", timeout=20000)
     page.click("#p3d-flat")
     page.wait_for_selector("#hero .engine-dot", timeout=20000)
     time.sleep(0.5)
