@@ -91,3 +91,7 @@ body.uni.car #uni-action .button { width: 100%; justify-content: center; box-siz
   body.uni.car[data-route="home"] #scr-ask { flex: 1; display: flex; flex-direction: column; }
   body.uni.car[data-route="home"] #scr-ask .ask.chat2 { flex: 1; }
 }
+@media (max-width: 1099px) {
+  body.uni .uni-chat-head #vehicle-pick { flex: 2 1 0; }
+  body.uni .uni-chat-head #session-pick { flex: 1 1 0; }
+}
