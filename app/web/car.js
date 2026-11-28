@@ -91,6 +91,8 @@
     // Клик мимо окна (по затемнению) закрывает его.
     dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
     dlg.addEventListener("close", () => {
+      // Схема плавно возвращается к обычному виду.
+      document.querySelectorAll(".engine-wrap.zoomed").forEach((w) => { w.classList.remove("zoomed"); w.style.transform = ""; });
       document.documentElement.classList.remove("dialog-open");
       document.querySelectorAll(".engine-dot[aria-expanded='true']").forEach((b) => {
         b.setAttribute("aria-expanded", "false");
@@ -103,6 +105,8 @@
     window.addEventListener("popstate", () => { if (dlg.open) dlg.close(); });
     return dlg;
   }
+
+  const ZOOM_MS = 450;
 
   function openPartCard(wrap, button, part) {
     const dlg = partDialog();
@@ -126,9 +130,19 @@
     body.scrollTop = 0;
     document.querySelectorAll(".engine-dot").forEach((b) => b.setAttribute("aria-expanded", "false"));
     button.setAttribute("aria-expanded", "true");
-    if (!dlg.open) dlg.showModal();
-    document.documentElement.classList.add("dialog-open");
-    dlg.querySelector(".engine-card-x").focus({ preventScroll: true });
+    const reveal = () => {
+      if (button.getAttribute("aria-expanded") !== "true") return;
+      if (!dlg.open) dlg.showModal();
+      document.documentElement.classList.add("dialog-open");
+      dlg.querySelector(".engine-card-x").focus({ preventScroll: true });
+    };
+    // Схема приближается к узлу, потом открывается карточка. При «уменьшить движение» карточка открывается сразу.
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (still || dlg.open) { reveal(); return; }
+    wrap.style.transformOrigin = `${button.style.left} ${button.style.top}`;
+    wrap.classList.add("zoomed");
+    wrap.style.transform = "scale(1.9)";
+    setTimeout(reveal, ZOOM_MS);
   }
 
   const names = (active) => {

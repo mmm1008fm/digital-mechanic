@@ -691,3 +691,13 @@ html.dialog-open, html.dialog-open body { overflow: hidden; }
 @media (max-width: 1099px) { .car #hist-chart { margin-left: 0; margin-right: 0; } }
 .car .hist-label { margin-top: 16px; }
 .car #nodes-value { white-space: nowrap; }
+
+/* Приближение схемы к узлу перед карточкой: 450 мс, без рывка; рамка рисунка обрезает увеличенную схему. */
+.car .hero, .car .topview { overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .car .engine-wrap { transition: transform 450ms cubic-bezier(0.2, 0, 0, 1); will-change: transform; }
+}
+.car .engine-wrap.zoomed .engine-dot::after { animation: none; }
+.car .engine-dot { transition: transform 450ms cubic-bezier(0.2, 0, 0, 1); }
+.car .engine-wrap.zoomed .engine-dot { transform: scale(0.6); }
+@media (prefers-reduced-motion: reduce) { .car .engine-dot { transition: none; } }
