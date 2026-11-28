@@ -338,9 +338,11 @@
 
   // ---------- Экраны с адресом: #/result, #/nodes, #/history, #/chat, #/order, #/manual ----------
   // ?view=all показывает все экраны одной страницей (обзор и сквозные проверки сценариев).
-  const SCREENS = { result: "scr-result", nodes: "scr-nodes", history: "scr-history", chat: "scr-ask", order: "scr-order", manual: "scr-result" };
-  const PILL = { home: "home", nodes: "nodes", history: "history", chat: "ask" };
+  const SCREENS = { result: "scr-result", nodes: "scr-nodes", history: "scr-history", chat: "scr-ask", order: "scr-order", manual: "scr-result", more: "scr-more" };
+  const PILL = { home: "home", nodes: "nodes", history: "history", chat: "ask", more: "more" };
   const ALL = new URLSearchParams(location.search).get("view") === "all";
+  // Простой вид (по умолчанию): главный экран — чат, остальное в «Ещё». Полный вид: ?full=1. Ничего не удалено, только спрятано.
+  const SIMPLE = !ALL && new URLSearchParams(location.search).get("full") !== "1";
 
   function currentRoute() {
     const match = location.hash.match(/^#\/(\w+)/);
@@ -410,6 +412,11 @@
     const observer = new MutationObserver(schedule);
     targets.forEach((t) => observer.observe(t, { childList: true, subtree: true }));
     if (ALL) document.body.classList.add("all");
+    if (SIMPLE) {
+      document.body.classList.add("simple");
+      // В простом виде чат открыт на главном: «#/chat» и «#/» показывают одно и то же.
+      PILL.chat = "home";
+    }
     // Ссылка со страницы парка (?vehicle=…&session=…) открывает сразу заключение.
     const params = new URLSearchParams(location.search);
     if (!ALL && !location.hash && params.get("vehicle") && params.get("session")) history.replaceState(null, "", "#/result");

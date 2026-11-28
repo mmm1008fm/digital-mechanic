@@ -53,10 +53,9 @@ with sync_playwright() as p:
         page.locator("[data-vehicle=CRITICAL] >> text=Открыть заключение").click()
         page.wait_for_selector(".status-anomaly")
         check(page.input_value("#vehicle") == "CRITICAL" and page.input_value("#session") == "CRITICAL-2", f"{tag} ссылка открыла нужную машину и сеанс")
-        # Экраны как в приложении: на телефоне из заключения назад на машину, там круглая кнопка «Парк».
-        if page.locator("#scr-result .icon-btn.square").is_visible() and not page.locator(".pick-all").is_visible():
-            page.click("#scr-result .icon-btn.square")
-        page.click(".pick-all")
+        # В простом виде парк открывается из пункта «Ещё».
+        page.evaluate("location.hash = '#/more'")
+        page.click('#scr-more .row[href="fleet.html"]')
         page.wait_for_selector("#fleet-items .quality-row")
         check(page.url.endswith("/fleet.html"), f"{tag} с экрана механика есть путь обратно в парк")
         page.close()

@@ -29,6 +29,7 @@
             <select id="session" class="pick-select" disabled aria-label="Выбрать проверку"><option>Сначала выберите машину</option></select>
           </label>
           <a class="pick-all" href="fleet.html">Все машины парка</a>
+          <a class="pick-all simple-only more-link" href="#/more">Ещё: заключение, заявка, история</a>
         </div>
       </header>
       <p class="screen-lead" id="home-lead">Итог проверки двигателя по записи звука. Откройте заключение: там сказано, что проверить и где это в руководстве.</p>
@@ -106,6 +107,19 @@
         </section>
       </section>
 
+      <section class="screen" id="scr-more" aria-labelledby="more-title">
+        <div class="screen-head"><a class="icon-btn square" href="#/" aria-label="К чату"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h2 id="more-title">Ещё</h2><span class="icon-btn ghost" aria-hidden="true"></span></div>
+        <ul class="rows more-rows" aria-label="Другие экраны">
+          <li><a class="row" href="#/result"><span class="row-text"><span class="row-title">Заключение</span><span class="row-sub">Что услышала диагностика и что проверить</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>
+          <li><a class="row" href="#/nodes"><span class="row-text"><span class="row-title">Двигатель</span><span class="row-sub">Схема с отмеченными узлами и объёмный вид</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>
+          <li><a class="row" href="#/order"><span class="row-text"><span class="row-title">Заявка в ТОиР</span><span class="row-sub">Черновик и отправка после подтверждения</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>
+          <li><a class="row" href="#/history"><span class="row-text"><span class="row-title">История проверок</span><span class="row-sub">Как менялся звук двигателя</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>
+          <li><a class="row" href="fleet.html"><span class="row-text"><span class="row-title">Все машины парка</span><span class="row-sub">Сводка для главного механика</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>
+          <li><a class="row" href="quality.html"><span class="row-text"><span class="row-title">Проверка качества ответов</span><span class="row-sub">Прогон вопросов с известным ответом</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>
+          <li><a class="row" href="?full=1"><span class="row-text"><span class="row-title">Полный вид</span><span class="row-sub">Все разделы и подробности на главном экране</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>
+        </ul>
+      </section>
+
       <footer class="meta">
         <details class="facts-fold"><summary>О расчёте</summary>
         <dl id="context-facts" class="facts" hidden>
@@ -114,16 +128,17 @@
           <div><dt>Версия модели ML</dt><dd id="fact-ml"></dd></div>
         </dl></details>
         <p class="hint"><span id="demo-note" hidden>Данные учебные. </span>Заявка уходит в ТОиР только после вашего подтверждения.</p>
-        <nav class="footer-link" aria-label="Другие экраны"><a href="quality.html">Проверка качества ответов</a></nav>
+        <nav class="footer-link" aria-label="Другие экраны"><a href="quality.html">Проверка качества ответов</a><a href="./" class="full-back">Простой вид: чат на главном</a></nav>
       </footer>
     </main>
   </div>
 
   <nav class="pill" aria-label="Разделы экрана">
-    <a href="#/" data-pill="home" aria-label="Машина"><svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>Машина</span></a>
-    <a href="#/nodes" data-pill="nodes" aria-label="Узлы и ошибки"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="13" height="10" rx="2"/><path d="M17 10h3v4h-3M8 7V4h5v3M7 17v3M14 17v3"/></svg><span>Узлы</span></a>
-    <a href="#/history" data-pill="history" aria-label="История проверок"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h18M5 16l4-6 4 3 6-8"/></svg><span>История</span></a>
-    <a href="#/chat" data-pill="ask" aria-label="Чат механика"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Чат</span></a>
+    <a href="#/" data-pill="home" aria-label="Машина"><svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span class="full-only">Машина</span><span class="simple-only">Чат</span></a>
+    <a href="#/nodes" data-pill="nodes" aria-label="Узлы и ошибки"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="13" height="10" rx="2"/><path d="M17 10h3v4h-3M8 7V4h5v3M7 17v3M14 17v3"/></svg><span class="full-only">Узлы</span><span class="simple-only">Двигатель</span></a>
+    <a href="#/history" data-pill="history" class="full-only" aria-label="История проверок"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h18M5 16l4-6 4 3 6-8"/></svg><span>История</span></a>
+    <a href="#/chat" data-pill="ask" class="full-only" aria-label="Чат механика"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Чат</span></a>
+    <a href="#/more" data-pill="more" class="simple-only" aria-label="Ещё: заключение, заявка, история, парк"><svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span>Ещё</span></a>
   </nav>
 
   <section id="sheet" class="sheet" hidden aria-label="Лист дефектовки для печати"></section>
