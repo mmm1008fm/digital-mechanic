@@ -233,6 +233,8 @@
     document.querySelectorAll(".quick-btn").forEach((b) => b.classList.toggle("lead", b.dataset.go === lead));
 
     // Отличие от нормы числом от 0 до 1, как на «Истории», чтобы не путать с процентом уверенности.
+    // Фон чата по исходу: норма, отклонение, сбой записи или неизвестное качество.
+    document.body.dataset.tone = !view ? "" : view.state === "normal" ? "ok" : view.state === "anomaly" ? "warn" : "muted";
     $("nodes-value").textContent = d ? num(d.anomaly_score) : "—";
     $("nodes-line").textContent = d
       ? `Модель уверена в выводе на ${pct(d.confidence)}.`
@@ -338,9 +340,14 @@
 
   // ---------- Экраны с адресом: #/result, #/nodes, #/history, #/chat, #/order, #/manual ----------
   // ?view=all показывает все экраны одной страницей (обзор и сквозные проверки сценариев).
-  const SCREENS = { result: "scr-result", nodes: "scr-nodes", history: "scr-history", chat: "scr-ask", order: "scr-order", manual: "scr-result" };
-  const PILL = { home: "home", nodes: "nodes", history: "history", chat: "ask" };
+  const SCREENS = { result: "scr-result", nodes: "scr-nodes", history: "scr-history", chat: "scr-ask", order: "scr-order", manual: "scr-result", more: "scr-more" };
+  const PILL = { home: "home", nodes: "nodes", history: "history", chat: "ask", more: "more" };
   const ALL = new URLSearchParams(location.search).get("view") === "all";
+  // Простой вид (по умолчанию): главный экран — чат, остальное в «Ещё». Полный вид: ?full=1. Ничего не удалено, только спрятано.
+  // Единый экран (по умолчанию): чат слева, панель справа. Прежние виды остаются: ?simple=1 и ?full=1.
+  const QUERY = new URLSearchParams(location.search);
+  const SIMPLE = !ALL && QUERY.get("simple") === "1";
+  const UNI = !ALL && !SIMPLE && QUERY.get("full") !== "1";
 
   function currentRoute() {
     const match = location.hash.match(/^#\/(\w+)/);
@@ -410,6 +417,28 @@
     const observer = new MutationObserver(schedule);
     targets.forEach((t) => observer.observe(t, { childList: true, subtree: true }));
     if (ALL) document.body.classList.add("all");
+    if (UNI) {
+      document.body.classList.add("uni");
+      PILL.chat = "home";
+      // Выбор машины и проверки переезжает в шапку чата.
+      $("uni-chat-head").append($("vehicle-value"), $("vehicle-pick"), $("session-pick"));
+      // На телефоне панель под шапкой показывает статус и схему; строки и действие раскрываются кнопкой «Подробнее».
+      const more = $("uni-more");
+      more.addEventListener("click", () => {
+        const open = document.body.classList.toggle("uni-open");
+        more.setAttribute("aria-expanded", String(open));
+        more.textContent = open ? "Свернуть" : "Подробнее";
+      });
+      $("uni-3d").addEventListener("click", () => {
+        open("nodes");
+        setTimeout(() => { const b = document.querySelector("#scr-nodes .e3d-toggle"); if (b && b.getAttribute("aria-pressed") !== "true") b.click(); }, 150);
+      });
+    }
+    if (SIMPLE) {
+      document.body.classList.add("simple");
+      // В простом виде чат открыт на главном: «#/chat» и «#/» показывают одно и то же.
+      PILL.chat = "home";
+    }
     // Ссылка со страницы парка (?vehicle=…&session=…) открывает сразу заключение.
     const params = new URLSearchParams(location.search);
     if (!ALL && !location.hash && params.get("vehicle") && params.get("session")) history.replaceState(null, "", "#/result");

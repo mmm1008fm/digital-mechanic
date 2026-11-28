@@ -1,0 +1,149 @@
+"use strict";
+// Вердикт человеческим языком первой репликой чата (единый экран, body.uni).
+// Слова причин, проверок и риска берутся из выдержек руководства дословно: убираются только
+// номера пунктов, служебные вступления и коды признаков.
+(function () {
+  const CODE = /\b(?:[A-Z][A-Z0-9]*_[A-Z0-9_]+|[A-Z]\d{2,})\b/g;
+
+  const upperFirst = (text) => (text ? text.charAt(0).toUpperCase() + text.slice(1) : text);
+  const lowerFirst = (text) => (text ? text.charAt(0).toLowerCase() + text.slice(1) : text);
+  const dot = (text) => (/[.!?…]$/.test(text) ? text : text + ".");
+
+  // «2.2. Текст» → «Текст», коды вида DEMO_… и F01 заменяются словами.
+  function clean(text) {
+    let out = String(text || "").replace(/\s+/g, " ").trim();
+    out = out.replace(/^(?:п\.\s*)?\d+(?:\.\d+)*[.)]\s+/i, "");
+    out = out.replace(new RegExp("^При (?:сигнале|коде|признаке|ошибке) " + CODE.source + ",?\\s+", ""), "");
+    out = out.replace(new RegExp("(сигнал[а-я]*|код[а-я]*|признак[а-я]*) " + CODE.source, "g"), "этом признаке");
+    out = out.replace(CODE, "этом признаке");
+    return dot(upperFirst(out.trim()));
+  }
+
+  const firstSentence = (text) => {
+    const found = /^.*?[.!?…](?=\s|$)/.exec(text);
+    return found ? found[0] : text;
+  };
+
+  function plainVerdict(view) {
+    const verdict = { tone: "muted", title: "", what: "", todo: [], risk: "" };
+    if (!view) return verdict;
+    const diagnostic = view.diagnostic || {};
+    const claims = (view.assessment && view.assessment.claims) || [];
+    const of = (kind) => claims.filter((claim) => claim.kind === kind && claim.text).map((claim) => clean(claim.text));
+
+    if (view.state === "normal") {
+      verdict.tone = "ok";
+      verdict.title = "Двигатель звучит нормально.";
+      verdict.todo = [
+        "Продолжайте эксплуатацию, следующая проверка по графику ТО.",
+        "Если слышите посторонний шум, запишите двигатель повторно.",
+      ];
+      return verdict;
+    }
+    if (view.state === "anomaly") {
+      verdict.tone = "warn";
+      verdict.title = "Звук двигателя отличается от нормы. Это повод проверить, а не подтверждённая поломка.";
+      if (typeof diagnostic.confidence === "number") {
+        verdict.title += ` Модель уверена на ${Math.round(diagnostic.confidence * 100)} %.`;
+      }
+      const cause = of("cause")[0];
+      if (cause) {
+        // «Вероятные причины повторяющегося стука: …» → «Скорее всего: …».
+        const lead = /^[^:.]{0,80}причин[^:.]{0,80}:\s*(.+)$/i.exec(cause);
+        verdict.what = "Скорее всего: " + lowerFirst(lead ? lead[1] : cause);
+      }
+      verdict.todo = of("check").slice(0, 2);
+      if (!verdict.todo.length) verdict.todo = ["Проверьте двигатель по руководству, решение остаётся за механиком."];
+      const risks = of("risk").map((text) => upperFirst(text.replace(/^Риск:\s*/i, "")));
+      // Сначала риск, который требует действия (остановить двигатель), иначе первый по порядку.
+      const urgent = risks.find((text) => /останов|запрещ|не продолжайте|немедленно/i.test(text));
+      verdict.risk = firstSentence(urgent || risks[0] || "");
+      return verdict;
+    }
+    if (view.state === "retry_recording") {
+      verdict.title = "Запись не получилась, вывода о двигателе нет.";
+      verdict.todo = [
+        "Запишите двигатель заново в той же точке, без постороннего шума.",
+        "Загрузите новую запись, результат появится в списке проверок.",
+      ];
+      return verdict;
+    }
+    verdict.title = "Качество записи не подтверждено, вывода о двигателе нет.";
+    verdict.todo = ["Проверьте качество записи вручную или запишите двигатель повторно."];
+    return verdict;
+  }
+  window.plainVerdict = plainVerdict;
+
+  function make(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  function buildTurn(view) {
+    const verdict = plainVerdict(view);
+    const turn = make("article", "chat-turn verdict-turn");
+    turn.dataset.tone = verdict.tone;
+    turn.dataset.result = (view.diagnostic && view.diagnostic.result_id) || "";
+    const bubble = make("div", "bubble-bot");
+    bubble.append(make("p", "bubble-line verdict-title", verdict.title));
+    if (verdict.what) {
+      const what = make("p", "bubble-line verdict-what");
+      what.append(make("span", "verdict-label", "Что не так: "), lowerFirst(verdict.what).replace(/^скорее всего: /, "скорее всего, "));
+      bubble.append(what);
+    }
+    if (verdict.todo.length) {
+      bubble.append(make("p", "bubble-line verdict-label verdict-todo-label", "Что сделать:"));
+      const list = make("ol", "verdict-todo");
+      verdict.todo.forEach((text) => list.append(make("li", "", text)));
+      bubble.append(list);
+    }
+    if (verdict.risk) {
+      const risk = make("p", "bubble-line verdict-risk");
+      risk.append(make("span", "verdict-label", "Важно: "), lowerFirst(verdict.risk));
+      bubble.append(risk);
+    }
+    const actions = make("div", "verdict-actions");
+    const more = make("a", "button verdict-more", "Заключение подробно");
+    more.href = "#/result";
+    actions.append(more);
+    if (view.state === "anomaly") {
+      const order = make("a", "button verdict-order", "Перейти к заявке");
+      order.href = "#/order";
+      actions.append(order);
+    }
+    bubble.append(actions);
+    turn.append(bubble);
+    return turn;
+  }
+
+  function sync() {
+    if (!document.body.classList.contains("uni")) return;
+    const answers = document.getElementById("answers");
+    if (!answers) return;
+    const view = typeof state !== "undefined" ? state.view : null;
+    const existing = answers.querySelector(":scope > .verdict-turn");
+    if (!view || !view.diagnostic) {
+      if (existing) existing.remove();
+      if (document.body.dataset.tone) delete document.body.dataset.tone;
+      return;
+    }
+    const resultId = view.diagnostic.result_id || "";
+    // Уже на месте и от этой же проверки: ничего не меняем, иначе наблюдатель зациклится.
+    if (existing && existing.dataset.result === resultId && answers.firstElementChild === existing) return;
+    if (existing) existing.remove();
+    const turn = buildTurn(view);
+    answers.prepend(turn);
+    if (document.body.dataset.tone !== turn.dataset.tone) document.body.dataset.tone = turn.dataset.tone;
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const observer = new MutationObserver(sync);
+    ["answers", "result-body"].forEach((id) => {
+      const target = document.getElementById(id);
+      if (target) observer.observe(target, { childList: true });
+    });
+    sync();
+  });
+})();

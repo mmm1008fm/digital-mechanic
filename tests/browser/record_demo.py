@@ -1,9 +1,11 @@
-"""Запись запасного ролика показа: сценарий docs/demo.md с подписями шагов.
+"""Запись запасного ролика показа одним проходом, без склеек: экраны стенда с подписями шагов.
 
-Нужен сервер с пустой базой. Ролик пишется в формате WebM в указанный каталог.
+Нужен сервер с пустой базой. Ролик пишется в формате WebM в указанный каталог, длительность около двух минут.
 
     DIGITAL_MECHANIC_DB=/tmp/dm/dm.sqlite3 uv run --locked uvicorn app.main:app --port 8000
     uv run --with playwright python tests/browser/record_demo.py http://127.0.0.1:8000 /tmp/demo-video
+
+Третий аргумент, если задан, заменяет подпись про данные в первом и последнем кадре.
 """
 
 import sys
@@ -13,7 +15,8 @@ from playwright.sync_api import sync_playwright
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8000"
 OUT = Path(sys.argv[2] if len(sys.argv) > 2 else "demo-video")
-PAUSE = 2600
+DATA_NOTE = sys.argv[3] if len(sys.argv) > 3 else "Данные учебные."
+PAUSE = 2800
 
 CAPTION = """
 (text) => {
@@ -21,11 +24,14 @@ CAPTION = """
   if (!box) {
     box = document.createElement('div');
     box.id = 'demo-caption';
-    box.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);max-width:1000px;'
-      + 'background:rgba(20,30,26,.94);color:#fff;font:600 20px/1.35 Arial,sans-serif;padding:12px 20px;'
-      + 'border-radius:12px;z-index:9999;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.35);pointer-events:none';
+    box.style.cssText = 'position:fixed;left:33%;bottom:132px;transform:translateX(-50%);width:max-content;max-width:760px;'
+      + 'background:#111;color:#fff;font:600 20px/1.35 Arial,sans-serif;padding:10px 18px;'
+      + 'border-radius:12px;z-index:2147483647;text-align:center;pointer-events:none';
     document.body.append(box);
   }
+  // Подпись остаётся поверх открытого окна узла: окно живёт в верхнем слое браузера.
+  const dialog = document.querySelector('dialog[open]');
+  (dialog || document.body).append(box);
   box.textContent = text;
 }
 """
@@ -36,22 +42,24 @@ def say(page, text, pause=PAUSE):
     page.wait_for_timeout(pause)
 
 
+def go(page, route):
+    page.evaluate(f"location.hash = '{route}'")
+    page.wait_for_timeout(700)
+
+
 def show(page, selector):
     page.locator(selector).first.scroll_into_view_if_needed()
     page.wait_for_timeout(500)
 
 
-def ask(page, text, by_chip=False):
+def ask(page, text):
     before = page.locator("#answers .answer").count()
-    show(page, "#ask-panel")
-    if by_chip:
-        page.locator("#hints .hint-chip", has_text=text).first.click()
-    else:
-        page.locator("#question").type(text, delay=45)
-        page.wait_for_timeout(400)
-        page.click("#ask-form button[type=submit]")
-    page.wait_for_function(f"document.querySelectorAll('#answers .answer').length > {before}")
-    show(page, "#answers .answer")
+    page.locator("#question").type(text, delay=35)
+    page.wait_for_timeout(300)
+    page.click("#ask-form button[type=submit]")
+    page.wait_for_function(f"document.querySelectorAll('#answers .answer').length > {before}", timeout=60000)
+    page.locator("#answers .answer").last.scroll_into_view_if_needed()
+    page.wait_for_timeout(500)
 
 
 with sync_playwright() as p:
@@ -61,60 +69,82 @@ with sync_playwright() as p:
         color_scheme="light",
     )
     page = context.new_page()
-    page.goto(BASE + "/")
+    page.goto(BASE + "/#/")
     page.wait_for_selector("#session:not([disabled])")
-    say(page, "Цифровой механик: разбор акустической диагностики двигателя. Данные учебные.", 3200)
+    page.wait_for_selector("#hero .engine-dot")
+    say(page, f"Цифровой механик: разбор акустической диагностики двигателя. {DATA_NOTE}", 3400)
+    say(page, "Один экран: слева чат помощника, справа статус проверки, схема двигателя и подробности.", 3400)
+    say(page, "Фон чата и первая реплика сразу говорят исход: что не так и что сделать, простыми словами.", 3800)
+
+    page.locator("#hero .engine-dot").first.click()
+    page.wait_for_selector("#part-dialog[open]")
+    say(page, "Красная точка на узле из вероятных причин: что это, в чём может быть проблема, что делать.", 4200)
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(500)
 
     page.select_option("#session", "demo-session-001")
-    page.wait_for_selector(".status-normal")
-    say(page, "Сеанс без отклонений: понятный статус, заявка не предлагается.")
-
+    page.wait_for_function("document.body.dataset.tone === 'ok'")
+    say(page, "Проверка без отклонений: зелёный фон, понятный статус, заявка не предлагается.", 3200)
     page.select_option("#session", "demo-session-003")
-    page.wait_for_selector(".status-retry")
-    say(page, "Сбой записи: заключения о двигателе нет, вопросы и заявка закрыты. Только «повторите запись».", 3400)
-
+    page.wait_for_function("document.body.dataset.tone === 'muted'")
+    say(page, "Сбой записи: вывода о двигателе нет, кнопка одна — как повторить запись.", 3600)
     page.select_option("#session", "demo-session-002")
-    page.wait_for_selector(".status-anomaly")
-    page.wait_for_selector("#hints .hint-chip")
-    say(page, "Отклонение: наблюдение диагностики отдельно, это кандидат, а не подтверждённый дефект.", 3200)
-    show(page, ".claim >> nth=1")
-    say(page, "Причины и проверки — дословные выдержки из руководства этого двигателя, каждая со страницей.", 3600)
+    page.wait_for_function("document.body.dataset.tone === 'warn'")
+    say(page, "Отклонение: это кандидат на неисправность, а не подтверждённый дефект.", 3000)
 
-    ask(page, "Какой зазор впускного клапана?", by_chip=True)
-    say(page, "Готовый вопрос одним нажатием. Ответ — строка таблицы с единицей и условием.", 3000)
-    page.locator("#answers .answer .page-toggle").first.click()
-    page.locator("#answers .answer .page-view table").first.wait_for()
-    show(page, "#answers .answer .page-view")
-    say(page, "Страница руководства прямо под ответом: таблица целиком, нужная строка подсвечена.", 3800)
+    go(page, "#/result")
+    page.wait_for_selector("#scr-result .citation")
+    show(page, "#scr-result .citation")
+    say(page, "Риски, причины и проверки — дословные выдержки из руководства этого двигателя, со страницей.", 3600)
+    page.locator("#scr-result .page-toggle").first.click()
+    page.locator("#scr-result .page-view").first.wait_for()
+    show(page, "#scr-result .page-view")
+    say(page, "Страница руководства открывается прямо под выдержкой, нужное место подсвечено.", 3600)
 
-    ask(page, "Зазор впускного клапана 0,45 мм, это нормально?", by_chip=True)
-    say(page, "Механик называет измеренное значение. Сервер сравнивает его с допуском: выше на 0,15 мм.", 4200)
+    go(page, "#/")
+    page.wait_for_selector("#question:not([disabled])")
+    say(page, "Чат помощника на главном экране: вопрос своими словами, можно голосом.", 2400)
+    ask(page, "Какой зазор впускного клапана?")
+    say(page, "Ответ короткой фразой: число, единица, условие. Ниже строка с номером страницы руководства.", 3200)
+    say(page, "Под ответом значки источников: руководство и страница, по нажатию открывается PDF.", 3400)
+    ask(page, "Зазор впускного клапана 0,45 мм, это нормально?")
+    say(page, "Механик называет свой замер. Он сравнивается с допуском из руководства.", 4000)
+    ask(page, "какой зозор выпускнова клапона")
+    say(page, "Опечатки с телефона не мешают.", 3000)
+    ask(page, "Какой ресурс турбокомпрессора до капремонта?")
+    say(page, "Источника в руководстве нет — помощник отказывает и не подставляет число от себя.", 4000)
 
-    ask(page, "Какой зазр выпускного клапана?")
-    say(page, "Опечатки с телефона не мешают. Ответ начинается с того, как понят вопрос.", 3800)
-
-    ask(page, "Какое давление впрыска форсунок?")
-    say(page, "Источника в руководстве нет — помощник отказывает и не подставляет число от похожего двигателя.", 3800)
-
-    show(page, "#order-panel")
-    page.click("text=Подготовить заявку")
+    go(page, "#/order")
+    page.get_by_role("button", name="Подготовить заявку").click()
     page.wait_for_selector("text=Черновик заявки, версия 1")
-    page.locator("#preview-comment").type("стук слышен на холодную", delay=40)
+    page.locator("#preview-comment").type("стук слышен на холодную", delay=35)
     page.click("text=Сохранить изменения")
     page.wait_for_selector("text=Черновик заявки, версия 2")
-    show(page, "#order-panel")
-    say(page, "Заявка на дефектовку: предпросмотр с замечанием механика. В ТОиР пока ничего не ушло.", 3600)
+    say(page, "Заявка в ТОиР: сначала черновик с замечанием механика. В ТОиР пока ничего не ушло.", 3600)
     page.click("#confirm-button")
-    page.wait_for_selector("#order-panel >> text=подтверждена")
-    show(page, "#order-panel")
+    page.wait_for_selector(".request-id")
+    show(page, ".request-id")
     say(page, "Заявка создаётся только после явного подтверждения. Повтор не создаёт вторую.", 3600)
 
+    go(page, "#/history")
+    page.wait_for_selector("#hist-list li")
+    say(page, "История машины: как менялся звук двигателя от проверки к проверке.", 3400)
+
+    go(page, "#/")
+    page.click("#uni-3d")
+    page.wait_for_selector("#scr-nodes .e3d-stage:not([hidden])")
+    page.wait_for_timeout(1800)
+    say(page, "Объёмный вид: условная модель по числу цилиндров, её можно крутить пальцем и мышью.", 4200)
+
+    page.goto(BASE + "/fleet.html")
+    page.wait_for_selector(".quality-row")
+    say(page, "Парк для главного механика: сверху машины, которым нужно решение, с причиной.", 3600)
+
     page.goto(BASE + "/quality.html")
-    page.wait_for_selector("[data-split=holdout] .quality-row")
-    say(page, "Честные цифры: эталон вопросов прогоняется тем же кодом, что отвечает механику.", 3600)
+    page.wait_for_selector("[data-split=holdout] .quality-row", timeout=60000)
     show(page, "[data-split=holdout]")
-    say(page, "Отложенная часть: 5 из 6, критических ошибок нет. Промах показан первым, с причиной.", 4200)
-    say(page, "Эталон и руководства учебные, моторист их не проверял. Стенд: 194-87-25-215.sslip.io:2099", 3600)
+    say(page, "Качество ответов: эталон вопросов прогоняется тем же кодом, что отвечает механику. Промахи показаны.", 4200)
+    say(page, f"{DATA_NOTE} Стенд: 194-87-25-215.sslip.io:2099", 3400)
 
     video = page.video
     context.close()

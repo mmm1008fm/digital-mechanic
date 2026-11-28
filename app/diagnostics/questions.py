@@ -199,6 +199,8 @@ def other_models(store: KnowledgeStore, engine_model: str, question: str) -> tup
         pattern = rf"(?<![\w.-]){re.escape(series[1])}[\w.]*\w"
         matches = re.finditer(pattern, question, re.IGNORECASE)
         found.update(known.get(match[0].casefold(), match[0]) for match in matches)
+    found.update(branded(known, engine_model, question))
+
     def selected_alias(name: str) -> bool:
         normalized = re.sub(r"[^\w]", "", name).casefold()
         choices = [value for value in known.values()
@@ -207,6 +209,32 @@ def other_models(store: KnowledgeStore, engine_model: str, question: str) -> tup
 
     found = {model for model in found if model.casefold() != engine_model.casefold() and not selected_alias(model)}
     return sorted(found & set(known.values())), sorted(found - set(known.values()))
+
+
+def designation(model: str) -> tuple[str, str] | None:
+    """Марка и номер обозначения без разделителей: «ЗМЗ-40905.10» → («змз», «4090510»)."""
+    match = re.match(r"([^\W\d_]+)[\s-]*(\d[\w.-]*)$", model.strip())
+    return (match[1].casefold(), re.sub(r"[\W_]", "", match[2]).casefold()) if match else None
+
+
+def branded(known: dict[str, str], engine_model: str, question: str) -> set[str]:
+    """Обозначения двигателей в живой записи: «ямз 238», «змз-406», «ЯМЗ236».
+
+    Марки берутся из моделей базы и модели сессии. Номер, который совпадает с началом номера модели сессии
+    («змз 40905» при ЗМЗ-40905.10), считается той же моделью. Остальные номера — другой двигатель:
+    известный базе или без руководства.
+    """
+    models = {name: parts for name in {*known.values(), engine_model} if (parts := designation(name))}
+    own = models.get(engine_model)
+    found = set()
+    for brand in {parts[0] for parts in models.values()}:
+        for match in re.finditer(rf"(?<![\w.-]){re.escape(brand)}[\s-]*(\d[\w.-]*\w|\d)", question, re.IGNORECASE):
+            number = re.sub(r"[\W_]", "", match[1]).casefold()
+            if own and own[0] == brand and own[1].startswith(number):
+                continue
+            same = [name for name, parts in models.items() if parts[0] == brand and parts[1].startswith(number)]
+            found.update(same or [re.sub(r"\s+", "-", match[0].strip())])
+    return found
 
 
 def unapproved_revisions(store: KnowledgeStore, applicability: Applicability, question: str) -> list[str]:

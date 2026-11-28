@@ -26,7 +26,7 @@ with sync_playwright() as p:
     browser = p.chromium.launch()
     page = browser.new_page(viewport={"width": 390, "height": 844})
     page.on("pageerror", lambda e: errors.append(f"js: {e}"))
-    page.goto(BASE + "/")
+    page.goto(BASE + "/?full=1")
     page.wait_for_selector("#row-result:not(:empty)")
     check(visible(page, "#vehicle-value") and visible(page, "#hero img"), "телефон: главный экран с машиной и схемой")
     check(not visible(page, "#result-body") and not visible(page, ".pill"), "телефон: на главном нет разделов и таблетки")
@@ -52,16 +52,16 @@ with sync_playwright() as p:
         page.wait_for_selector("#home", state="visible")
     check(True, "кнопка браузера «назад» возвращает на машину")
 
-    page.goto(BASE + "/#/history")
+    page.goto(BASE + "/?full=1#/history")
     page.wait_for_selector("#hist-chart svg")
     check(visible(page, "#scr-history") and page.locator("#hist-list li").count() >= 2, "прямой адрес #/history: график и список")
 
-    page.goto(BASE + "/?vehicle=demo-vehicle-01&session=demo-session-003")
+    page.goto(BASE + "/?full=1&vehicle=demo-vehicle-01&session=demo-session-003")
     page.wait_for_selector("#result-body .status-retry")
     check(page.evaluate("location.hash") == "#/result", "ссылка из парка открывает заключение")
 
     wide = browser.new_page(viewport={"width": 1440, "height": 900})
-    wide.goto(BASE + "/")
+    wide.goto(BASE + "/?full=1")
     wide.wait_for_selector("#result-body .status-anomaly")
     check(visible(wide, "#home") and visible(wide, "#scr-result"), "широкий: машина слева, заключение справа")
     wide.click(".row[data-row=nodes]")

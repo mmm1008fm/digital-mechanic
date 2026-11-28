@@ -804,3 +804,54 @@ html.dialog-open, html.dialog-open body { overflow: hidden; }
 .car .nodes-line strong { font-weight: 600; color: #111111; }
 .car .json-fold .actions { margin: 8px 0; }
 .car .nodes-bar .bar-btn { display: flex; flex-direction: row; align-items: center; }
+
+/* ---------- Простой вид: чат главный, выбор машины строкой, схема с точками, остальное в «Ещё» ---------- */
+.simple-only { display: none !important; }
+body.simple .simple-only { display: revert !important; }
+body.simple a.simple-only.pick-all { display: inline-flex !important; }
+body.simple .pill a.simple-only { display: grid !important; }
+body.simple .full-only { display: none !important; }
+body.simple .pill { grid-template-columns: repeat(3, 1fr); }
+/* Главный: только заголовок, выбор, небольшая схема и строка заключения. */
+body.simple.car #home-lead, body.simple.car #hero-note, body.simple.car #home-main,
+body.simple.car .home .rows li:not(:first-child), body.simple.car .home .pick-all:not(.more-link) { display: none; }
+body.simple.car .home .rows { margin-top: 8px; }
+body.simple.car .home-title { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+body.simple.car .pick-row { min-width: 0; }
+body.simple.car .home-title h1 { grid-column: 1 / -1; margin: 0; }
+body.simple.car .pick-row { padding: 0 12px; gap: 6px; }
+body.simple.car .pick-row .pick-prefix { display: none; }
+body.simple.car .pick-row .pick-value { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.simple.car #hero { margin-top: 8px; }
+/* Чат на главном экране и под адресом #/chat, без второго заголовка. */
+body.simple.car[data-route="home"] #scr-ask, body.simple.car[data-route="chat"] #scr-ask { display: block; }
+body.simple.car[data-route="home"] #scr-ask .screen-head, body.simple.car[data-route="home"] #scr-ask .screen-lead { display: none; }
+body.simple.car[data-route="home"] #scr-result { display: none; }
+body.simple.car[data-route="home"] .meta { display: none; }
+body.all #scr-more, body.car:not(.simple) #scr-more { display: none !important; }
+body.simple.car .more-rows { margin-top: 8px; }
+@media (max-width: 1099px) {
+  body.simple.car[data-route="home"] .pill { display: grid; }
+  body.simple.car #hero { --engine-max: min(240px, 28svh); }
+  /* На маленькой схеме точки мельче и зона нажатия 30 px, чтобы соседние не перекрывали друг друга. */
+  body.simple.car #hero .engine-dot { width: 30px; height: 30px; margin: -15px 0 0 -15px; }
+  body.simple.car #hero .engine-dot::after { width: 18px; height: 18px; left: 6px; top: 6px; border-width: 2px; }
+  body.simple.car .home { padding-top: 16px; }
+  body.simple.car .ask.chat2 { min-height: 44svh; }
+  body.simple.car[data-route="home"] .screens { padding-top: 0; }
+  body.simple.car[data-route="home"] .screen.is-open, body.simple.car[data-route="home"] #scr-ask { min-height: 0; padding-bottom: 0; }
+  body.simple.car .more-link { display: none !important; }
+}
+@media (min-width: 1100px) {
+  body.simple.car[data-route="home"] #scr-ask { min-height: calc(100vh - 24px); }
+  body.simple.car .ask.chat2 { min-height: calc(100vh - 120px); }
+  body.simple.car .ask.chat2 #answers { flex: 1; }
+}
+@media (max-width: 1099px) { body.simple.car .home a.simple-only.pick-all.more-link { display: none !important; } }
+body.simple.car .more-rows .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; }
+body.simple.car .more-rows .row .row-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+body.simple.car .more-rows .row .row-sub { white-space: normal; }
+body.simple.car .more-rows .row > svg { flex: none; width: 20px; height: 20px; fill: none; stroke: #555555; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.car .footer-link .full-back { margin-left: 16px; }
+body.simple .full-back { display: none; }
+body.simple.car .home-title { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
