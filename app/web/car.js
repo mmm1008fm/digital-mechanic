@@ -68,6 +68,7 @@
       button.style.top = `${(y / type.h) * 100}%`;
       button.setAttribute("aria-label", `${part.name}: что это и что делать`);
       button.setAttribute("aria-expanded", "false");
+      button.dataset.part = part.id; // по нему объёмный вид находит точку своего узла
       button.addEventListener("click", () => openPartCard(wrap, button, part));
       wrap.append(button);
     });

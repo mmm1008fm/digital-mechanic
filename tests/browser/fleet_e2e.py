@@ -53,13 +53,15 @@ with sync_playwright() as p:
         page.locator("[data-vehicle=CRITICAL] >> text=Открыть заключение").click()
         page.wait_for_selector(".status-anomaly")
         check(page.input_value("#vehicle") == "CRITICAL" and page.input_value("#session") == "CRITICAL-2", f"{tag} ссылка открыла нужную машину и сеанс")
-        # В едином виде парк открывается ссылкой «Все машины парка» в панели (на телефоне она под «Подробнее»).
+        # В едином виде парк открывается ссылкой «Все машины парка» в панели. На телефоне панель сокращена до
+        # статуса и объёмного вида (просьба заказчика), ссылки там нет: парк открывается по адресу fleet.html.
         page.evaluate("location.hash = '#/'")
-        if not page.locator(".uni-fleet").is_visible():
-            page.click("#uni-more")
-        page.click(".uni-fleet")
-        page.wait_for_selector("#fleet-items .quality-row")
-        check(page.url.endswith("/fleet.html"), f"{tag} с экрана механика есть путь обратно в парк")
+        if width >= 1100:
+            page.click(".uni-fleet")
+            page.wait_for_selector("#fleet-items .quality-row")
+            check(page.url.endswith("/fleet.html"), f"{tag} с экрана механика есть путь обратно в парк")
+        else:
+            check(not page.locator(".uni-fleet").is_visible(), f"{tag} на телефоне ссылка на парк в панели спрятана")
         page.close()
     if DEMO:
         page = browser.new_page(viewport={"width": 1280, "height": 900})
