@@ -71,11 +71,13 @@ with sync_playwright() as p:
     page = context.new_page()
     page.goto(BASE + "/#/")
     page.wait_for_selector("#session:not([disabled])")
-    page.wait_for_selector("#hero .engine-dot")
+    page.wait_for_selector("#hero .engine-dot", state="attached")
     say(page, f"Цифровой механик: разбор акустической диагностики двигателя. {DATA_NOTE}", 3400)
     say(page, "Один экран: слева чат помощника, справа статус проверки, схема двигателя и подробности.", 3400)
     say(page, "Фон чата и первая реплика сразу говорят исход: что не так и что сделать, простыми словами.", 3800)
 
+    page.click("#p3d-flat")  # плоская схема: точка приближает её и открывает карточку
+    page.wait_for_selector("#hero .engine-dot")
     page.locator("#hero .engine-dot").first.click()
     page.wait_for_selector("#part-dialog[open]")
     say(page, "Красная точка на узле из вероятных причин: что это, в чём может быть проблема, что делать.", 4200)
@@ -131,8 +133,8 @@ with sync_playwright() as p:
     say(page, "История машины: как менялся звук двигателя от проверки к проверке.", 3400)
 
     go(page, "#/")
-    page.click("#uni-3d")
-    page.wait_for_selector("#scr-nodes .e3d-stage:not([hidden])")
+    page.click("#p3d-3d")  # объёмный вид теперь прямо в панели главного экрана
+    page.wait_for_selector("#p3d .e3d-stage:not([hidden])")
     page.wait_for_timeout(1800)
     say(page, "Объёмный вид: условная модель по числу цилиндров, её можно крутить пальцем и мышью.", 4200)
 

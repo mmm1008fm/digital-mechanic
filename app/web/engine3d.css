@@ -12,3 +12,21 @@
 .e3d .button.e3d-toggle { min-height: 52px; padding: 0 20px; font: 600 16px/1.2 var(--font, Inter, system-ui, sans-serif); cursor: pointer; }
 /* Пока открыт объёмный вид, плоская схема и подпись к ней скрыты: на экране одна картинка. */
 #scr-nodes.e3d-on #topview, #scr-nodes.e3d-on #nodes-note { display: none !important; }
+
+/* Единый вид: та же модель в панели главного экрана, над ней переключатель «Схема | 3D». */
+.p3d { display: none; }
+body.uni.car .p3d { order: 2; display: grid; gap: 8px; justify-items: center; }
+.p3d-switch { display: inline-flex; border: 1px solid #d6d6d6; border-radius: 12px; overflow: hidden; background: #ffffff; }
+.p3d-switch button { min-height: 44px; min-width: 96px; padding: 0 16px; border: 0; background: #ffffff; color: #555555;
+  font: 600 16px/1.2 var(--font, Inter, system-ui, sans-serif); cursor: pointer; }
+.p3d-switch button + button { border-left: 1px solid #d6d6d6; }
+.p3d-switch button[aria-pressed="true"] { background: #ececec; color: #111111; }
+.p3d-switch button:focus-visible { outline: 2px solid #111111; outline-offset: -3px; }
+.p3d-stage { width: 100%; }
+.p3d-stage[hidden] { display: none; }
+.p3d .e3d-view { aspect-ratio: auto; height: min(190px, 24svh); max-height: none; }
+.p3d .e3d-note { margin: 4px 0 0; font-size: 14px; line-height: 1.35; }
+@media (min-width: 1100px) { .p3d .e3d-view { height: 250px; } }
+@media (max-width: 1099px) { body.uni.car .p3d { gap: 4px; } }
+/* Пока в панели объёмный вид, плоская схема скрыта (карточка узла всё равно открывается её точкой). */
+body.uni.car.p3d-on #hero { display: none !important; }
