@@ -15,7 +15,7 @@ from test_defect_preview import RESULT, SESSIONS, SwitchingAdapter, error_code, 
 REQUESTS = f"{SESSIONS}/demo-session-002/defect-requests"
 SCHEMA_FIELDS = [
     "schema_version", "kind", "request_id", "source", "vehicle_id", "session_id",
-    "result_id", "engine_model", "model_version", "summary", "priority", "checks", "confirmation",
+    "result_id", "engine_model", "model_version", "summary", "priority", "checks", "spare_parts", "confirmation",
 ]
 
 

@@ -8,6 +8,7 @@ from typing import Annotated, Any, Literal
 import httpx2
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError
 
+from app.diagnostics.compatibility import check_compatibility
 from app.diagnostics.models import DiagnosticResult, NonBlank
 
 ANOMALY_TYPE = re.compile(r"^F(0[1-9]|1[0-4])$")
@@ -60,6 +61,7 @@ class _ConfirmedRequest(BaseModel):
     summary: NonBlank
     priority: Literal["routine", "priority_review", "manual_assessment"]
     checks: list[_Check]
+    spare_parts: list[NonBlank] = []
     confirmation: _Confirmation
 
 
@@ -99,6 +101,9 @@ def ticket_request(
         raise NotTransferable("заявка относится к другому снимку диагностики")
     if diagnostic.anomaly_code is None or not ANOMALY_TYPE.fullmatch(diagnostic.anomaly_code):
         raise NotTransferable("в снимке диагностики нет кода неисправности F01…F14")
+    mismatch = check_compatibility(diagnostic.engine_model, diagnostic.anomaly_code)
+    if mismatch:
+        raise NotTransferable(mismatch.reason)
     if not confirmed.checks:
         raise NotTransferable("в заявке нет работ")
     if any(not check.citations for check in confirmed.checks):
@@ -118,7 +123,7 @@ def ticket_request(
         conclusion=confirmed.summary,
         urgency=URGENCY[confirmed.priority],
         operations=[check.instruction for check in confirmed.checks],
-        spare_parts=[],
+        spare_parts=confirmed.spare_parts,
         references=references,
     )
 

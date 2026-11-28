@@ -54,6 +54,7 @@ class Draft(BaseModel):
     summary: NonBlank
     priority: Priority
     checks: list[Check]
+    spare_parts: list[NonBlank] = []
 
     @model_validator(mode="after")
     def check_priority(self) -> Self:
@@ -110,6 +111,7 @@ class DefectRequest(BaseModel):
     summary: NonBlank
     priority: Priority
     checks: list[Check]
+    spare_parts: list[NonBlank] = []
     confirmation: Confirmation
 
     @model_validator(mode="after")

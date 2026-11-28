@@ -31,7 +31,8 @@ BOUNDARY = re.compile(
 )
 GAP = re.compile(r"(\s+)")
 REFERENCE = re.compile(
-    r"(?:рис(?:ун\w+)?|табл(?:иц\w+)?|раздел\w*|прилож\w+|поз|п)\.?\s*[\dА-Я][\d.]*[а-я]?\b|^\d{1,2}(?:\.\d{1,2})*[.)]?\s",
+    r"\b(?:рис(?:ун\w+)?|табл(?:иц\w+)?|раздел\w*|прилож\w+|поз|п)\b\.?\s*"
+    r"(?:\d[\d.]*[а-я]?|[а-я](?:\.\d+)?)\b|^\d{1,2}(?:\.\d{1,2})*[.)]?\s",
     re.IGNORECASE,
 )
 MEASURE = re.compile(
@@ -79,6 +80,8 @@ def similar(term: str, word: str) -> bool:
         return True
     if is_exact(term) or is_exact(word):
         return False
+    if term.startswith("последоват") != word.startswith("последоват"):
+        return False  # «после прогрева» не описывает последовательность операции
     for short, long in sorted(
         ((term, word), (squeeze(term), squeeze(word))), key=lambda pair: len(pair[0]) > len(pair[1])
     ):
@@ -127,12 +130,15 @@ def tightness(found: Marks) -> tuple[int, int]:
         if not first:
             continue
         seen: set[int] = set()
-        for stop in range(start, min(start + best, len(found))):
+        unmatched = 0
+        for stop in range(start, min(start + len(present) + best, len(found))):
             seen |= found[stop]
+            unmatched += not found[stop]
             if len(seen) == len(present):
-                best = stop - start + 1
+                # Одно сокращение покрывает несколько слов, но не устраняет слова между ним и действием.
+                best = min(best, max(unmatched, stop - start + 1 - len(present)))
                 break
-    return len(present), best - len(present) if present else 0
+    return len(present), best if present else 0
 
 
 def chunks(part: str) -> list[str]:
@@ -200,6 +206,27 @@ def is_group(row: sqlite3.Row) -> bool:
 
 def cut(body: str) -> str:
     return body if len(body) <= MAX_CHARS else body[:MAX_CHARS].rsplit(" ", 1)[0] + " …"
+
+
+def staged_torque(text: str, asked: Asked) -> Excerpt | None:
+    """Вводная фраза называет крепёж, нумерованные проходы дают значения и углы."""
+    text = clean(text)
+    start = re.search(r"[^.!?:]*\bв (два|три) при[её]ма\.", text, re.I)
+    if not start:
+        return None
+    count = 2 if start[1].lower() == "два" else 3
+    steps = re.search(
+        r"\b1\s+при[её]м\s*[–—-][^.!?]+\.\s*2\s+при[её]м\s*[–—-][^.!?]+\."
+        + (r"\s*3\s+при[её]м\s*[–—-][^.!?]+\." if count == 3 else ""),
+        text[start.end():], re.I,
+    )
+    if not steps or steps.start() > MAX_CHARS:
+        return None
+    body = start[0].strip() + " … " + steps[0]
+    own, spread = tightness(marks(asked, body))
+    if own != len(asked) or len(body) > MAX_CHARS or not has_unit(steps[0]):
+        return None
+    return Excerpt(body, own, True, True, spread, len(body), core=body)
 
 
 def page_label(row: sqlite3.Row, page: list[sqlite3.Row]) -> str | None:
@@ -354,7 +381,7 @@ def paragraph_excerpt(
     parts = units(row["text"])
     cache: dict[str, frozenset[int]] = {}
     found = [marks(asked, part, cache) for part in parts]
-    best: tuple[tuple[int, int, int, int], int, int] | None = None
+    best: tuple[tuple[int, int, int, bool, int], int, int] | None = None
     for start in range(len(parts)):
         for stop in range(start + 1, min(start + MAX_UNITS, len(parts)) + 1):
             size = sum(len(part) for part in parts[start:stop]) + stop - start - 1
@@ -363,12 +390,14 @@ def paragraph_excerpt(
             if accept and not accept(" ".join(parts[start:stop])):
                 continue
             present, extra = tightness([mark for unit in found[start:stop] for mark in unit])
-            key = (-present, extra, stop - start, size)
+            # При одинаковой полноте «снять насос ГУР» точнее, чем «снять муфту насоса ГУР».
+            direct = any(0 in a and 1 in b for a, b in zip(found[start], found[start][1:]))
+            key = (-present, extra, stop - start, not direct, size)
             if best is None or key < best[0]:
                 best = (key, start, stop)
     if best is None or (best[0][0] == 0 and asked):
         return None
-    (present, extra, _, _), start, stop = best
+    (present, extra, *_), start, stop = best
     joined = stop - start > 1
     core = " ".join(parts[start:stop])
     if core[:1].islower():
