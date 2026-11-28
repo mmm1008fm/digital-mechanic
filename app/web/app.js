@@ -590,12 +590,10 @@ async function ask(event) {
     const node = reply.chat ? renderChatReply(reply.chat, question) : renderAnswer(reply.answer, question);
     // Время от нажатия до ответа на экране: сколько механик ждал страницу руководства.
     const seconds = (performance.now() - started) / 1000;
-    const pages = node.querySelectorAll(".page-link").length;
     node.append(el("p", { class: "hint answer-time" },
       seconds < 1
         ? `Ответ за ${Math.max(1, Math.round(seconds * 1000))} мс`
-        : `Ответ за ${seconds < 10 ? seconds.toFixed(1).replace(".", ",") : Math.round(seconds)} с`,
-      pages ? `, ссылок на страницы руководства: ${pages}` : ""));
+        : `Ответ за ${seconds < 10 ? seconds.toFixed(1).replace(".", ",") : Math.round(seconds)} с`));
     pending.replaceWith(node);
     $("question").value = "";
     if (reply.chat) applyChatReply(reply.chat, question);
