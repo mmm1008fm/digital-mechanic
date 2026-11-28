@@ -23,10 +23,11 @@ def engine_type(model: str) -> str:
     ("model", "expected", "fuel"),
     [
         ("ЯМЗ-536", "inline6_diesel", "diesel"),
-        ("ЯМЗ-236М2", "v_diesel", "diesel"),
-        ("ЗМЗ-5234.10", "petrol_cylinder", "petrol"),
-        ("ЗМЗ-40904.10", "petrol_cylinder", "petrol"),
-        ("ЗМЗ-40905.10", "petrol_cylinder", "petrol"),
+        ("ЯМЗ-236М2", "v6_diesel", "diesel"),
+        ("ЯМЗ-238", "v8_diesel", "diesel"),
+        ("ЗМЗ-5234.10", "v8_petrol", "petrol"),
+        ("ЗМЗ-40904.10", "inline4_petrol", "petrol"),
+        ("ЗМЗ-40905.10", "inline4_petrol", "petrol"),
     ],
 )
 def test_each_manual_engine_gets_its_type(model, expected, fuel):
@@ -42,6 +43,9 @@ def test_unknown_engine_gets_generic_view(model):
 
 def image_size(path: Path) -> tuple[int, int]:
     data = path.read_bytes()
+    if path.suffix == ".svg":
+        box = re.search(rb'viewBox="0 0 (\d+) (\d+)"', data)
+        return int(box.group(1)), int(box.group(2))
     if data[:8] == b"\x89PNG\r\n\x1a\n":
         return struct.unpack(">II", data[16:24])
     i = 2
@@ -69,3 +73,4 @@ def test_fuel_specific_parts_never_marked_on_other_fuel():
         for part in spec["spots"]:
             fuel = CFG["parts"][part].get("fuel")
             assert fuel is None or spec["fuel"] in (None, fuel), (key, part)
+
