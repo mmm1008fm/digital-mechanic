@@ -681,3 +681,5 @@ html.dialog-open, html.dialog-open body { overflow: hidden; }
 }
 .car details[open] > summary::after { transform: rotate(-135deg); margin-bottom: -1px; }
 @media (prefers-reduced-motion: reduce) { .car details > summary::after { transition: none; } }
+/* «Парк» и «Качество»: блоки плотнее, без пустых полос по 48 px между ними. */
+.car.page .panel { padding-top: 16px; padding-bottom: 16px; }

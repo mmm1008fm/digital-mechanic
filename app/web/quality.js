@@ -4,6 +4,16 @@
 
 const $ = (id) => document.getElementById(id);
 
+// Русское склонение по числу: 1 вопрос, 2 вопроса, 5 вопросов, 22 вопроса.
+function plural(n, one, few, many) {
+  const a = Math.abs(n) % 100;
+  const b = a % 10;
+  if (a > 10 && a < 20) return many;
+  if (b === 1) return one;
+  if (b >= 2 && b <= 4) return few;
+  return many;
+}
+
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) {
@@ -83,7 +93,7 @@ function renderRow(row) {
 function renderSplit(part) {
   const misses = part.rows.filter((row) => !row.ok).length;
   return el("section", { class: "panel", "data-split": part.split },
-    el("h2", {}, `${part.title}: ${part.cases} вопросов`),
+    el("h2", {}, `${part.title}: ${part.cases} ${plural(part.cases, "вопрос", "вопроса", "вопросов")}`),
     el("div", { class: "tiles" }, TILES.map(([key, label]) => tile(key, label, part.summary[key]))),
     el("p", { class: "hint" }, misses
       ? `Неверных ответов: ${misses}. Ниже причина каждого.`
