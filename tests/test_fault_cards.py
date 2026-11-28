@@ -122,3 +122,46 @@ def test_capital_yo_matches_plain_e():
 def test_quote_without_spaces_keeps_length_limit():
     cut = quote("а" * (QUOTE_LENGTH + 100), ["а"])
     assert cut == "а" * QUOTE_LENGTH + " …"
+
+
+def synthetic_manual(tmp_path, model, *texts):
+    from app.knowledge.extract import Fragment
+    from app.knowledge.registry import DocumentMeta
+
+    store = KnowledgeStore(tmp_path / "synthetic.sqlite3")
+    store.initialize()
+    with store.connect() as db:
+        meta = DocumentMeta("РК", "1", "РК", (model,), "approved")
+        db.execute("INSERT INTO documents VALUES ('РК', '1', 'РК', 'approved', 'РК', '', 12)")
+        store._update_meta(db, meta)
+        store._insert_fragments(db, meta, [Fragment("paragraph", 3 + n, None, 1, text) for n, text in enumerate(texts)])
+        store._index(db, "РК", "1")
+    return store
+
+
+@pytest.mark.parametrize(("code", "model", "kind", "text"), [
+    # Таблица «причина — способ устранения» разобрана одним фрагментом, а фрагмент служит одному утверждению:
+    # проверка или ремонт для модели стоят в карточке раньше общей причины, иначе процедуры в заключении нет.
+    ("F03", "ЗМЗ-5234.10", "check",
+     "Двигатель перегревается Неисправен учебный термостат Снять термостат и проверить его работу, "
+     "при необходимости заменить"),
+    ("F02", "ЯМЗ-236М2", "repair",
+     "Пониженное давление масла в системе смазки Загрязнение учебного фильтра Промыть фильтрующий элемент"),
+    ("F03", "ЯМЗ-236М2", "check",
+     "При нарушении температурного режима проверить исправность термостатов и их учебных прокладок."),
+    ("F03", "ЯМЗ-536", "repair", "16.8 Неисправен водяной насос Заменить водяной насос учебного стенда"),
+    ("F06", "ЗМЗ-5234.10", "repair",
+     "Чрезмерный износ или разрушение накладок учебного диска Заменить ведомый диск"),
+])
+def test_customer_engine_gets_procedure_from_troubleshooting_fragment(tmp_path, code, model, kind, text):
+    store = synthetic_manual(tmp_path, model, text)
+    result = anomaly(code).model_copy(update={"engine_model": model})
+    answer = manual_assessor(store)(result)
+    assert answer.disposition == "answer"
+    assert [(claim.kind, claim.text) for claim in technical(answer)] == [(kind, text)]
+    # Чужой модели эта процедура не подставляется.
+    other = "ЗМЗ-40904.10"
+    foreign = manual_assessor(synthetic_manual(tmp_path / "other", other, text))(
+        result.model_copy(update={"engine_model": other})
+    )
+    assert kind not in [claim.kind for claim in foreign.claims]
