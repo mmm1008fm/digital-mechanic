@@ -40,29 +40,81 @@
     const wrap = document.createElement("div");
     wrap.className = `engine-wrap ${kind}`;
     if (!type) return wrap;
+    // Ширина строго по пропорции картинки: точки в процентах совпадают с узлами при любой высоте.
     wrap.style.aspectRatio = `${type.w} / ${type.h}`;
-    if (type.h > type.w) wrap.classList.add("portrait");
+    wrap.style.width = `min(100%, calc(var(--engine-max) * ${type.w} / ${type.h}))`;
     const img = document.createElement("img");
     img.src = type.image; img.alt = ""; img.width = type.w; img.height = type.h; img.decoding = "async";
     // Картинка проявляется после загрузки, без вспышки пустого места.
     const ready = () => img.classList.add("is-ready");
     if (img.complete) ready(); else img.addEventListener("load", ready, { once: true });
-    const shown = [...active].filter((id) => (type.spots[id] || []).length);
-    const overlay = svg("svg", { viewBox: `0 0 ${type.w} ${type.h}`, class: "engine-marks", role: "img",
-      "aria-label": `Схема двигателя: ${type.label}` + (shown.length ? `. Отмечено: ${names(new Set(shown))}` : "") });
-    const scale = type.w / 1600;  // размер меток одинаковый на экране при любой ширине картинки
-    shown.forEach((id) => type.spots[id].forEach(([x, y]) => overlay.append(kind === "top" ? wave(x, y, scale) : dot(x, y, scale))));
-    wrap.append(img, overlay);
+    wrap.setAttribute("role", "img");
+    const shown = partList().filter((p) => active.has(p.id) && (type.spots[p.id] || []).length);
+    wrap.setAttribute("aria-label", `Схема двигателя: ${type.label}` + (shown.length ? `. Отмечено: ${names(new Set(shown.map((p) => p.id)))}` : ""));
+    wrap.append(img);
+    // Красная точка на каждом узле из вероятных причин: по нажатию карточка простыми словами.
+    // Точки не должны перекрываться: при близости берётся другая координата узла или точка сдвигается.
+    const placed = [];
+    const minGap = Math.max(type.w, type.h) * 0.08;
+    const far = ([x, y]) => placed.every(([px, py]) => Math.hypot(x - px, y - py) >= minGap);
+    shown.forEach((part) => {
+      let [x, y] = type.spots[part.id].find(far) || type.spots[part.id][0];
+      for (let k = 0; k < 6 && !far([x, y]); k += 1) { x += minGap * 0.75; y += minGap * 0.35; }
+      placed.push([x, y]);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "engine-dot";
+      button.style.left = `${(x / type.w) * 100}%`;
+      button.style.top = `${(y / type.h) * 100}%`;
+      button.setAttribute("aria-label", `${part.name}: что это и что делать`);
+      button.setAttribute("aria-expanded", "false");
+      button.addEventListener("click", () => openPartCard(wrap, button, part));
+      wrap.append(button);
+    });
     return wrap;
   }
 
-  function dot(x, y, k = 1) {
-    return svg("g", { class: "mark" }, svg("circle", { cx: x, cy: y, r: 42 * k, class: "halo" }), svg("circle", { cx: x, cy: y, r: 25 * k }));
-  }
-
-  function wave(x, y, k = 1) {
-    const d = [-28, 0, 28].map((dx) => `M${x + dx * k} ${y - 38 * k} q${16 * k} ${19 * k} 0 ${38 * k} q${-16 * k} ${19 * k} 0 ${38 * k}`).join(" ");
-    return svg("g", { class: "mark" }, svg("circle", { cx: x, cy: y, r: 70 * k, class: "halo" }), svg("path", { d, class: "wave" }));
+  // Карточка узла под схемой: что за узел, в чём может быть проблема, что делать.
+  function openPartCard(wrap, button, part) {
+    const host = wrap.parentElement;
+    if (!host) return;
+    const old = host.querySelector(".engine-card");
+    const same = old && old.dataset.part === part.id;
+    host.querySelectorAll(".engine-dot").forEach((b) => b.setAttribute("aria-expanded", "false"));
+    if (old) old.remove();
+    if (same) return;
+    const claims = (state.view && state.view.assessment && state.view.assessment.claims) || [];
+    const fromCause = claims.find((c) => c.kind === "cause" && part.rx.test(c.text));
+    const fromCheck = claims.find((c) => c.kind === "check" && part.rx.test(c.text));
+    const card = document.createElement("section");
+    card.className = "engine-card";
+    card.dataset.part = part.id;
+    card.setAttribute("aria-label", part.name);
+    const row = (title, text) => {
+      const p = document.createElement("p");
+      const b = document.createElement("b");
+      b.textContent = title;
+      p.append(b, " ", text);
+      return p;
+    };
+    const head = document.createElement("h3");
+    head.textContent = part.name.charAt(0).toUpperCase() + part.name.slice(1);
+    head.tabIndex = -1;
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "engine-card-close";
+    close.textContent = "Закрыть";
+    close.addEventListener("click", () => { card.remove(); button.setAttribute("aria-expanded", "false"); button.focus(); });
+    card.append(head,
+      row("Что это.", part.about || ""),
+      row("В чём может быть проблема.", fromCause ? `По заключению: ${fromCause.text}` : (part.risk || "")),
+      row("Что делать.", fromCheck ? fromCheck.text : (part.todo || "")),
+      close);
+    card.addEventListener("keydown", (e) => { if (e.key === "Escape") close.click(); });
+    wrap.after(card);
+    button.setAttribute("aria-expanded", "true");
+    head.focus({ preventScroll: true });
+    card.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
 
   const names = (active) => {

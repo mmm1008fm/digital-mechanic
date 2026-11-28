@@ -28,7 +28,7 @@ with sync_playwright() as p:
     page.on("pageerror", lambda e: errors.append(f"js: {e}"))
     page.goto(BASE + "/")
     page.wait_for_selector("#row-result:not(:empty)")
-    check(visible(page, "#vehicle-value") and visible(page, "#hero svg"), "телефон: главный экран с машиной и схемой")
+    check(visible(page, "#vehicle-value") and visible(page, "#hero img"), "телефон: главный экран с машиной и схемой")
     check(not visible(page, "#result-body") and not visible(page, ".pill"), "телефон: на главном нет разделов и таблетки")
 
     page.click(".row[data-row=result]")
