@@ -1,9 +1,8 @@
 """Ответ на вопрос механика по руководствам модели двигателя из текущего снимка.
 
-Детерминированный ответ даётся, только если найденная выдержка вместе со своей
-подписью покрывает все значимые слова вопроса. Иначе отказ: лучше передать
-вопрос мотористу, чем ответить про соседнюю деталь. В ответ идёт короткая
-выдержка вокруг совпавших слов, а не страница целиком.
+Точный поиск дополнен локальной моделью релевантности численных норм.
+Размерность, явные именные связи и область двигателя проверяются до модели.
+Ответ сохраняет исходный блок с условиями и физическую страницу документа.
 
 Вопрос без названного узла («почему это опасно», «можно ли доехать», «что
 проверить») относится к отклонению сессии: предмет берётся из карточки кода
@@ -14,7 +13,7 @@
 
 import re
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import pairwise
 
 from app.diagnostics.answers import (
@@ -36,6 +35,7 @@ from app.diagnostics.excerpts import (
     marks,
     similar,
     tightness,
+    has_value,
 )
 from app.diagnostics.models import Answer, Citation, ClaimKind, DiagnosticResult
 from app.knowledge.registry import STATUSES, KnowledgeStore
@@ -159,7 +159,13 @@ def other_models(store: KnowledgeStore, engine_model: str, question: str) -> tup
         pattern = rf"(?<![\w.-]){re.escape(series[1])}[\w.]*\w"
         matches = re.finditer(pattern, question, re.IGNORECASE)
         found.update(known.get(match[0].casefold(), match[0]) for match in matches)
-    found = {model for model in found if model.casefold() != engine_model.casefold()}
+    def selected_alias(name: str) -> bool:
+        normalized = re.sub(r"[^\w]", "", name).casefold()
+        choices = [value for value in known.values()
+                   if re.sub(r"[^\w]", "", value).casefold().startswith(normalized)]
+        return len(choices) == 1 and choices[0].casefold() == engine_model.casefold()
+
+    found = {model for model in found if model.casefold() != engine_model.casefold() and not selected_alias(model)}
     return sorted(found & set(known.values())), sorted(found - set(known.values()))
 
 
@@ -181,7 +187,7 @@ def intent_of(question: str) -> Intent:
 
 def subject(question: str, model: str) -> tuple[Asked, str]:
     """Значимые слова вопроса с синонимами и поисковый запрос с теми же синонимами."""
-    text = re.sub(re.escape(model), " ", question, flags=re.IGNORECASE)
+    text = re.sub(re.escape(model), " ", question, flags=re.IGNORECASE) if model else question
     for pattern, full in SHORTHAND:
         text = pattern.sub(full, text)
     asked: Asked = []
@@ -225,6 +231,7 @@ def claim_kind(intent: Intent, quantity: bool, procedure: bool, hit: SearchHit, 
 
 def foreign(model: str, text: str) -> bool:
     """Текст назван для других модификаций той же марки, а модель сессии в нём не названа."""
+    text = re.sub(r"[–−]", "-", text)
     brand, code = re.match(r"([^\W\d]*)[-\s]*(.*)", model).groups()
     if not brand or not code:
         return False
@@ -236,7 +243,7 @@ def foreign(model: str, text: str) -> bool:
         named += re.findall(rf"(?<![\d.,]){code[:2]}\d+[\w-]*", text)
     names = [name.rstrip(".,-").casefold() for name in named]
     code = code.casefold()
-    return bool(names) and not any(code.startswith(name) or name.startswith(f"{code}-") for name in names)
+    return bool(names) and code not in names
 
 
 def page_head(page: list[sqlite3.Row]) -> str:
@@ -270,7 +277,7 @@ def phrases(question: list[str], text: str) -> int:
     return sum(any(similar(a, c) and similar(b, d) for c, d in pairs) for a, b in pairwise(question))
 
 
-def manual_evidence(store: KnowledgeStore, model: str, question: str, asked: Asked, query: str) -> list[Found]:
+def literal_evidence(store: KnowledgeStore, model: str, question: str, asked: Asked, query: str) -> list[Found]:
     """Выдержки, каждая из которых сама покрывает вопрос: лучшая, части того же ответа и согласные с ней по числам."""
     intent = intent_of(question)
     quantity = intent not in ("risk", "cause") and QUANTITY.search(question) is not None
@@ -337,6 +344,131 @@ def manual_evidence(store: KnowledgeStore, model: str, question: str, asked: Ask
     return chosen[:MAX_EVIDENCE]
 
 
+def semantic_question(question: str, model: str) -> str:
+    from app.diagnostics import manual_blocks
+    semantic = manual_blocks.without_model(question, model)
+    for pattern, full in SHORTHAND:
+        semantic = pattern.sub(full, semantic)
+    return semantic
+
+
+def validated_blocks(store, model, question, blocks, *, ranked=False, kind=None):
+    """Общий этап для найденных норм и источников карточки отклонения."""
+    from app.diagnostics import answerability, manual_blocks, relevance, evidence_validation
+    semantic = semantic_question(question, model)
+    intent = intent_of(question)
+    quantity = intent not in ("risk", "cause") and QUANTITY.search(question) is not None
+    if not ranked:
+        scorer = relevance.scorer()
+        if scorer is None:
+            return []
+        values = scorer.score(semantic, [evidence_validation.scope_passage(store, semantic, block) for block in blocks])
+        if any(value < relevance.MIN_RELEVANCE for value in values):
+            return []
+    result = []
+    require_measure = ((kind == "norm") if kind else
+                       intent != "risk" and (quantity or bool(answerability.dimensions(semantic))))
+    for block in blocks:
+        checked = evidence_validation.validate(store, model, semantic, block, foreign,
+                                              require_measure=require_measure)
+        if not checked:
+            return []
+        for item in checked:
+            part = manual_blocks.as_excerpt(item)
+            result.append(Found(kind or claim_kind(intent, quantity, PROCEDURE.search(question) is not None, item.hit, part),
+                                item.hit, part, (), item.ordinal))
+    return result
+
+
+def manual_evidence(store: KnowledgeStore, model: str, question: str, asked: Asked, query: str) -> list[Found]:
+    """Точный путь и семантический путь используют один контракт цитат и отказа."""
+    from app.diagnostics import answerability, manual_blocks, relevance, evidence_validation
+
+    semantic = semantic_question(question, model)
+    intent = intent_of(question)
+    quantity = intent not in ("risk", "cause") and QUANTITY.search(question) is not None
+
+    def validated(blocks, *, ranked=False):
+        return validated_blocks(store, model, question, blocks, ranked=ranked)
+
+    literal = literal_evidence(store, model, question, asked, query)
+    if literal:
+        source_blocks = manual_blocks.collect(pages(store, [item.hit for item in literal]), foreign, model)
+        selected = []
+        for item in literal:
+            available = [block for block in source_blocks if block.hit.evidence_id == item.hit.evidence_id
+                         and answerability.compatible(semantic, block.statement, block.quote,
+                                                      require_measure=quantity)[0]
+                         and evidence_validation.local_modifiers(semantic, block.statement)]
+            if not available:
+                if not item.excerpt.valued and len(literal) > 1:
+                    continue
+                selected = []
+                break
+            words = set(terms(item.excerpt.core))
+            block = max(available, key=lambda b: len(words & set(terms(b.statement))))
+            if item.hit.kind == "table_row":
+                block = replace(block, quote=item.excerpt.text, passage=item.excerpt.text)
+            selected.append(block)
+        if selected:
+            accepted = validated(selected)
+            if accepted:
+                return accepted
+
+    from app.knowledge.spelling import vocabulary
+    if not answerability.grounded_scope(semantic, vocabulary(store, model).knows):
+        return []
+    _, semantic_query = subject(semantic, model)
+    hits = search(store, model, semantic_query, SEARCH_DEPTH)
+    measurement_query = answerability.measurement_query(semantic)
+    if measurement_query:
+        _, expanded_measurement = subject(measurement_query, model)
+        extra = search(store, model, expanded_measurement, SEARCH_DEPTH)
+        known = {hit.evidence_id for hit in hits}
+        hits.extend(hit for hit in extra if hit.evidence_id not in known)
+    found_pages = pages(store, hits)
+    candidates = manual_blocks.collect(found_pages, foreign, model)
+    candidates = [block for block in candidates
+                  if answerability.compatible(semantic, block.statement, block.quote,
+                                             require_measure=intent != "risk" and bool(measurement_query))[0]
+                  and answerability.relations_compatible(semantic, block.quote)[0]
+                  and (quantity or answerability.dimensions(semantic)
+                       or evidence_validation.action_supported(semantic, block.statement, block.quote))
+                  and (not quantity
+                       or (has_value(block.statement) and (answerability.dimensions(block.statement, units_only=True) or SEQUENCE.search(block.statement)))
+                       or (not measurement_query and evidence_validation.action_supported(semantic, block.statement, block.quote)))
+                  and (intent != "risk" or VERDICT.search(block.statement))]
+    candidates = manual_blocks.shortlist(candidates, semantic)
+    restored = manual_blocks.restore_table_rows(store, candidates, found_pages, foreign, model)
+    if restored != candidates:
+        candidates = [block for block in restored
+                      if answerability.compatible(semantic, block.statement, block.quote,
+                                                 require_measure=intent != "risk" and bool(measurement_query))[0]
+                      and evidence_validation.local_modifiers(semantic, block.statement)
+                      and (quantity or answerability.dimensions(semantic)
+                           or evidence_validation.action_supported(semantic, block.statement, block.quote))]
+        candidates = manual_blocks.shortlist(candidates, semantic)
+    if not candidates:
+        return []
+    scorer = relevance.scorer()
+    if scorer is None:
+        return []
+    ranking_question = re.sub(r"^.*?\b(?=(?:как\w*|сколько)\b)", "", semantic, count=1, flags=re.I)
+    ranking_question = re.split(r"\bа\s+то\b", ranking_question, maxsplit=1, flags=re.I)[0]
+    if measurement_query:
+        ranking_question = f"{ranking_question} {measurement_query}"
+    values = scorer.score(ranking_question, [evidence_validation.scope_passage(store, semantic, block) for block in candidates])
+    best = max(range(len(candidates)), key=values.__getitem__)
+    if values[best] < relevance.MIN_RELEVANCE:
+        return []
+    accepted = [candidates[i] for i in sorted(range(len(candidates)), key=lambda i: -values[i])
+                if values[i] >= relevance.MIN_RELEVANCE]
+    block = answerability.contextual_norm(semantic, candidates[best], accepted)
+    if block is None:
+        return []
+    return validated([block], ranked=True)
+
+
 def card_evidence(
     store: KnowledgeStore, model: str, cards: CardSet, code: str, kinds: tuple[ClaimKind, ...]
 ) -> list[Found]:
@@ -354,8 +486,19 @@ def card_evidence(
         for hit, row, page in pages(store, search(store, model, claim.query, SEARCH_DEPTH)):
             part = excerpt(row, page, asked, accept, strict=False, tail=None if claim.kind == "norm" else "open")
             if part is not None:
-                found.append(Found(claim.kind, hit, part))
-                break
+                from app.diagnostics import answerability, manual_blocks
+                semantic = semantic_question(claim.query, model)
+                blocks = [block for block in manual_blocks.collect(pages(store, [hit]), foreign, model)
+                          if block.hit.evidence_id == hit.evidence_id
+                          and answerability.compatible(semantic, block.statement, block.quote, require_measure=False)[0]]
+                if not blocks:
+                    continue
+                words = set(terms(claim.query))
+                block = max(blocks, key=lambda b: len(words & set(terms(b.statement))))
+                checked = validated_blocks(store, model, claim.query, [block], kind=claim.kind)
+                if checked and all(accept(item.excerpt.text) for item in checked if item.hit.evidence_id == hit.evidence_id):
+                    found.extend(checked)
+                    break
     return found
 
 
@@ -368,6 +511,62 @@ def to_evidence(store: KnowledgeStore, found: list[Found]) -> list[Evidence]:
         Evidence(item.kind, Citation.model_validate(record | {"excerpt": item.excerpt.text}))
         for item, record in zip(unique, records, strict=True)
     ]
+
+
+def validated_card_answer(store: KnowledgeStore, model: str, question: str, answer: Answer) -> Answer:
+    """Источники готовой карточки проходят тот же этап до возврата из API."""
+    if answer.disposition != "answer":
+        return answer
+    from app.diagnostics import answerability, manual_blocks, relevance, evidence_validation
+    semantic = semantic_question(question, model)
+    approved = set(applicable_revisions(store, model).revisions)
+    scorer = relevance.scorer()
+    if scorer is None:
+        return abstain(answer.result_id, NOT_FOUND.format(model=model))
+    found, links = [], {}
+    for citation in answer.citations:
+        if (citation.document_id, citation.document_revision) not in approved:
+            return abstain(answer.result_id, NOT_FOUND.format(model=model))
+        row = store.evidence([citation.citation_id]).get(citation.citation_id)
+        if row is None:
+            return abstain(answer.result_id, NOT_FOUND.format(model=model))
+        hit = SearchHit(1, citation.citation_id, model, citation.document_id, citation.document_revision,
+                        citation.pdf_page, citation.printed_page, row["kind"], row["section"],
+                        row["table_caption"], citation.excerpt, 0.0)
+        blocks = [block for block in manual_blocks.collect(pages(store, [hit]), foreign, model)
+                  if block.hit.evidence_id == hit.evidence_id
+                  and answerability.compatible(semantic, block.statement, block.quote, require_measure=False)[0]
+                  and evidence_validation.local_modifiers(semantic, block.statement)]
+        if row["kind"] == "table_row":
+            blocks = [replace(block, quote=citation.excerpt, passage=citation.excerpt) for block in blocks]
+        if not blocks:
+            return abstain(answer.result_id, NOT_FOUND.format(model=model))
+        passages = [evidence_validation.scope_passage(store, semantic, block) for block in blocks]
+        scores = scorer.score(semantic, passages)
+        measurement = answerability.measurement_query(semantic)
+        if measurement:
+            expanded = scorer.score(f"{semantic} {measurement}", passages)
+            scores = [max(raw, extra) for raw, extra in zip(scores, expanded, strict=True)]
+        best = max(range(len(blocks)), key=scores.__getitem__)
+        checked = (validated_blocks(store, model, question, [blocks[best]], ranked=True)
+                   if scores[best] >= relevance.MIN_RELEVANCE else [])
+        if not checked:
+            return abstain(answer.result_id, NOT_FOUND.format(model=model))
+        found.extend(checked)
+        links[citation.citation_id] = [item.hit.evidence_id for item in checked]
+    if not found:
+        return abstain(answer.result_id, NOT_FOUND.format(model=model))
+    evidence = to_evidence(store, found)
+    citations = [item.citation for item in evidence]
+    texts = {citation.citation_id: citation.excerpt for citation in citations}
+    claims = []
+    for claim in answer.claims:
+        ids = list(dict.fromkeys(new for old in claim.citation_ids for new in links.get(old, [])))
+        if claim.citation_ids and not ids:
+            return abstain(answer.result_id, NOT_FOUND.format(model=model))
+        text = "\n".join(texts[i] for i in ids) if claim.kind == "norm" else claim.text
+        claims.append(claim.model_copy(update={"citation_ids": ids, "text": text}))
+    return answer.model_copy(update={"claims": claims, "citations": citations})
 
 
 def answer_question(

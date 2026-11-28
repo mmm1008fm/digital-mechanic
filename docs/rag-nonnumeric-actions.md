@@ -1,0 +1,7 @@
+# Direct actions in the manual answerer
+
+The existing semantic shortlist now accepts complete nonnumeric instructions when the source supports the requested subject and operation. It uses the existing lexical groups and semantic scorer, with the existing score threshold. It preserves document/model scope, local modifiers, measurement roles and source verification. A condition/action row can support a repair only when its explicit condition matches the question. Alphabetic list markers do not count as unmatched parentheses; real unmatched parentheses still reject a fragment.
+
+The shared validator retains adjacent preceding conditions on the same source page. A temporal instruction can name another object, for example stopping an engine before checking a fixture. Structural boundaries and foreign model scopes still stop context expansion. An order that refers to an unprovided figure remains an abstention, including the full Russian word for figure.
+
+This change does not restore ambiguous PDF table geometry, infer the end of a model scope, or equate system capacity with replacement quantity. Synthetic checks cover applicable and foreign actions, engine scope, preceding conditions, replacement versus installation, condition/action rows, incomplete parentheses and unprovided order figures. Acceptance of a manual fragment does not change procedure confirmation or external evaluation.

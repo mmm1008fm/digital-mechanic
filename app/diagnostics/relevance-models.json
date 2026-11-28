@@ -1,0 +1,7 @@
+{
+  "format": 1,
+  "models": [
+    {"directory": "cross-encoder", "repository": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1", "revision": "1427fd652930e4ba29e8149678df786c240d8825", "files": {"tokenizer.json": "62c24cdc13d4c9952d63718d6c9fa4c287974249e16b7ade6d5a85e7bbb75626", "onnx/model_quint8_avx2.onnx": "6c2513767fb63d008a4377bef7a7a3555433d9436342bb53e35a3a72ffc52d4b"}},
+    {"directory": "gte-cross-encoder", "repository": "onnx-community/gte-multilingual-reranker-base", "revision": "ee64367e35a2db0da46bb6497e13a18f8bd585cb", "source": "https://huggingface.co/Alibaba-NLP/gte-multilingual-reranker-base/tree/9ba3cad4568fc0c9299265c963d1eb11df23840d", "files": {"tokenizer.json": "3ffb37461c391f096759f4a9bbbc329da0f36952f88bab061fcf84940c022e98", "onnx/model_quantized.onnx": "ccf51dba7f8aa9205753761cfaa68c55f741792501463a3bf25d7e5bcdac7c35"}}
+  ]
+}
