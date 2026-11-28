@@ -109,3 +109,11 @@ body.car .preview-box .actions + .actions { margin-top: 8px; }
   body.uni.car .uni-chat-head #session-pick { flex: 2 1 0; }
   body.uni.car #uni-get { flex: 0 0 auto; min-height: 48px; }
 }
+
+/* «Показать историю» и «Показать страницу»: тот же вторичный вид, что у остальных кнопок, а не голый текст. */
+body.car .button.page-toggle {
+  min-height: 48px; padding: 0 16px; box-sizing: border-box; border: 1px solid #d6d6d6; border-radius: 12px;
+  background: #ffffff; color: #111111; font-size: 16px; font-weight: 600; box-shadow: none; text-decoration: none;
+}
+body.car .button.page-toggle:hover { background: #f7f7f7; border-color: #bdbdbd; }
+body.car .button.page-toggle:active { background: #ececec; }
