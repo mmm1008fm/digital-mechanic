@@ -670,3 +670,14 @@ html.dialog-open, html.dialog-open body { overflow: hidden; }
 .car .claim .claim-head > .badge, .car.workshop .claim[data-kind="risk"] .claim-head > .badge, .car .claim[data-kind="risk"] .claim-head > .badge { font-weight: 400; color: #555555; }
 /* Подвал главного без видимого содержимого не рисует пустую полосу с линией. */
 .car .home-foot:not(:has(#mode-badge:not([hidden]))) { display: none; }
+
+/* Раскрывающиеся блоки узнаются по стрелке справа от подписи; раскрытый блок — стрелка вверх. */
+.car details > summary, .car.page details > summary { list-style: none; display: block; padding: 12px 0; min-height: 48px; box-sizing: border-box; cursor: pointer; }
+.car details > summary::-webkit-details-marker { display: none; }
+.car details > summary::after {
+  content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 0 3px 10px; vertical-align: middle;
+  border-right: 2px solid #555555; border-bottom: 2px solid #555555; transform: rotate(45deg);
+  transition: transform 160ms ease;
+}
+.car details[open] > summary::after { transform: rotate(-135deg); margin-bottom: -1px; }
+@media (prefers-reduced-motion: reduce) { .car details > summary::after { transition: none; } }
