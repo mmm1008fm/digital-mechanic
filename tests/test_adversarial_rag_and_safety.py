@@ -37,13 +37,13 @@ from fastapi.testclient import TestClient
 from pydantic_ai.models.function import FunctionModel
 
 from app.agent.tools import FOREIGN_COMMENT
-from app.agent.validation import Draft, DraftClaim, checked_answer, confirmed, quoted
+from app.agent.validation import Draft, DraftClaim, confirmed, quoted
 from app.diagnostics.adapter import DemoAdapter
 from app.diagnostics.assessment import manual_assessor
 from app.diagnostics.models import Citation
 from app.diagnostics.presentation import MESSAGES
 from app.diagnostics.questions import answer_question, foreign
-from app.diagnostics.screening import HIDDEN, command_like, screened
+from app.diagnostics.screening import HIDDEN, command_like
 from app.knowledge.evidence import citation as evidence_citation
 from app.knowledge.registry import DocumentMeta, KnowledgeStore
 from app.knowledge.search import applicable_revisions, search
@@ -912,4 +912,3 @@ def test_customer_corpus_strict_model_isolation_when_present() -> None:
         hits = search(store, engine_model, "момент затяжки болтов головки блока цилиндров давление масла", limit=30)
         assert hits
         assert all(hit.engine_model == engine_model and hit.document_id in allowed_docs for hit in hits)
-
