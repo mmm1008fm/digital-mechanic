@@ -568,3 +568,6 @@ body.car[data-route] .screen-head .icon-btn.square { visibility: visible; }
 /* Вертикальная схема (один цилиндр) не занимает весь экран. */
 .car .engine-wrap.portrait, body.car[data-route="nodes"] .topview .engine-wrap.portrait { width: auto; height: min(300px, 38svh); max-width: 100%; margin: 0 auto; }
 @media (min-width: 1100px) { .car .engine-wrap.portrait, body.car[data-route="nodes"] .topview .engine-wrap.portrait { height: 440px; } }
+/* Схема не выше трети экрана: внизу остаются значение и кнопки. Картинка вписывается, пометки совпадают (viewBox meet). */
+@media (max-width: 1099px) { .car .engine-wrap, body.car[data-route="nodes"] .topview .engine-wrap { max-height: min(300px, 36svh); } }
+@media (min-width: 1100px) { .car .engine-wrap, body.car[data-route="nodes"] .topview .engine-wrap { max-height: 460px; } }
