@@ -23,7 +23,7 @@ with sync_playwright() as p:
         page = browser.new_page(viewport={"width": w, "height": h})
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(BASE + "/")
+        page.goto(BASE + "/?simple=1")
         page.wait_for_selector("#question:not([disabled])", timeout=20000)
         page.wait_for_selector("#hero .engine-dot", timeout=20000)
         phone = w < 1100
@@ -58,7 +58,7 @@ with sync_playwright() as p:
         page.keyboard.press("Escape")
         time.sleep(0.6)
 
-        page.goto(BASE + "/#/more")
+        page.goto(BASE + "/?simple=1#/more")
         page.wait_for_selector("#scr-more .row", timeout=10000)
         titles = [t.inner_text() for t in page.locator("#scr-more .row-title").all()]
         check(f"{label}: в «Ещё» заключение, двигатель, заявка, история, парк, качество, полный вид",
@@ -66,7 +66,7 @@ with sync_playwright() as p:
                          "Проверка качества ответов", "Полный вид"], str(titles))
         check(f"{label}: строки «Ещё» не ниже 48 px", all(r.bounding_box()["height"] >= 48 for r in page.locator("#scr-more .row").all()))
         for href, screen in (("#/result", "#scr-result"), ("#/order", "#scr-order"), ("#/history", "#scr-history"), ("#/nodes", "#scr-nodes")):
-            page.goto(BASE + "/#/more")
+            page.goto(BASE + "/?simple=1#/more")
             page.locator(f'#scr-more .row[href="{href}"]').click()
             page.wait_for_selector(screen, state="visible", timeout=10000)
             check(f"{label}: «Ещё» открывает {href}", page.evaluate("location.hash") == href)

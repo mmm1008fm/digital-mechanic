@@ -1,0 +1,19 @@
+/* Единый экран: статус, мини-график истории, кнопка по исходу. */
+body.uni #uni-status:empty, body.uni #uni-action:empty { display: none !important; }
+body.uni #uni-status { margin: 0; padding: 4px 0 12px; }
+body.uni #uni-status .uni-status-word { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 22px !important; line-height: 1.25; font-weight: 600 !important; color: #111111 !important; }
+body.uni #uni-status .uni-status-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #9a9a9a; }
+body.uni #uni-status[data-state="normal"] .uni-status-dot { background: #2e7d32; }
+body.uni #uni-status[data-state="anomaly"] .uni-status-dot { background: #f2b600; }
+body.uni #uni-status .uni-status-line { margin: 6px 0 0; font-size: 16px !important; line-height: 1.4; font-weight: 400; color: #555555 !important; }
+
+body.uni .uni-spark { flex: none; display: inline-flex; align-items: center; }
+body.uni .uni-spark:empty { display: none; }
+body.uni .uni-spark .uni-spark-svg { display: block; width: 96px; height: 28px; overflow: visible; fill: none; stroke: none; }
+body.uni .uni-spark .uni-spark-line { fill: none; stroke: #111111; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+body.uni .uni-spark .uni-spark-limit { fill: none; stroke: #9a9a9a; stroke-width: 1; stroke-dasharray: 3 3; }
+body.uni .uni-spark .uni-spark-dot { fill: #111111; stroke: #ffffff; stroke-width: 1.5; }
+
+body.uni #uni-action { margin: 12px 0; }
+body.uni #uni-action .button { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: 48px; margin: 0; font-size: 16px; text-align: center; text-decoration: none; }
+body.uni #uni-action .button.primary { min-height: 56px; background: #111111; color: #ffffff; }

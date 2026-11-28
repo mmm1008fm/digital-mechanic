@@ -53,9 +53,11 @@ with sync_playwright() as p:
         page.locator("[data-vehicle=CRITICAL] >> text=Открыть заключение").click()
         page.wait_for_selector(".status-anomaly")
         check(page.input_value("#vehicle") == "CRITICAL" and page.input_value("#session") == "CRITICAL-2", f"{tag} ссылка открыла нужную машину и сеанс")
-        # В простом виде парк открывается из пункта «Ещё».
-        page.evaluate("location.hash = '#/more'")
-        page.click('#scr-more .row[href="fleet.html"]')
+        # В едином виде парк открывается ссылкой «Все машины парка» в панели (на телефоне она под «Подробнее»).
+        page.evaluate("location.hash = '#/'")
+        if not page.locator(".uni-fleet").is_visible():
+            page.click("#uni-more")
+        page.click(".uni-fleet")
         page.wait_for_selector("#fleet-items .quality-row")
         check(page.url.endswith("/fleet.html"), f"{tag} с экрана механика есть путь обратно в парк")
         page.close()
