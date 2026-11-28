@@ -1,7 +1,7 @@
 {
   "answerer": "stand: ответчик по руководству, при отказе карточки B1",
   "gold": "tune",
-  "commit": "31a2501dcd4c4e62c00c42e80b6f94f0033f56d8",
+  "commit": "45f9d8c007b275ba4de5085d53e1be172127c387",
   "cases": 22,
   "skipped_no_vehicle": [
     "G28"

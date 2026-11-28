@@ -1,13 +1,13 @@
 {
   "answerer": "stand: ответчик по руководству, без карточек",
   "gold": "holdout",
-  "commit": "31a2501dcd4c4e62c00c42e80b6f94f0033f56d8",
+  "commit": "45f9d8c007b275ba4de5085d53e1be172127c387",
   "cases": 9,
   "skipped_no_vehicle": [],
   "disposition_ok": {
     "answer": {
-      "value": 0.5,
-      "n": 3,
+      "value": 0.333,
+      "n": 2,
       "of": 6
     },
     "clarify": {
@@ -22,8 +22,8 @@
     }
   },
   "evidence_complete_in_answer": {
-    "value": 0.5,
-    "n": 3,
+    "value": 0.333,
+    "n": 2,
     "of": 6
   },
   "norm_value_unit_condition": {
@@ -85,9 +85,9 @@
       "case_id": "G17",
       "group": "signal",
       "expected": "answer",
-      "got": "answer",
-      "disposition_ok": true,
-      "evidence_complete": true,
+      "got": "abstain",
+      "disposition_ok": false,
+      "evidence_complete": false,
       "norm_ok": null,
       "critical": [],
       "card_ids": []
