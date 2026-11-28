@@ -14,20 +14,21 @@
     <aside class="home" id="home" aria-label="Машина">
       <header class="home-head">
         <div class="home-title">
-          <label class="title-pick" id="vehicle-pick">
-            <h1 id="vehicle-value">Загрузка…</h1>
-            <select id="vehicle" class="pick-select" disabled aria-label="Машина"><option>Загрузка…</option></select>
+          <h1 id="vehicle-value">Загрузка…</h1>
+          <label class="pick-row" id="vehicle-pick">
+            <span class="pick-prefix">Машина</span>
+            <span class="pick-value" id="vehicle-sub"></span><span class="caret" aria-hidden="true"></span>
+            <select id="vehicle" class="pick-select" disabled aria-label="Выбрать машину"><option>Загрузка…</option></select>
           </label>
-          <p class="home-line"><span class="pick-dot" id="session-dot" aria-hidden="true"></span><span id="vehicle-sub"></span></p>
-          <label class="session-pick" id="session-pick">
-            <span class="pick-prefix">Проверка:</span> <span id="session-value">Сначала выберите машину</span><span class="caret" aria-hidden="true"></span>
+          <label class="pick-row" id="session-pick">
+            <span class="pick-prefix">Проверка</span>
+            <span class="pick-value" id="session-value">Сначала выберите машину</span><span class="caret" aria-hidden="true"></span>
+            <span class="pick-dot" id="session-dot" aria-hidden="true"></span>
             <span id="session-sub" class="sr-only"></span>
-            <select id="session" class="pick-select" disabled aria-label="Сеанс диагностики"><option>Сначала выберите машину</option></select>
+            <select id="session" class="pick-select" disabled aria-label="Выбрать проверку"><option>Сначала выберите машину</option></select>
           </label>
+          <a class="pick-all" href="fleet.html">Все машины парка</a>
         </div>
-        <a class="avatar" href="fleet.html" aria-label="Парк: все машины" title="Парк">
-          <svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><circle cx="12" cy="9" r="4"/><path d="M4.5 20c.8-3.6 3.8-6 7.5-6s6.7 2.4 7.5 6z"/></svg>
-        </a>
       </header>
       <p class="screen-lead" id="home-lead">Итог проверки двигателя по записи звука. Откройте заключение: там сказано, что проверить и где это в руководстве.</p>
       <figure class="hero" id="hero" aria-label="Общий вид двигателя"></figure>
@@ -36,7 +37,6 @@
       <nav class="quick" aria-label="Быстрые действия">
         <button type="button" class="quick-btn" data-go="order" aria-label="Заявка на дефектовку" title="Заявка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg><span class="quick-label">Оформить заявку</span></button>
         <button type="button" class="quick-btn" data-go="ask" aria-label="Вопрос по руководству" title="Вопрос"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="quick-label">Задать вопрос</span></button>
-        <button type="button" class="quick-btn" data-go="repeat" aria-label="Обновить заключение" title="Повтор"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg><span class="quick-label">Обновить</span></button>
         <button type="button" class="quick-btn" data-go="manual" aria-label="Выдержки из руководства" title="Документы"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H5zM19 4h-4a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h4z"/></svg><span class="quick-label">Руководство</span></button>
       </nav>
       <ul class="rows" aria-label="Разделы">
@@ -69,7 +69,6 @@
         <p class="hero-note" id="nodes-note"></p>
         <p class="nodes-line" id="nodes-line"></p>
         <div class="nodes-bar">
-          <button type="button" class="bar-btn" data-go="repeat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg><span>Обновить</span></button>
           <div class="bar-value"><button type="button" class="arrow" data-step="-1" aria-label="Предыдущий сеанс"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span id="nodes-value">—</span><button type="button" class="arrow" data-step="1" aria-label="Следующий сеанс"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
           <button type="button" class="bar-btn" data-go="order"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg><span>Оформить заявку</span></button>
         </div>

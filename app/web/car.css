@@ -701,3 +701,23 @@ html.dialog-open, html.dialog-open body { overflow: hidden; }
 .car .engine-dot { transition: transform 450ms cubic-bezier(0.2, 0, 0, 1); }
 .car .engine-wrap.zoomed .engine-dot { transform: scale(0.6); }
 @media (prefers-reduced-motion: reduce) { .car .engine-dot { transition: none; } }
+
+/* Выбор машины и проверки заметными строками со стрелкой; сам список системный (на телефоне лист снизу). */
+.car .home-title { display: grid; gap: 8px; }
+.car .home-title h1 { margin: 0 0 4px; }
+.car .pick-row {
+  position: relative; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; box-sizing: border-box;
+  border: 1px solid #e6e6e6; border-radius: 12px; background: #ffffff; color: #111111; cursor: pointer; width: 100%;
+}
+.car .pick-row .pick-prefix { color: #555555; flex: none; }
+.car .pick-row .pick-value { flex: 1; min-width: 0; color: #111111; }
+.car .pick-row .caret { flex: none; color: #555555; }
+.car .pick-row:hover { background: #f7f7f7; }
+.car .pick-row.is-disabled { cursor: default; }
+.car .pick-row.is-disabled .caret { visibility: hidden; }
+.car .pick-row:has(select:focus-visible) { outline: 2px solid #111111; outline-offset: 2px; }
+.car .pick-all { display: inline-flex; align-items: center; min-height: 48px; color: #111111; font-weight: 600; width: fit-content; }
+.car .home-head { grid-template-columns: minmax(0, 1fr); }
+.car .nodes-bar { grid-template-columns: auto auto; justify-content: space-around; }
+.car .quick { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.car .pick-row { min-height: 50px; }
