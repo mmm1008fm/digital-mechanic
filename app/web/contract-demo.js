@@ -132,7 +132,8 @@
     const path = url.pathname;
     const body = init.body ? JSON.parse(init.body) : null;
 
-    if (path.startsWith("/api/manuals/")) return realFetch(input, init);
+    // Подменяются только ответы API: файлы страницы (схемы двигателей и прочее) идут с сервера как обычно.
+    if (!path.startsWith("/api/") || path.startsWith("/api/manuals/")) return realFetch(input, init);
     const requestMatch = path.match(/^\/api\/defect-requests\/([^/]+)(\/delivery)?$/);
     if (requestMatch) {
       const found = [...requests.values()].find((item) => item.request_id === decodeURIComponent(requestMatch[1]));

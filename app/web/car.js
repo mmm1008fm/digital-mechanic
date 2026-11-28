@@ -17,7 +17,7 @@
   // Тип выбирается по engine_model машины (рядный 6 дизель, V-образный дизель, бензиновый, общий вид).
   // Пометка ставится только на узел, который есть на картинке этого типа; остальные называются подписью.
   let CFG = null;
-  const cfgReady = fetch("engine-types.json").then((r) => r.json()).then((c) => { CFG = c; }).catch(() => { CFG = null; });
+  const cfgReady = fetch("engine-types.json").then((r) => r.json()).then((c) => { CFG = c && c.types && c.models && c.parts ? c : null; }).catch(() => { CFG = null; });
 
   function engineModel() {
     const s = typeof state !== "undefined" ? state : null;

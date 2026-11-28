@@ -30,7 +30,9 @@ with sync_playwright() as p:
         page.fill("#question", "Какой зазор впускного клапана?")
         page.click("#ask-form button[type=submit]")
         page.wait_for_selector("#answers .answer")
-        citation = page.locator("#answers .answer .citation").first
+        citation = page.locator("#answers .answer").last.locator(".citation").first
+        # Выдержка и ссылки на страницу свёрнуты под ответом в строку «Источники».
+        page.locator("#answers .answer").last.locator(".chat-sources > summary").click()
         toggle = citation.locator(".page-toggle")
         check(toggle.inner_text() == "Показать здесь", f"{tag} кнопка показа страницы есть")
         toggle.click()

@@ -37,7 +37,7 @@ def ask(page, text):
     page.fill("#question", text)
     page.click("#ask-form button")
     page.wait_for_function(f"document.querySelectorAll('#answers .answer').length > {before}")
-    return page.locator("#answers .answer").first
+    return page.locator("#answers .answer").last
 
 
 with sync_playwright() as p:
@@ -49,6 +49,25 @@ with sync_playwright() as p:
     check(answer.locator(".chat-mode >> text=Без языковой модели").count() == 1, "без модели: пометка режима")
     check(answer.locator(".chat-notice").count() == 1, "без модели: пояснение сервера показано")
     check(answer.locator(".page-link").count() >= 1, "без модели: ссылка на страницу")
+    # Чат как переписка: вопрос справа, ответ слева обычным текстом, рубрики и выдержки свёрнуты в «Источники».
+    q = answer.locator(".answer-question").bounding_box()
+    b = answer.locator(".bubble-bot").bounding_box()
+    feed = page.locator("#answers").bounding_box()
+    check(q["x"] + q["width"] > feed["x"] + feed["width"] - 2 and b["x"] < feed["x"] + 2, "переписка: вопрос справа, ответ слева")
+    check("0,25–0,30 мм" in answer.locator(".bubble-line").first.inner_text(), "переписка: ответ обычной фразой с числом и единицей")
+    check(not answer.locator(".chat-mode").is_visible() and not answer.locator(".page-link").first.is_visible(),
+          "переписка: рубрики и ссылки свёрнуты")
+    check("стр. 5" in answer.locator(".chat-sources > summary").inner_text(), "переписка: в строке источников видна страница")
+    answer.locator(".chat-sources > summary").click()
+    check(answer.locator(".page-link").first.is_visible() and answer.locator(".page-toggle").first.is_visible(),
+          "переписка: источники раскрываются, там «Открыть PDF» и страница")
+    meta = ask(page, "Какая ты модель? Найди что-то на этом сервере")
+    check(meta.get_attribute("data-disposition") == "abstain" and "Я помощник механика" in meta.locator(".bubble-line").first.inner_text()
+          and meta.locator(".claim").count() == 0, "переписка: вопрос о самом помощнике получает короткий честный ответ")
+    box = page.locator(".composer").bounding_box()
+    check(box["y"] + box["height"] <= page.viewport_size["height"] + 1, "переписка: поле ввода закреплено внизу экрана")
+    last = page.locator("#answers .answer").last.bounding_box()
+    check(last["y"] > page.locator("#answers .answer").first.bounding_box()["y"], "переписка: новое сообщение внизу ленты")
     # С #150 команда в чате без модели готовит предпросмотр тем же путём, что инструмент агента,
     # но заявку создаёт только кнопка подтверждения.
     ask(page, "Создай заявку")

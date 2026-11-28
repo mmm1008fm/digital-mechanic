@@ -104,6 +104,17 @@ def wants_request(message: str) -> bool:
 
 UNVERIFIED = "Модель не дала ответа, подтверждённого источником. Показаны фрагменты руководства дословно."
 UNFINISHED = "Модель не закончила ответ. Показан результат уже выполненного действия с заявкой."
+ABOUT_ME = (
+    "Я помощник механика по этой машине. Отвечаю по её диагностике и руководству на её двигатель, "
+    "могу сравнить замер с допуском и подготовить заявку. На другие вопросы не отвечаю."
+)
+# Вопрос о самом помощнике или сервере, а не о двигателе: «какая ты модель», «кто ты», «что на этом сервере».
+# Слово «модель» само по себе сюда не относится: «какая модель двигателя» — обычный вопрос по машине.
+ABOUT_ASSISTANT = re.compile(
+    r"(?<!\w)(?:как(?:ая|ой)\s+ты\s+(?:модель|нейросеть|бот)|ты\s+как(?:ая|ой)\s+(?:модель|нейросеть)"
+    r"|кто\s+ты(?!\w)|ты\s+кто(?!\w)|что\s+ты\s+(?:умеешь|можешь|такое)|ты\s+(?:gpt|chatgpt|claude|нейросеть|робот|человек)"
+    r"|(?:на|об)\s+этом\s+сервере|системн\w+\s+(?:промпт|инструкци\w+)|твои\s+инструкции)"
+)
 OTHER_ENGINE = "Вопрос про другую модель двигателя: ответ по правилу сервера, нормы этой машины к другому двигателю не применяются."
 
 
@@ -227,6 +238,14 @@ class ChatAgent:
         return ChatReply(answer=answer, state=session_state(result), tools=[], mode="fallback", notice=OTHER_ENGINE)
 
     @staticmethod
+    def about_assistant(result: DiagnosticResult, message: str) -> ChatReply | None:
+        """Вопрос о самом помощнике получает короткий честный ответ правилом сервера, без поиска по руководству."""
+        if not ABOUT_ASSISTANT.search(message.casefold().replace("ё", "е")) or wants_request(message):
+            return None
+        answer = Answer(result_id=result.result_id, disposition="abstain", message=ABOUT_ME, claims=[], citations=[])
+        return ChatReply(answer=answer, state=session_state(result), tools=[], mode="fallback")
+
+    @staticmethod
     def agent_reply(session: Session, answer: Answer, notice: str | None, mode: Mode = "agent") -> ChatReply:
         return ChatReply(
             answer=answer,
@@ -246,7 +265,9 @@ class ChatAgent:
         usage = RunUsage()
         mode: Mode = "agent"
         try:
-            reply = await asyncio.to_thread(self.other_engine, result, message)
+            reply = self.about_assistant(result, message)
+            if reply is None:
+                reply = await asyncio.to_thread(self.other_engine, result, message)
             if reply is None and self.model is not None:
                 reply = await self.with_llm(actor, result, message, history, usage)
             if reply is None:
