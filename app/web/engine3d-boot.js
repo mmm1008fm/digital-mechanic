@@ -140,7 +140,8 @@ const e3dPeers = { panel: null, nodes: null };
       p.textContent = text;
       view.replaceChildren(p);
     };
-    let mode = e3dHasWebGL() ? "3d" : "flat";
+    // Сначала плоская схема с точками (Тимофей 28.11: «не нравится, что сначала 3D»), объёмный вид по кнопке «3D».
+    let mode = "flat";
     let api = null;
     let loading = false;
     let message = "";      // текст вместо модели: нет WebGL или не загрузилось
