@@ -233,6 +233,8 @@
     document.querySelectorAll(".quick-btn").forEach((b) => b.classList.toggle("lead", b.dataset.go === lead));
 
     // Отличие от нормы числом от 0 до 1, как на «Истории», чтобы не путать с процентом уверенности.
+    // Фон чата по исходу: норма, отклонение, сбой записи или неизвестное качество.
+    document.body.dataset.tone = !view ? "" : view.state === "normal" ? "ok" : view.state === "anomaly" ? "warn" : "muted";
     $("nodes-value").textContent = d ? num(d.anomaly_score) : "—";
     $("nodes-line").textContent = d
       ? `Модель уверена в выводе на ${pct(d.confidence)}.`
@@ -419,7 +421,14 @@
       document.body.classList.add("uni");
       PILL.chat = "home";
       // Выбор машины и проверки переезжает в шапку чата.
-      $("uni-chat-head").append($("vehicle-pick"), $("session-pick"));
+      $("uni-chat-head").append($("vehicle-value"), $("vehicle-pick"), $("session-pick"));
+      // На телефоне панель под шапкой показывает статус и схему; строки и действие раскрываются кнопкой «Подробнее».
+      const more = $("uni-more");
+      more.addEventListener("click", () => {
+        const open = document.body.classList.toggle("uni-open");
+        more.setAttribute("aria-expanded", String(open));
+        more.textContent = open ? "Свернуть" : "Подробнее";
+      });
       $("uni-3d").addEventListener("click", () => {
         open("nodes");
         setTimeout(() => { const b = document.querySelector("#scr-nodes .e3d-toggle"); if (b && b.getAttribute("aria-pressed") !== "true") b.click(); }, 150);
