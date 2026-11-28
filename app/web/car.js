@@ -144,9 +144,8 @@
     const wrongFuel = parts.filter((p) => p.fuel && type.fuel && p.fuel !== type.fuel).map((p) => p.name);
     const hidden = parts.filter((p) => !wrongFuel.includes(p.name) && !(type.spots[p.id] || []).length).map((p) => p.name);
     return [
-      `Схема для типа: ${type.label}.`,
-      model ? `Двигатель машины: ${model}${type.layout ? `, ${type.layout}` : ""}.` : "",
-      "Схема создана нейросетью, внешний вид условный: показывает компоновку и узлы, а не ваш двигатель точь‑в‑точь.",
+      `Схема: ${type.label}${model ? `, двигатель ${model}` : ""}.`,
+      "Нарисована нейросетью: показывает, где узлы, а не ваш двигатель точь‑в‑точь.",
       hidden.length ? `На этом виде не показаны: ${hidden.join(", ")}.` : "",
       wrongFuel.length ? `Не относится к ${fuelWord[type.fuel] || "этому"} двигателю: ${wrongFuel.join(", ")}.` : "",
     ].filter(Boolean).join(" ");
@@ -212,9 +211,10 @@
     const lead = !view ? null : view.state === "anomaly" ? "order" : view.state === "normal" ? "ask" : "repeat";
     document.querySelectorAll(".quick-btn").forEach((b) => b.classList.toggle("lead", b.dataset.go === lead));
 
-    $("nodes-value").textContent = d ? pct(d.anomaly_score) : "—";
+    // Отличие от нормы числом от 0 до 1, как на «Истории», чтобы не путать с процентом уверенности.
+    $("nodes-value").textContent = d ? num(d.anomaly_score) : "—";
     $("nodes-line").textContent = d
-      ? `Насколько звук отличается от нормы. Модель уверена на ${pct(d.confidence)}`
+      ? `Отличие звука от нормы: 0 значит норма, 1 сильное отличие. Модель уверена в выводе на ${pct(d.confidence)}.`
       : "";
     const heading = [...document.querySelectorAll("#result-body h3")].find((h) => /руководств/i.test(h.textContent));
     if (heading && heading.id !== "manual") {

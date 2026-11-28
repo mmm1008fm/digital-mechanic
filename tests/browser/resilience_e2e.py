@@ -79,7 +79,7 @@ with sync_playwright() as p:
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.route(re.compile(r".*/api/vehicles.*"), swap_model(model))
             page.goto(BASE + "/#/nodes")
-            page.wait_for_function("document.getElementById('nodes-value').textContent.includes('%')", timeout=20000)
+            page.wait_for_function("/\d,\d\d/.test(document.getElementById('nodes-value').textContent)", timeout=20000)
             time.sleep(0.8)
             note = page.inner_text("#nodes-note")
             check(f"{model} {w}: подпись типа «{label}»", label in note, note[:120])
