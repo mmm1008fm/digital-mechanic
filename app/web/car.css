@@ -666,3 +666,5 @@ html.dialog-open, html.dialog-open body { overflow: hidden; }
 /* Сбой загрузки машин на главном: отдельным блоком под вводной фразой; на компьютере он уже виден справа. */
 .car #home-error { margin: 16px 0; }
 @media (min-width: 1100px) { .car #home-error { display: none; } }
+/* Подписи вида выдержки (риск, причина, проверка) одного вида: серые, обычные; смысл несёт слово, а не выделение. */
+.car .claim .claim-head > .badge, .car.workshop .claim[data-kind="risk"] .claim-head > .badge, .car .claim[data-kind="risk"] .claim-head > .badge { font-weight: 400; color: #555555; }
