@@ -367,10 +367,21 @@ function resetContext() {
   return state.generation;
 }
 
+// Сбой загрузки машин виден сразу на главном экране, с кнопкой повтора, а не только внутри заключения.
+function homeError(error) {
+  const old = document.getElementById("home-error");
+  if (old) old.remove();
+  if (!error) return;
+  const box = errorBox(error, loadVehicles);
+  box.id = "home-error";
+  $("home-lead").after(box);
+}
+
 async function loadVehicles() {
   const select = $("vehicle");
   try {
     const { body } = await api("/api/vehicles");
+    homeError(null);
     state.vehicles = body.items;
     select.replaceChildren(
       el("option", { value: "" }, "Выберите машину"),
@@ -398,8 +409,10 @@ async function loadVehicles() {
       }
     }
   } catch (error) {
-    select.replaceChildren(el("option", {}, "Не загрузилось"));
+    select.replaceChildren(el("option", {}, "Машины не загрузились"));
+    syncPicks();
     $("result-body").replaceChildren(errorBox(error, loadVehicles));
+    homeError(error);
   }
 }
 
