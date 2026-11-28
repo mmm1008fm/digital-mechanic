@@ -16,6 +16,7 @@ from app.diagnostics.answers import (
     revision_conflict,
     to_evidence,
 )
+from app.diagnostics.compatibility import check_compatibility
 from app.diagnostics.models import Answer, DiagnosticResult, NonBlank
 from app.knowledge.registry import KnowledgeStore
 from app.knowledge.search import SearchHit, applicable_revisions, search
@@ -124,6 +125,9 @@ def manual_assessor(
 
     def assess(result: DiagnosticResult) -> Answer:
         model = result.engine_model
+        mismatch = check_compatibility(model, result.anomaly_code)
+        if mismatch:
+            return abstain(result.result_id, mismatch.reason)
         card = cards.cards.get(result.anomaly_code or "")
         if card is None:
             return abstain(

@@ -4,12 +4,14 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from app.diagnostics.assessment import without_content
+from app.diagnostics.compatibility import check_compatibility
 from app.diagnostics.models import Answer, ClaimKind, DiagnosticResult
 from app.knowledge.registry import KnowledgeStore
 from app.knowledge.search import applicable_revisions
 from app.workorders.context import Actor
 from app.workorders.errors import invalid_priority
 from app.workorders.models import Check, Confirmation, DefectRequest, Draft, ManualRef, Priority
+from app.workorders.parts import extract_spare_parts
 
 
 REPAIR_LABEL = "Возможный ремонт по руководству"
@@ -81,20 +83,26 @@ def build_draft(
 
     `manuals` — утверждённые руководства на двигатель для заявки без ссылки на раздел.
     """
-    checks = works(result, answer, manuals)
-    sourced = any(check.citations for check in checks)
-    if not sourced and priority not in (None, "manual_assessment"):
+    mismatch = check_compatibility(result.engine_model, result.anomaly_code)
+    if mismatch:
+        checks = [Check(instruction="Ручная дефектовка. " + mismatch.reason, citations=[], manuals=list(manuals))]
+        summary = mismatch.reason
+        default_priority = "manual_assessment"
+    else:
+        checks = works(result, answer, manuals)
+        name = fault_name(result)
+        summary = f"Предполагаемая неисправность по акустической диагностике: {name}. " if name else ""
+        summary += f"Акустическое отклонение двигателя {result.engine_model} в сессии {result.session_id}."
+        default_priority = "priority_review" if procedures(answer, "check") else "manual_assessment"
+    if not any(check.citations for check in checks) and priority not in (None, "manual_assessment"):
         raise invalid_priority()
-    from_checks = bool(procedures(answer, "check"))
-    name = fault_name(result)
-    summary = f"Предполагаемая неисправность по акустической диагностике: {name}. " if name else ""
-    summary += f"Акустическое отклонение двигателя {result.engine_model} в сессии {result.session_id}."
     if comment is not None:
         summary += f" Замечание механика: {comment}"
     return Draft(
         summary=summary,
-        priority=priority or ("priority_review" if from_checks else "manual_assessment"),
+        priority=priority or default_priority,
         checks=checks,
+        spare_parts=extract_spare_parts(checks),
     )
 
 
