@@ -40,7 +40,7 @@ DIGITAL_MECHANIC_DB=/tmp/dm/dm.sqlite3 uv run --locked uvicorn app.main:app --po
 
 ## Запасной ролик
 
-Если стенд недоступен из сети зрителя, есть ролик на 68 секунд с подписями шагов: https://194-87-25-215.sslip.io:2099/demo.webm (копия у Тимофея в `~/reports/mechanic/demo-backup.webm`). Он записывается скриптом с любой сборки на пустой базе, в Git само видео не хранится:
+Если стенд недоступен из сети зрителя, есть ролик на 2 минуты 10 секунд с подписями шагов (один проход без склеек): https://194-87-25-215.sslip.io:2099/demo.webm (копия у Тимофея в `~/reports/mechanic/demo-backup.webm`). Он записывается скриптом с любой сборки на пустой базе, в Git само видео не хранится:
 
 ```console
 uv run --with playwright python tests/browser/record_demo.py http://127.0.0.1:8000 /tmp/demo-video

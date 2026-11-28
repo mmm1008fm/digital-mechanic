@@ -73,7 +73,7 @@ with sync_playwright() as p:
     page.wait_for_selector("#session:not([disabled])")
     page.wait_for_selector("#hero .engine-dot")
     say(page, f"Цифровой механик: разбор акустической диагностики двигателя. {DATA_NOTE}", 3400)
-    say(page, "Слева машина и схема двигателя по его модели. Справа заключение по записи звука.", 3200)
+    say(page, "Главный экран: машина и проверка, схема двигателя по его модели и чат помощника.", 3200)
 
     page.locator("#hero .engine-dot").first.click()
     page.wait_for_selector("#part-dialog[open]")
@@ -81,6 +81,8 @@ with sync_playwright() as p:
     page.keyboard.press("Escape")
     page.wait_for_timeout(500)
 
+    go(page, "#/result")
+    say(page, "Заключение по записи звука открывается из строки под схемой.", 2600)
     page.select_option("#session", "demo-session-001")
     page.wait_for_selector(".status-normal")
     say(page, "Проверка без отклонений: понятный статус, заявка не предлагается.", 3000)
@@ -90,7 +92,6 @@ with sync_playwright() as p:
     page.select_option("#session", "demo-session-002")
     page.wait_for_selector(".status-anomaly")
     say(page, "Отклонение: это кандидат на неисправность, а не подтверждённый дефект.", 3000)
-
     show(page, "#scr-result .citation")
     say(page, "Риски, причины и проверки — дословные выдержки из руководства этого двигателя, со страницей.", 3600)
     page.locator("#scr-result .page-toggle").first.click()
@@ -98,9 +99,9 @@ with sync_playwright() as p:
     show(page, "#scr-result .page-view")
     say(page, "Страница руководства открывается прямо под выдержкой, нужное место подсвечено.", 3600)
 
-    go(page, "#/chat")
+    go(page, "#/")
     page.wait_for_selector("#question:not([disabled])")
-    say(page, "Чат механика как переписка: вопрос своими словами, можно голосом.", 2400)
+    say(page, "Чат помощника на главном экране: вопрос своими словами, можно голосом.", 2400)
     ask(page, "Какой зазор впускного клапана?")
     say(page, "Ответ короткой фразой: число, единица, условие. Ниже строка с номером страницы руководства.", 3200)
     page.locator("#answers .answer").last.locator(".chat-sources > summary").click()
@@ -125,6 +126,10 @@ with sync_playwright() as p:
     page.wait_for_selector(".request-id")
     show(page, ".request-id")
     say(page, "Заявка создаётся только после явного подтверждения. Повтор не создаёт вторую.", 3600)
+
+    go(page, "#/more")
+    page.wait_for_selector("#scr-more .row")
+    say(page, "Всё остальное в одном пункте «Ещё»: заключение, заявка, история, парк, проверка качества.", 3200)
 
     go(page, "#/history")
     page.wait_for_selector("#hist-list li")
