@@ -66,10 +66,10 @@ body.car .ask.chat2 #question { border-radius: 12px; padding: 16px; }
 /* ---------- Чипы готовых вопросов: одна строка с прокруткой вбок (колесо, тачпад, палец, мышь) ---------- */
 body.car .ask.chat2 .hints {
   display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; overflow-y: hidden; max-height: none;
-  margin: 0 0 8px; padding: 2px 24px; scroll-snap-type: x proximity; scroll-padding: 0 24px;
+  margin: 0 0 8px; padding: 2px 0; scroll-snap-type: x proximity; scroll-padding: 0;
   overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; cursor: grab;
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
-  mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent 100%);
 }
 body.car .ask.chat2 .hints::-webkit-scrollbar { display: none; }
 body.car .ask.chat2 .hints.dragging { cursor: grabbing; scroll-snap-type: none; user-select: none; }
@@ -78,6 +78,7 @@ body.car .ask.chat2 .hints > .hint-chip,
 body.car .ask.chat2 .hints > .hint-chip:first-of-type,
 body.car .ask.chat2 .hints > .hint-chip:last-of-type,
 body.car .ask.chat2 .hints > .hint-chip:only-of-type {
+  margin: 0;
   flex: 0 0 auto; width: auto; max-width: none; min-width: 0; height: 48px; min-height: 48px; box-sizing: border-box;
   padding: 0 16px; border: 1px solid #d6d6d6; border-radius: 24px; background: #ffffff; color: #111111;
   font-size: 16px; font-weight: 400; line-height: 46px; text-align: left; white-space: nowrap;
@@ -93,3 +94,9 @@ body.car .button, body.car .bubble, body.car .answer { overflow-wrap: break-word
 
 /* Заявка: между рядами действий тот же шаг 8 px, что и между кнопками. */
 body.car .preview-box .actions + .actions { margin-top: 8px; }
+
+/* Телефон: лента чата растёт по содержимому, ответ не уходит под полосу подсказок и поле ввода. */
+@media (max-width: 1099px) {
+  body.uni.car .ask.chat2 #answers { flex: 1 0 auto; min-height: 96px; }
+  body.uni.car .ask.chat2 { min-height: 0; }
+}
