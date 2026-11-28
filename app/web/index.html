@@ -86,20 +86,20 @@
 
       <section class="screen" id="scr-ask" aria-labelledby="ask-title">
         <div class="screen-head"><a class="icon-btn square" href="#/" aria-label="К машине"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h2 id="ask-title">Чат механика</h2><span class="icon-btn ghost" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span></div>
-        <p class="screen-lead">Спросите о двигателе этой машины своими словами. Ответ придёт с номером страницы руководства.</p>
-        <section class="panel ask" id="ask-panel" hidden>
-          <form id="ask-form" class="ask-form">
-            <textarea id="question" rows="1" maxlength="500" required aria-label="Вопрос по руководству"
-              placeholder="Например: зазор клапана"></textarea>
-            <div class="ask-buttons">
-              <button type="submit" class="button primary">Спросить</button>
-              <button type="button" class="button" id="voice-button" hidden aria-pressed="false"
-                title="Продиктовать вопрос голосом">Голосом</button>
-            </div>
-          </form>
-          <p class="hint" id="voice-status" hidden aria-live="polite"></p>
-          <div id="hints" class="hints" hidden aria-label="Готовые вопросы по руководству этой машины"></div>
-          <div id="answers"></div>
+        <p class="screen-lead">Спросите о двигателе этой машины своими словами. Помощник отвечает по её руководству и называет страницу.</p>
+        <section class="panel ask chat2" id="ask-panel" hidden>
+          <div id="answers" class="chat-feed" aria-live="polite"></div>
+          <div class="composer">
+            <div id="hints" class="hints" hidden aria-label="Готовые вопросы по руководству этой машины"></div>
+            <form id="ask-form" class="ask-form">
+              <textarea id="question" rows="1" maxlength="500" required aria-label="Вопрос помощнику"
+                placeholder="Ваш вопрос"></textarea>
+              <button type="submit" class="button primary send-btn" aria-label="Отправить вопрос" title="Отправить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+              <button type="button" class="button mic-btn" id="voice-button" hidden aria-pressed="false"
+                aria-label="Продиктовать вопрос голосом" title="Голосом"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+            </form>
+            <p class="hint" id="voice-status" hidden aria-live="polite"></p>
+          </div>
         </section>
       </section>
 

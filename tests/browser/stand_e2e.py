@@ -33,7 +33,7 @@ def ask(page, question: str) -> str:
         f"document.querySelectorAll('#answers .answer').length > {before}"
     )
     return (
-        page.locator("#answers .answer").first.get_attribute("data-disposition") or ""
+        page.locator("#answers .answer").last.get_attribute("data-disposition") or ""
     )
 
 
@@ -77,7 +77,7 @@ with sync_playwright() as p:
             f"{tag} вопрос с нормативом: ответ",
         )
         check(
-            page.locator("#answers .answer").first.locator(".page-link").count() >= 1,
+            page.locator("#answers .answer").last.locator(".page-link").count() >= 1,
             f"{tag} ответ со ссылкой на страницу",
         )
         check(

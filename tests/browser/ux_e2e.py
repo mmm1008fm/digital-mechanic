@@ -52,7 +52,7 @@ with sync_playwright() as p:
         first = chips.first.inner_text()
         chips.first.click()
         page.wait_for_selector("#answers .answer")
-        answer = page.locator("#answers .answer").first
+        answer = page.locator("#answers .answer").last
         check(answer.locator(".answer-question").inner_text() == first, f"{tag} подсказка ушла вопросом: {first}")
         check(answer.get_attribute("data-disposition") == "answer", f"{tag} подсказка дала ответ")
         check(answer.locator(".page-link").count() >= 1, f"{tag} ответ по подсказке со страницей")
@@ -60,7 +60,7 @@ with sync_playwright() as p:
         check(page.is_visible("#voice-button"), f"{tag} кнопка диктовки видна")
         page.click("#voice-button")
         page.wait_for_function("document.querySelectorAll('#answers .answer').length >= 2")
-        spoken = page.locator("#answers .answer").first
+        spoken = page.locator("#answers .answer").last
         check(spoken.locator(".answer-question").inner_text() == "какой зазор впускного клапана", f"{tag} продиктованный вопрос показан текстом")
         check(spoken.get_attribute("data-disposition") == "answer", f"{tag} продиктованный вопрос дал ответ")
         check(page.get_attribute("#voice-button", "aria-pressed") == "false", f"{tag} диктовка выключилась сама")
