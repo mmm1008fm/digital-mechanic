@@ -232,3 +232,16 @@ def test_response_has_no_secrets(manuals, snapshots):
     leaks = (SECRET, "p4ssw0rd", "t0irpass", "mechanic", "internal.test", "secret-model-name", "/home")
     for leak in (*leaks, str(snapshots.path.parent)):
         assert leak not in text
+
+
+def test_llm_outcome_knows_anthropic_provider():
+    from app.api.health import llm_outcome
+
+    ready = llm_outcome({"DIGITAL_MECHANIC_LLM_PROVIDER": "anthropic", "ANTHROPIC_API_KEY": "test-key"})
+    assert ready == ("ok", "Модель настроена: claude-sonnet-5-5 (Anthropic).")
+    named = llm_outcome({"DIGITAL_MECHANIC_LLM_PROVIDER": "anthropic", "ANTHROPIC_API_KEY": "k",
+                         "DIGITAL_MECHANIC_LLM_MODEL": "claude-opus-5-5"})
+    assert named[0] == "ok" and "claude-opus-5-5" in named[1]
+    no_key = llm_outcome({"DIGITAL_MECHANIC_LLM_PROVIDER": "anthropic"})
+    assert no_key[0] == "not_configured" and "ANTHROPIC_API_KEY" in no_key[1]
+    assert llm_outcome({})[0] == "not_configured"
