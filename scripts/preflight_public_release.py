@@ -123,7 +123,7 @@ def redact_secret(raw: str) -> str:
 
 def run_git(repo: Path, args: list[str]) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        ["git", *args],
+        ["git", "-c", "core.quotepath=false", *args],
         cwd=repo,
         capture_output=True,
         text=True,
@@ -157,13 +157,20 @@ def scan_text_for_secrets(text: str, source_label: str) -> list[str]:
 
 
 def classify_forbidden_path(rel_path: str) -> str | None:
-    normalized = rel_path.replace("\\", "/").lstrip("./")
+    normalized = rel_path.replace("\\", "/").strip()
+    while normalized.startswith("./"):
+        normalized = normalized[2:]
+    normalized = normalized.lstrip("/")
     if not normalized:
         return None
     parts = Path(normalized).parts
     name = Path(normalized).name
     lower_name = name.lower()
 
+    if lower_name == ".env" or (lower_name.startswith(".env.") and lower_name != ".env.example"):
+        return "локальный файл окружения (.env)"
+    if lower_name.endswith((".pem", ".key")) or lower_name in ("id_rsa", "id_ed25519"):
+        return "ключевой файл (*.pem/*.key/SSH)"
     if lower_name == "vehicles.json":
         return "файл автопарка заказчика (vehicles.json)"
     if lower_name == "fault_types.json":
@@ -179,7 +186,9 @@ def classify_forbidden_path(rel_path: str) -> str | None:
             return "PDF вне учебного корпуса app/knowledge/demo/"
         if lower_name.startswith(CUSTOMER_PDF_PREFIXES):
             return "PDF заказчика внутри app/knowledge/demo/"
-    if lower_name.endswith((".sqlite3", ".sqlite", ".sqlite3-wal", ".sqlite3-shm")):
+    if lower_name.endswith(
+        (".sqlite3", ".sqlite", ".sqlite3-wal", ".sqlite3-shm", ".sqlite-wal", ".sqlite-shm")
+    ):
         return "база данных SQLite (*.sqlite3)"
     return None
 
@@ -282,36 +291,90 @@ def check_git_history(repo: Path, enabled: bool) -> CheckResult:
     findings: list[str] = []
 
     names_proc = run_git(repo, ["log", "--all", "--root", "--name-only", "--pretty=format:COMMIT:%H"])
-    if names_proc.returncode == 0:
-        current_commit = ""
-        seen_path_hits: set[tuple[str, str]] = set()
-        for raw_line in names_proc.stdout.splitlines():
-            line = raw_line.strip()
-            if not line:
-                continue
-            if line.startswith("COMMIT:"):
-                current_commit = line.removeprefix("COMMIT:")[:12]
-                continue
-            reason = classify_forbidden_path(line)
-            if reason is not None and (current_commit, line) not in seen_path_hits:
-                seen_path_hits.add((current_commit, line))
-                findings.append(f"commit {current_commit}: {line} ({reason})")
+    if names_proc.returncode != 0:
+        err = names_proc.stderr.strip() or "ошибка git log --name-only"
+        if "does not have any commits yet" in err.lower():
+            return CheckResult(
+                name="git_history",
+                title="История коммитов (секреты, файлы заказчика, базы)",
+                status="WARN",
+                detail="В репозитории ещё нет коммитов для проверки истории.",
+            )
+        return CheckResult(
+            name="git_history",
+            title="История коммитов (секреты, файлы заказчика, базы)",
+            status="FAIL",
+            detail=f"Не удалось прочитать историю файлов в Git: {err}",
+            findings=[err],
+        )
+
+    if not names_proc.stdout.strip() and not resolve_commit_refs(repo):
+        return CheckResult(
+            name="git_history",
+            title="История коммитов (секреты, файлы заказчика, базы)",
+            status="WARN",
+            detail="В репозитории ещё нет коммитов для проверки истории.",
+        )
+
+    current_commit = ""
+    seen_path_hits: set[tuple[str, str]] = set()
+    for raw_line in names_proc.stdout.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        if line.startswith("COMMIT:"):
+            current_commit = line.removeprefix("COMMIT:")[:12]
+            continue
+        reason = classify_forbidden_path(line)
+        if reason is not None and (current_commit, line) not in seen_path_hits:
+            seen_path_hits.add((current_commit, line))
+            findings.append(f"commit {current_commit}: {line} ({reason})")
 
     diff_proc = run_git(
         repo,
-        ["log", "--all", "--root", "-G", HISTORY_GREP_PATTERN, "-p", "--pretty=format:COMMIT:%H"],
+        ["log", "--all", "--root", "--text", "-G", HISTORY_GREP_PATTERN, "-p", "--pretty=format:COMMIT:%H"],
     )
-    if diff_proc.returncode == 0 and diff_proc.stdout:
+    if diff_proc.returncode != 0:
+        err = diff_proc.stderr.strip() or "ошибка git log -p"
+        if "does not have any commits yet" in err.lower():
+            return CheckResult(
+                name="git_history",
+                title="История коммитов (секреты, файлы заказчика, базы)",
+                status="WARN",
+                detail="В репозитории ещё нет коммитов для проверки истории.",
+            )
+        return CheckResult(
+            name="git_history",
+            title="История коммитов (секреты, файлы заказчика, базы)",
+            status="FAIL",
+            detail=f"Не удалось прочитать историю патчей в Git: {err}",
+            findings=[err],
+        )
+
+    if diff_proc.stdout:
         current_commit = ""
         current_file = "<history>"
+        old_file = "<history>"
         seen_secret_hits: set[tuple[str, str, str]] = set()
         for line in diff_proc.stdout.splitlines():
             if line.startswith("COMMIT:"):
                 current_commit = line.removeprefix("COMMIT:")[:12]
                 current_file = "<history>"
+                old_file = "<history>"
+                continue
+            if line.startswith("diff --git "):
+                current_file = "<history>"
+                old_file = "<history>"
+                continue
+            if line.startswith("--- a/"):
+                old_file = line.removeprefix("--- a/")
+                current_file = old_file
                 continue
             if line.startswith("+++ b/"):
                 current_file = line.removeprefix("+++ b/")
+                continue
+            if line.startswith("+++ /dev/null"):
+                current_file = old_file
                 continue
             if not (line.startswith("+") or line.startswith("-")) or line.startswith(("+++", "---")):
                 continue
@@ -537,8 +600,18 @@ def normalize_link_target(raw_target: str) -> str:
     return target
 
 
-def check_markdown_links(repo: Path) -> CheckResult:
+def is_tracked_path_or_dir(rel_target: str, tracked_set: set[str]) -> bool:
+    if rel_target == ".":
+        return bool(tracked_set)
+    if rel_target in tracked_set:
+        return True
+    prefix = f"{rel_target.rstrip('/')}/"
+    return any(item.startswith(prefix) for item in tracked_set)
+
+
+def check_markdown_links(repo: Path, tracked: set[str] | list[str] | None = None) -> CheckResult:
     repo_root = repo.resolve()
+    tracked_set = set(git_tracked_files(repo_root)) if tracked is None else set(tracked)
     readme = repo / "README.md"
     if not readme.is_file():
         return CheckResult(
@@ -569,7 +642,11 @@ def check_markdown_links(repo: Path) -> CheckResult:
             checked_links += 1
             candidate = (repo_root / path_part.lstrip("/")) if path_part.startswith("/") else (md_file.parent / path_part)
             resolved = candidate.resolve()
-            if not resolved.is_relative_to(repo_root) or not resolved.exists():
+            if (
+                not resolved.is_relative_to(repo_root)
+                or not resolved.exists()
+                or not is_tracked_path_or_dir(resolved.relative_to(repo_root).as_posix(), tracked_set)
+            ):
                 broken.append(f"{rel_md} -> {target}")
 
     if broken:
@@ -601,7 +678,7 @@ def run_preflight(repo: Path, *, check_history: bool = False) -> PreflightReport
         check_commit_trailers(repo_path),
         check_env_example(repo_path),
         check_cost_calculator(repo_path),
-        check_markdown_links(repo_path),
+        check_markdown_links(repo_path, set(tracked)),
     ]
     overall = combine_statuses([item.status for item in checks])
     return PreflightReport(

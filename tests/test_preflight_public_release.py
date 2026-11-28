@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.preflight_public_release import ROOT, main, run_preflight
+from scripts.preflight_public_release import ROOT, check_git_history, main, run_preflight
 
 
 def git(repo: Path, *args: str) -> None:
@@ -107,6 +107,12 @@ def test_leaked_token_or_private_key_fails(clean_repo: Path, secret_value: str, 
 @pytest.mark.parametrize(
     "forbidden_rel_path",
     [
+        ".env",
+        ".env.production",
+        "certs/private.pem",
+        "certs/server.key",
+        "keys/id_rsa",
+        "keys/id_ed25519",
         "manuals/yamz-536_re_2016.pdf",
         "docs/manual.pdf",
         "data/vehicles.json",
@@ -115,6 +121,8 @@ def test_leaked_token_or_private_key_fails(clean_repo: Path, secret_value: str, 
         "mock_toir/app.py",
         "docs/ТЗ_хакатон.docx",
         "data/knowledge.sqlite3",
+        "data/knowledge.sqlite-wal",
+        "data/knowledge.sqlite-shm",
     ],
 )
 def test_non_demo_pdf_or_customer_file_fails(clean_repo: Path, forbidden_rel_path: str) -> None:
@@ -133,14 +141,36 @@ def test_non_demo_pdf_or_customer_file_fails(clean_repo: Path, forbidden_rel_pat
 def test_history_scan_catches_removed_token_and_customer_pdf(clean_repo: Path) -> None:
     secret_file = clean_repo / "leaked.env"
     secret_file.write_text("ANTHROPIC_API_KEY=" + "sk-ant-" + "historyLeak987654\n", encoding="utf-8")
+    second_secret = clean_repo / "second_leaked.txt"
+    second_secret.write_bytes(b"\x00BINARY_HEADER\x00" + b"ghp_" + b"binaryHistorySecret12345\n")
     pdf_file = clean_repo / "manuals" / "customer.pdf"
     pdf_file.parent.mkdir(parents=True, exist_ok=True)
     pdf_file.write_bytes(b"%PDF-1.4\n")
-    git(clean_repo, "add", "leaked.env", "manuals/customer.pdf")
-    git(clean_repo, "commit", "-m", "Случайный коммит секрета и PDF")
+    cyrillic_docx = clean_repo / "docs" / "ТЗ_хакатон.docx"
+    cyrillic_docx.write_bytes(b"PK\x03\x04docx")
+    cyrillic_pdf = clean_repo / "app" / "knowledge" / "demo" / "ямз_536.pdf"
+    cyrillic_pdf.write_bytes(b"%PDF-1.4\n")
+    git(
+        clean_repo,
+        "add",
+        "leaked.env",
+        "second_leaked.txt",
+        "manuals/customer.pdf",
+        "docs/ТЗ_хакатон.docx",
+        "app/knowledge/demo/ямз_536.pdf",
+    )
+    git(clean_repo, "commit", "-m", "Случайный коммит секрета и материалов заказчика")
 
-    git(clean_repo, "rm", "leaked.env", "manuals/customer.pdf")
-    git(clean_repo, "commit", "-m", "Удаление секрета и PDF из индекса")
+    git(
+        clean_repo,
+        "rm",
+        "leaked.env",
+        "second_leaked.txt",
+        "manuals/customer.pdf",
+        "docs/ТЗ_хакатон.docx",
+        "app/knowledge/demo/ямз_536.pdf",
+    )
+    git(clean_repo, "commit", "-m", "Удаление секрета и материалов заказчика из индекса")
 
     without_history = run_preflight(clean_repo, check_history=False)
     assert without_history.status == "PASS"
@@ -150,7 +180,24 @@ def test_history_scan_catches_removed_token_and_customer_pdf(clean_repo: Path) -
     history_check = next(check for check in with_history.checks if check.name == "git_history")
     assert history_check.status == "FAIL"
     assert any("manuals/customer.pdf" in finding for finding in history_check.findings)
-    assert any("sk-ant-" in finding for finding in history_check.findings)
+    assert any("docs/ТЗ_хакатон.docx" in finding for finding in history_check.findings)
+    assert any("app/knowledge/demo/ямз_536.pdf" in finding for finding in history_check.findings)
+    assert any("(leaked.env):" in finding and "sk-ant-" in finding for finding in history_check.findings)
+    assert any("(second_leaked.txt):" in finding and "ghp_" in finding for finding in history_check.findings)
+
+
+def test_history_scan_handles_empty_repo_and_git_error(tmp_path: Path) -> None:
+    empty_repo = tmp_path / "empty_repo"
+    empty_repo.mkdir()
+    git(empty_repo, "init", "-b", "main")
+
+    empty_result = check_git_history(empty_repo, enabled=True)
+    assert empty_result.status == "WARN"
+
+    not_a_repo = tmp_path / "not_a_repo"
+    not_a_repo.mkdir()
+    broken_result = check_git_history(not_a_repo, enabled=True)
+    assert broken_result.status == "FAIL"
 
 
 def test_broken_markdown_link_fails(clean_repo: Path) -> None:
@@ -165,6 +212,28 @@ def test_broken_markdown_link_fails(clean_repo: Path) -> None:
     links_check = next(check for check in report.checks if check.name == "markdown_links")
     assert links_check.status == "FAIL"
     assert any("docs/stand.md -> missing-guide.md" in finding for finding in links_check.findings)
+
+
+def test_markdown_link_to_untracked_or_gitignored_file_fails(clean_repo: Path) -> None:
+    (clean_repo / ".gitignore").write_text("/app/web/demo.webm\n", encoding="utf-8")
+    ignored_video = clean_repo / "app" / "web" / "demo.webm"
+    ignored_video.parent.mkdir(parents=True, exist_ok=True)
+    ignored_video.write_bytes(b"webm-bytes")
+    untracked_doc = clean_repo / "docs" / "local-draft.md"
+    untracked_doc.write_text("# Черновик\n", encoding="utf-8")
+
+    (clean_repo / "docs" / "stand.md").write_text(
+        "# Стенд\n\nСсылки: [ролик](/app/web/demo.webm) и [черновик](local-draft.md).\n",
+        encoding="utf-8",
+    )
+    git(clean_repo, "add", ".gitignore", "docs/stand.md")
+
+    report = run_preflight(clean_repo)
+    assert report.status == "FAIL"
+    links_check = next(check for check in report.checks if check.name == "markdown_links")
+    assert links_check.status == "FAIL"
+    assert any("docs/stand.md -> /app/web/demo.webm" in finding for finding in links_check.findings)
+    assert any("docs/stand.md -> local-draft.md" in finding for finding in links_check.findings)
 
 
 def test_invalid_xlsx_and_missing_env_example_fail(clean_repo: Path) -> None:
