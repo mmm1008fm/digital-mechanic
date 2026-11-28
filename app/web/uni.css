@@ -118,3 +118,17 @@ body.uni.car #uni-3d { display: none !important; }
 @media (max-width: 1099px) {
   body.uni.car #uni-more, body.uni.car .uni-rows, body.uni.car #uni-action, body.uni.car .uni-fleet { display: none !important; }
 }
+/* Шапка на настоящих данных: длинные названия машины и проверки не обрезаются. */
+body.uni #uni-get .get-short { display: none; }
+@media (min-width: 1100px) {
+  body.uni.car .uni-chat-head { flex-wrap: wrap; }
+  body.uni.car .uni-chat-head #vehicle-pick { flex: 1 1 240px; }
+  body.uni.car .uni-chat-head #session-pick { flex: 1 1 260px; }
+}
+@media (max-width: 1099px) {
+  body.uni .uni-chat-head #vehicle-pick { flex: 1 1 100%; }
+  body.uni .uni-chat-head #session-pick { flex: 1 1 0; }
+  body.uni #uni-get { flex: 0 0 auto; }
+  body.uni #uni-get .get-long { display: none; }
+  body.uni #uni-get .get-short { display: inline; }
+}
