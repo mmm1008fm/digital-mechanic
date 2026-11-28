@@ -148,6 +148,50 @@ def test_nested_operation_does_not_turn_nut_into_stud():
     )[0]
 
 
+@pytest.mark.parametrize("intro", [
+    "Перед затяжкой нанести метки на торцы крепежа: ",
+    "Установить шайбу, ",
+])
+def test_numeric_action_uses_its_local_subject(intro):
+    assert compatible("Какой момент затяжки болтов корпуса?",
+                      intro + "затянуть болты корпуса моментом 45,5 Н·м.")[0]
+    assert not compatible("Какой момент затяжки болтов корпуса?",
+                          intro + "затянуть гайки корпуса моментом 45,5 Н·м.")[0]
+
+
+def test_reranker_scores_tail_windows_without_mixing_candidates():
+    import numpy as np
+    from types import SimpleNamespace
+    from tokenizers import Tokenizer
+    from tokenizers.models import WordLevel
+    from tokenizers.pre_tokenizers import Whitespace
+    from app.diagnostics.relevance import CrossEncoder
+
+    model = CrossEncoder.__new__(CrossEncoder)
+    model.batch_size = 3
+    model.max_length, model.stride = 8, 2
+    model.tokenizer = Tokenizer(WordLevel({"[UNK]": 0, "<pad>": 1, "q": 2, "noise": 3, "norm": 4},
+                                         unk_token="[UNK]"))
+    model.tokenizer.pre_tokenizer = Whitespace()
+    model.query_tokenizer = Tokenizer.from_str(model.tokenizer.to_str())
+    model.tokenizer.enable_truncation(max_length=8, stride=2, strategy="only_second")
+    model.tokenizer.no_padding()
+    model.session = SimpleNamespace(
+        get_inputs=lambda: [SimpleNamespace(name=name) for name in ("input_ids", "attention_mask", "token_type_ids")],
+        run=lambda _, batch: [np.array([[1.0 if 4 in row else -1.0] for row in batch["input_ids"]])])
+    assert model.score("q", ["noise " * 30 + "norm", "noise " * 20, "norm"]) == [1.0, -1.0, 1.0]
+    assert model.score("q", []) == []
+    assert model.score("q", ["noise " * 300]) == [-float("inf")]
+    assert model.score("q " * 20 + "norm", ["noise " * 20]) == [-float("inf")]
+    seen = []
+    model.session.run = lambda _, batch: seen.extend(batch["input_ids"].tolist()) or [np.zeros((len(batch["input_ids"]), 1))]
+    model.score("q norm", ["noise " * 20])
+    assert seen and all(row[:2] == [2, 4] for row in seen)
+    model.batch_size = 1
+    model.session.run = lambda _, batch: [np.array([[len(row)] for row in batch["input_ids"]])]
+    assert model.score("q", ["norm"])[0] == model.score("q", ["norm", "noise " * 20])[0] == 2.0
+
+
 def test_following_measurement_conditions_are_transitive():
     result = blocks(row("Перед проверкой повернуть вал при выключенном двигателе.", 0),
                     row("Зазор клапанов должен быть 0,2–0,3 мм при остановленном двигателе.", 1),

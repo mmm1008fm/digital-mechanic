@@ -1,4 +1,4 @@
-"""Синтетические контрасты общего этапа через оба продуктовых интерфейса."""
+"""Синтетические контрасты общего этапа проверки источников ответчика."""
 
 from types import SimpleNamespace
 
@@ -327,3 +327,35 @@ def test_unprovided_figure_is_not_a_tightening_order(source):
     answer = reply(source([['Затянуть болты кожуха моментом 35 Н·м в порядке, указанном на рисунке 2.']]),
                    'Какой порядок затяжки болтов кожуха?')
     assert answer.disposition == 'abstain'
+
+
+@pytest.mark.parametrize("temporal,expected", [("после", "answer"), ("до", "abstain")])
+def test_amount_retains_temporal_operation_role(source, temporal, expected):
+    store = source([[f"Объём масла {temporal} замены фильтра составляет 17 л."]])
+    assert reply(store, "Сколько масла заливать после замены фильтра?").disposition == expected
+
+
+@pytest.mark.parametrize("inclusion,expected", [("с учётом", "answer"), ("без учёта", "abstain")])
+def test_fill_destination_does_not_replace_filter_condition(source, inclusion, expected):
+    text = (f"Заправочный объём системы смазки сухого двигателя по метку MAX "
+            f"{inclusion} ёмкости фильтра составляет 6,2 л.")
+    answer = reply(source([[text]]), "Сколько масла лить в сухой двигатель с фильтром по метку MAX?")
+    assert answer.disposition == expected
+
+
+@pytest.mark.parametrize("state,expected", [("сухого", "answer"), ("", "abstain"), ("заправленного", "abstain")])
+def test_amount_requires_explicit_requested_state(source, state, expected):
+    text = f"Заправочный объём системы смазки {state} двигателя с учётом фильтра составляет 6,2 л."
+    assert reply(source([[text]]), "Сколько масла лить в сухой двигатель с фильтром?").disposition == expected
+
+
+@pytest.mark.parametrize("fallback_score,expected", [(1.0, "answer"), (-1.0, "abstain")])
+def test_invalid_best_candidate_keeps_validation_for_the_next(source, monkeypatch, fallback_score, expected):
+    store = source([["Болты корпуса затянуть моментом 45 Н·м в порядке, указанном на рис. 2."],
+                    ["НОРМЫ КРЕПЕЖА", "Болты корпуса затянуть моментом 45 Н·м в порядке 1-4-2-3."]])
+    monkeypatch.setattr(relevance, "scorer", lambda: SimpleNamespace(
+        score=lambda q, texts: [2.0 if "рис." in text else fallback_score for text in texts]))
+    answer = reply(store, "Каким моментом и в каком порядке затянуть болты корпуса?")
+    assert answer.disposition == expected
+    if expected == "answer":
+        assert answer.citations and {c.pdf_page for c in answer.citations} == {2}

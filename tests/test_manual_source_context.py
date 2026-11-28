@@ -51,6 +51,12 @@ def test_unresolved_execution_qualifier_requires_refusal():
     assert a.contextual_norm("Какой прогиб ремня насоса с составным шкивом?", selected, [other]) is other
 
 
+def test_conditional_clause_is_not_an_execution_qualifier():
+    selected = block("Зазор клапанов составляет 0,2 мм.")
+    other = block("В том случае если после длительной работы появились шумы, зазор клапанов составляет 0,2 мм.")
+    assert a.contextual_norm("Какой зазор клапанов?", selected, [other]) is selected
+
+
 def test_figure_pointer_does_not_answer_order():
     text = "Затянуть гайки моментом 65-70 Нм в порядке, указанном на рис. 12."
     assert not a.sequence_supported("Какой момент и в каком порядке затянуть гайки?", text)

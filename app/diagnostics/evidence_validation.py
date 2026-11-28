@@ -157,23 +157,39 @@ def amount_roles(question: str, text: str) -> bool:
     """
     if not a.dimensions(a.measurement_query(question) or "") & {"volume", "mass"}:
         return True
-    condition = a.CONDITION.search(question)
     def roles(value):
         result = set()
         preposition = None
+        first = False
         for word in a.WORD.finditer(value):
             parsed = a.parse(word[0])
             if parsed.tag.POS == "PREP":
                 preposition = parsed.normal_form
+                first = True
             elif parsed.tag.POS == "NOUN" and preposition:
-                result.add((preposition, parsed.normal_form))
-                preposition = None
+                if first or parsed.tag.case == "gent":
+                    result.add((preposition, parsed.normal_form))
+                    first = False
+                else:
+                    preposition = None
             elif parsed.tag.POS in ("VERB", "INFN", "CONJ"):
                 preposition = None
         return result
 
-    wanted = roles(question[condition.start():] if condition else question)
-    return wanted <= roles(text)
+    # Направление заливки не является условием количества. Условия операции
+    # и включённые либо исключённые компоненты сохраняют предложную роль.
+    destinations = {"в", "во", "на"}
+    wanted = {(prep, noun) for prep, noun in roles(question)
+              if prep not in destinations and not a.dimensions(noun)}
+    if not wanted <= roles(text):
+        return False
+    nouns = lambda value: {a.parse(word[0]).normal_form for word in a.WORD.finditer(value)
+                           if a.parse(word[0]).tag.POS == "NOUN"}
+    for noun in nouns(question) & nouns(text):
+        requested = a.modifiers(question, noun, participles=True)
+        if not requested <= a.modifiers(text, noun, participles=True):
+            return False
+    return True
 
 
 def bound_sequences(text: str) -> bool:

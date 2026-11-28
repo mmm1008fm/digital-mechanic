@@ -528,7 +528,7 @@ def validated_blocks(store, model, question, blocks, *, ranked=False, kind=None)
         if scorer is None:
             return []
         values = scorer.score(semantic, [evidence_validation.scope_passage(store, semantic, block) for block in blocks])
-        if any(value < relevance.MIN_RELEVANCE for value in values):
+        if any(not relevance.accepts(value) for value in values):
             return []
     result = []
     require_measure = ((kind == "norm") if kind else
@@ -631,20 +631,25 @@ def manual_evidence(
     scorer = relevance.scorer()
     if scorer is None:
         return []
-    ranking_question = re.sub(r"^.*?\b(?=(?:как\w*|сколько)\b)", "", semantic, count=1, flags=re.I)
-    ranking_question = re.split(r"\bа\s+то\b", ranking_question, maxsplit=1, flags=re.I)[0]
+    # Префикс может задавать двигатель или условия. Он участвует в оценке
+    # вместе с предметом, даже если стоит перед вопросительным словом.
+    ranking_question = semantic
     if measurement_query:
         ranking_question = f"{ranking_question} {measurement_query}"
     values = scorer.score(ranking_question, [evidence_validation.scope_passage(store, semantic, block) for block in candidates])
     best = max(range(len(candidates)), key=values.__getitem__)
-    if values[best] < relevance.MIN_RELEVANCE:
+    if not relevance.accepts(values[best]):
         return []
     accepted = [candidates[i] for i in sorted(range(len(candidates)), key=lambda i: -values[i])
-                if values[i] >= relevance.MIN_RELEVANCE]
-    block = answerability.contextual_norm(semantic, candidates[best], accepted)
-    if block is None:
-        return []
-    return validated([block], ranked=True)
+                if relevance.accepts(values[i])]
+    for candidate in accepted:
+        block = answerability.contextual_norm(semantic, candidate, accepted)
+        if block is None:
+            return []
+        checked = validated([block], ranked=True)
+        if checked:
+            return checked
+    return []
 
 
 def card_evidence(
@@ -767,7 +772,7 @@ def revalidated_card_answer(store: KnowledgeStore, model: str, question: str, an
             scores = [max(raw, extra) for raw, extra in zip(scores, expanded, strict=True)]
         best = max(range(len(blocks)), key=scores.__getitem__)
         checked = (validated_blocks(store, model, question, [blocks[best]], ranked=True)
-                   if scores[best] >= relevance.MIN_RELEVANCE else [])
+                   if relevance.accepts(scores[best]) else [])
         if not checked:
             return abstain(answer.result_id, NOT_FOUND.format(model=model))
         found.extend(checked)

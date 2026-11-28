@@ -153,7 +153,9 @@ def contextual_norm(question: str, selected, alternatives):
         words = list(WORD.finditer(prefix))
         if not words or parse(words[0][0]).tag.POS != "PREP":
             continue
-        qualifiers = {parse(w[0]).normal_form for w in words if parse(w[0]).tag.POS == "ADJF"}
+        boundary = next((i for i, word in enumerate(words) if parse(word[0]).tag.POS in ("CONJ", "VERB")), len(words))
+        qualifiers = {parse(w[0]).normal_form for w in words[:boundary]
+                      if parse(w[0]).tag.POS == "ADJF" and "Apro" not in parse(w[0]).tag}
         # Новое определение в явной вводной области нельзя считать общим
         # свойством двигателя. При отсутствии его в запросе и выбранном
         # утверждении область остаётся неразрешённой.
@@ -271,10 +273,9 @@ def modifiers(text: str, noun: str, *, participles: bool = False) -> set[str]:
     forms = ("ADJF", "ADJS", "PRTF", "PRTS") if participles else ("ADJF", "ADJS")
     for word in WORD.finditer(text):
         p = parse(word[0])
-        adjective = next((a for a in analyses(word[0]) if a.tag.POS in forms
-                          and "Apro" not in a.tag), None)
-        if adjective is not None and p.normal_form != noun:
-            previous.append(adjective)
+        adjectives = [a for a in analyses(word[0]) if a.tag.POS in forms and "Apro" not in a.tag]
+        if adjectives and p.normal_form != noun:
+            previous.extend(adjectives)
             continue
         if p.tag.POS == "NOUN":
             if p.normal_form == noun:
@@ -320,7 +321,18 @@ def relations_compatible(question: str, statement: str, context: str = "") -> tu
     return True, "compatible"
 
 
+def comparison_supported(question: str, statement: str) -> bool:
+    """Перечень свойств не доказывает запрошенную сравнительную связь."""
+    def comparatives(text):
+        return {parse(word[0]).normal_form for word in WORD.finditer(text)
+                if parse(word[0]).tag.POS == "COMP"}
+
+    return comparatives(question) <= comparatives(statement)
+
+
 def compatible(question: str, statement: str, context: str = "", *, require_measure: bool = True) -> tuple[bool, str]:
+    if not comparison_supported(question, statement):
+        return False, "comparison"
     asked = dimensions(focus(question))
     given = dimensions(statement, units_only=True)
     if asked and not asked & given and (given or require_measure):
@@ -369,8 +381,15 @@ def compatible(question: str, statement: str, context: str = "", *, require_meas
                 for left, right in zip(chain, chain[1:]):
                     if left == target and right not in source_lemmas:
                         return False, "unresolved_figure_subject"
-        actual_head = action_head(statement)
-        if actual_head and actual_head != target and not dimensions(actual_head) and not dimensions(target):
+        # Вводное действие перед нормой может относиться к инструменту или
+        # разметке. Предмет нормы задаёт действие в том же числовом обороте.
+        measured = [part for part in re.split(r"[:;]|(?<!\d),(?!\d)", statement)
+                    if dimensions(part, units_only=True) & asked
+                    and re.search(r"\d", part) and action_head(part)]
+        actual_heads = [action_head(part) for part in measured] or [action_head(statement)]
+        actual_head = actual_heads[0]
+        if any(actual and actual != target and not dimensions(actual) and not dimensions(target)
+               for actual in actual_heads):
             return False, "action_subject"
         # Проверяется только явно присутствующая связь. Перефразирование без
         # совпадения существительного остаётся задачей модели релевантности.
