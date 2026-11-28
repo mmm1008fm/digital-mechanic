@@ -126,3 +126,6 @@ body.uni #uni-get .get-short { display: none; }
   body.uni #uni-get .get-long { display: none; }
   body.uni #uni-get .get-short { display: inline; }
 }
+
+/* Без кнопки микрофона поле ввода и кнопка отправки стоят ровно по одной линии. */
+.car .ask.chat2 .ask-form { align-items: center; }

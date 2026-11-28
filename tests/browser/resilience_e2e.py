@@ -103,7 +103,7 @@ with sync_playwright() as p:
     page.add_init_script(FAKE_VOICE)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(BASE + "/#/chat")
+    page.goto(BASE + "/?voice=1#/chat")
     page.wait_for_selector("#voice-button:not([disabled])", timeout=15000)
     page.click("#voice-button")
     page.wait_for_selector(".answer-question", timeout=15000)
