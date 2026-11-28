@@ -92,6 +92,7 @@ ABOUT_ME = (
 )
 # Понятные названия моделей для честного ответа «какая ты модель». Неизвестная модель называется своим идентификатором.
 MODEL_TITLES = {
+    "claude-sonnet-5-5": "Claude Sonnet 5.5 от Anthropic",
     "claude-opus-5-5": "Claude Opus 5.5 от Anthropic",
     "claude-fable-5-2": "Claude Fable 5.2 от Anthropic",
 }
