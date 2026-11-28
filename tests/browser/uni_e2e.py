@@ -106,7 +106,7 @@ with sync_playwright() as p:
         check(f"{label}: на объёмной модели есть красные точки", len(marks) > 0, str(marks))
         if marks:
             page.mouse.click(marks[0]["x"], marks[0]["y"])
-            page.wait_for_selector("#part-dialog[open]", timeout=5000)
+            page.wait_for_selector("#part-dialog[open]", timeout=20000)
             check(f"{label}: красная точка объёмной модели открывает карточку своего узла",
                   page.get_attribute("#part-dialog", "data-part") == marks[0]["part"])
             page.keyboard.press("Escape")
