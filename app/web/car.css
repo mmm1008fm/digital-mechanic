@@ -683,3 +683,7 @@ html.dialog-open, html.dialog-open body { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .car details > summary::after { transition: none; } }
 /* «Парк» и «Качество»: блоки плотнее, без пустых полос по 48 px между ними. */
 .car.page .panel { padding-top: 16px; padding-bottom: 16px; }
+/* Текст не обрезается многоточием: строка «Последняя проверка» на «Парке» показывается целиком. */
+.car .fleet-reason + .hint { display: block; -webkit-line-clamp: unset; overflow: visible; }
+.car .excerpt { display: block; -webkit-line-clamp: unset; overflow: visible; }
+@media (max-width: 599px) { .car .quality-row .actions > .button:not(.primary) { padding-left: 0; } }
