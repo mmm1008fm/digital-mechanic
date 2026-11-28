@@ -74,7 +74,7 @@ def test_norm_question_uses_manual_search_and_cites_page(tmp_path, knowledge):
     assert response.status_code == 200
     reply = response.json()
     assert reply["tools"] == [
-        {"name": "search_manuals", "title": "Поиск по руководствам", "detail": "Найдено фрагментов: 5."}
+        {"name": "search_manuals", "title": "Поиск по руководствам", "detail": "Найдено фрагментов: 13."}
     ]
     answer = Answer.model_validate(reply["answer"])
     assert answer.disposition == "answer"
