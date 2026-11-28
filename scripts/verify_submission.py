@@ -1205,8 +1205,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--timeout",
         type=float,
-        default=10.0,
-        help="Таймаут HTTP-запросов при проверке живого стенда через --url (в секундах).",
+        default=60.0,
+        help="Таймаут HTTP-запросов при проверке живого стенда через --url (в секундах). "
+        "Чат с языковой моделью отвечает до 15 секунд.",
     )
     return parser
 
