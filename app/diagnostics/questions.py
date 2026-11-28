@@ -140,6 +140,8 @@ SHORTHAND = [
     (re.compile(r"\bтурбин(?:а|у|ы|е|ой)\b", re.IGNORECASE), "турбокомпрессора"),
     (re.compile(r"\bрасширител[ья]\b", re.IGNORECASE), "расширительного бачка"),
     (re.compile(r"\bГБЦ\b", re.IGNORECASE), "головки цилиндров"),
+    # Механик говорит «головка блока цилиндров», руководства пишут «головка цилиндров».
+    (re.compile(r"\b(голов(?:к\w*|ок))\s+блока(?=\s+цилиндров\b)", re.IGNORECASE), r"\1"),
     (re.compile(r"\bОЖ\b"), "охлаждающей жидкости"),
     (re.compile(r"\bколенвал(\w*)", re.IGNORECASE), "коленчатого вала"),
     (re.compile(r"\bраспредвал(\w*)", re.IGNORECASE), "распределительного вала"),
@@ -168,6 +170,19 @@ NOT_FOUND = (
 )
 DEFECTION = "Рекомендуется дефектовка: передайте машину мотористу."
 TRANSFER_REVIEW = "До выезда оцените допустимость перегона с мотористом."
+# На «можно ли доехать своим ходом» отвечает только выдержка про остановку двигателя или запрет эксплуатации,
+# движения и буксировки. Прочие риски карточки («открывать крышку в рукавицах») к перегону не относятся.
+TRANSFER_LIMIT = re.compile(
+    r"останов(?:ить|ите|и)\s+двигател"
+    r"|(?:эксплуатаци\w+\s+(?:двигателя|автомобиля|автобуса|машины)|движени\w+|буксировк\w+)[^.]{0,200}"
+    r"(?:не\s+допуска|запреща|недопустим|нельзя)"
+    r"|(?:не\s+допуска\w+|запреща\w+|недопустим\w*|нельзя)\s+(?:эксплуатаци|движени|буксиров|продолжать)",
+    re.IGNORECASE,
+)
+NO_TRANSFER_ANSWER = (
+    "В руководствах модели {model} нет прямого ответа, можно ли ехать своим ходом при отклонении {code}. "
+    "Решение принимает механик после проверок, риски смотрите в заключении. "
+)
 
 
 @dataclass(frozen=True)
@@ -408,10 +423,19 @@ def comparable_value(item: Found, asked: Asked) -> tuple | None:
     return (unit, "±" in raw, len(values), context, qualifiers, "не " in rest), values
 
 
+# Головку или крышку на части двигателей держат не болты, а гайки шпилек: механик всё равно спросит про «болты».
+STUDS = stems("гайка шпилька")
+BOLT = terms("болт")[0]
+
+
 def literal_evidence(
-    store: KnowledgeStore, model: str, question: str, asked: Asked, query: str
+    store: KnowledgeStore, model: str, question: str, asked: Asked, query: str, studs: bool = False
 ) -> list[Found] | ConflictingValues:
-    """Выдержки, каждая из которых сама покрывает вопрос: лучшая, части того же ответа и согласные с ней по числам."""
+    """Выдержки, каждая из которых сама покрывает вопрос: лучшая, части того же ответа и согласные с ней по числам.
+
+    `studs` — повторный проход вопроса о моменте затяжки «болтов головки», когда про болты в руководстве ничего нет:
+    подходит только выдержка про гайки крепления того же узла.
+    """
     intent = intent_of(question)
     quantity = intent not in ("risk", "cause") and QUANTITY.search(question) is not None
     procedure = PROCEDURE.search(question) is not None
@@ -423,8 +447,12 @@ def literal_evidence(
     tail = "open" if intent == "cause" else "steps" if procedure and not quantity else None
     words = terms(question)
     hints = [frozenset({term}) for term in dict.fromkeys(words) if term in GENERIC]
-    torque = quantity and any("затяжк" in group for group in asked)
+    tightening = any("затяжк" in group for group in asked)
+    torque = quantity and tightening
     fastener = re.search(r"\bболт\w*\s+(?:крепления\s+)?(голов|крыш)", query, re.I) if torque else None
+    if tightening and not (quantity or procedure or intent):
+        # «Момент затяжки болтов ГБЦ» без слова «какой» — тот же вопрос о соединении головки.
+        fastener = re.search(r"\bболт\w*\s+(?:крепления\s+)?(голов)", query, re.I)
     if quantity and len(asked) == 1:
         # «Какая масса двигателя?»: одно слово без «двигателя» отвечало бы массой стартера, «Какой зазор?» — любым зазором.
         asked = [*asked, *hints]
@@ -436,7 +464,7 @@ def literal_evidence(
         literal = re.sub(r"\bЕГР\b", "EGR", question, flags=re.I)
         hits = list({hit.evidence_id: hit for hit in [*hits, *search(store, model, literal, SEARCH_DEPTH)]}.values())
     for hit, row, page in pages(store, hits):
-        staged = staged_torque(row["text"], asked) if torque and hit.kind == "paragraph" else None
+        staged = staged_torque(row["text"], asked) if (torque or fastener) and hit.kind == "paragraph" else None
         part = staged or excerpt(row, page, asked, accept, tail=tail)
         if part is None or foreign(model, part.text) or foreign(model, page_head(page)):
             continue
@@ -447,7 +475,12 @@ def literal_evidence(
         if fastener:
             # Болты скоб форсунок в головке и гайки болтов — другие резьбовые соединения.
             target = fastener[1]
-            if not re.search(rf"\bболт\w*\s+(?:\d+\s+)?(?:крепления\s+)?{target}", part.text, re.I):
+            joint = (
+                rf"\bга(?:йк\w*|ек)\s+(?:шпилек\s+)?крепления\s+{target}"
+                if studs
+                else rf"\bболт\w*\s+(?:\d+\s+)?(?:крепления\s+)?{target}"
+            )
+            if not re.search(joint, part.text, re.I):
                 continue
             if re.search(r"\bгайк\w*\s+болт", part.text, re.I):
                 continue
@@ -474,6 +507,9 @@ def literal_evidence(
         found.append(Found(claim_kind(intent, quantity, procedure, hit, part), hit, part, score, row["ordinal"]))
     found.sort(key=lambda item: item.score)
     if not found:
+        if fastener and not studs:
+            wider = [group | STUDS if BOLT in group else group for group in asked]
+            return literal_evidence(store, model, question, wider, f"{query} гайка шпилька", studs=True)
         return []
     # Строки одной таблицы или шаги одного раздела, покрывшие вопрос наравне с лучшей выдержкой, — части одного ответа:
     # выбрать из них одну значило бы ответить наугад. На «сколько» и «какой» идут только равные лучшей строке.
@@ -881,6 +917,14 @@ def answer_question(
                     f"по отклонению {code}. {DEFECTION}",
                     cards.cards[code].title, transfer,
                 )
+            if transfer:
+                found = [item for item in found if TRANSFER_LIMIT.search(item.excerpt.text)]
+                if not found:
+                    return refusal(
+                        store, result,
+                        NO_TRANSFER_ANSWER.format(model=model, code=code) + DEFECTION,
+                        cards.cards[code].title, transfer,
+                    )
             title = getattr(cards.cards[code], "title", None)
             observations = [f"Вопрос отнесён к отклонению сессии: {code}{f' «{title}»' if title else ''}."]
             message = (

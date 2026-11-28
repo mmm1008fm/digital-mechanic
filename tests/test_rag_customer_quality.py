@@ -121,3 +121,76 @@ def test_trip_requires_risk_for_session_code_and_model(tmp_path, question, has_r
     else:
         assert (reply.disposition, reply.claims, reply.citations) == ("abstain", [], [])
         assert "До выезда" in reply.message and "РЭ, стр. 3" in reply.message
+
+
+STUD_NUTS = "Гайки шпилек крепления головки цилиндров затягивать моментом 150 Н·м."
+TIE_BOLTS = "Стяжные болты блока затягивать моментом 90 Н·м до прилегания головки болта к блоку цилиндров."
+HEAD_BOLTS = "Болты крепления головки цилиндров затягивать моментом 100 Н·м."
+HEAD_QUESTIONS = [
+    "Какой момент затяжки болтов головки блока цилиндров?",
+    "Какой момент затяжки болтов ГБЦ?",
+    "момент затяжки болтов ГБЦ",
+]
+
+
+@pytest.mark.parametrize("question", HEAD_QUESTIONS)
+def test_head_bolt_torque_is_answered_by_stud_nuts_when_manual_has_no_head_bolts(tmp_path, question):
+    store = manual(tmp_path, ("РЭ", [paragraph(TIE_BOLTS, 2), paragraph(STUD_NUTS)]))
+    reply = ask(store, question)
+    assert reply.disposition == "answer"
+    assert [c.excerpt for c in reply.citations] == [STUD_NUTS]
+
+
+@pytest.mark.parametrize("question", HEAD_QUESTIONS)
+def test_head_bolts_win_over_nuts_when_manual_names_them(tmp_path, question):
+    nuts = "Гайки шпилек крепления головки цилиндров компрессора затягивать моментом 150 Н·м."
+    store = manual(tmp_path, ("РЭ", [paragraph(nuts, 2), paragraph(HEAD_BOLTS)]))
+    reply = ask(store, question)
+    assert reply.disposition == "answer"
+    assert [c.excerpt for c in reply.citations] == [HEAD_BOLTS]
+
+
+def test_head_bolt_torque_is_not_replaced_by_another_bolt(tmp_path):
+    store = manual(tmp_path, ("РЭ", [paragraph(TIE_BOLTS)]))
+    for question in HEAD_QUESTIONS:
+        reply = ask(store, question)
+        assert (reply.disposition, reply.citations) == ("abstain", [])
+
+
+def trip_cards(*risks):
+    return CardSet.model_validate({"cards": {"DEMO_UNCLASSIFIED_SOUND": {
+        "title": "Учебный привод", "message": "Проверка привода.", "claims": [
+            {"kind": "risk", "query": query, "require": [require]} for query, require in risks
+        ],
+    }}})
+
+
+CAP = "При перегреве учебного привода крышку открывать в рукавицах, соблюдая осторожность."
+FLUSH = "Категорически запрещается промывать учебный привод керосином."
+STOP = "При стуке учебного привода следует немедленно остановить двигатель."
+TOW = "Буксировка автомобиля с отказавшим учебным приводом на расстояние свыше 20 км не допускается."
+CAP_RISK = ("перегрев учебного привода крышку открывать", "крышку открывать")
+FLUSH_RISK = ("промывать учебный привод керосином", "запрещается промывать")
+
+
+@pytest.mark.parametrize("question", [TRIP, "можно ли своим ходом до базы"])
+def test_trip_question_gets_no_risk_that_is_not_about_driving(tmp_path, question):
+    store = manual(tmp_path, ("РЭ", [paragraph(CAP), paragraph(FLUSH, 4)]))
+    reply = ask(store, question, cards=trip_cards(CAP_RISK, FLUSH_RISK))
+    assert (reply.disposition, reply.claims, reply.citations) == ("abstain", [], [])
+    assert "нет прямого ответа, можно ли ехать своим ходом" in reply.message
+    assert "моторист" in reply.message and "До выезда" in reply.message
+    # Тот же риск остаётся ответом на вопрос об опасности отклонения.
+    assert ask(store, "Чем это опасно?", cards=trip_cards(CAP_RISK)).disposition == "answer"
+
+
+@pytest.mark.parametrize(("source", "risk"), [
+    (STOP, ("стук учебного привода остановить двигатель", "остановить двигатель")),
+    (TOW, ("буксировка с отказавшим учебным приводом", "Буксировка автомобиля")),
+])
+def test_trip_question_keeps_only_the_risk_about_driving(tmp_path, source, risk):
+    store = manual(tmp_path, ("РЭ", [paragraph(CAP), paragraph(source, 4)]))
+    reply = ask(store, TRIP, cards=trip_cards(CAP_RISK, risk))
+    assert reply.disposition == "answer"
+    assert [c.kind for c in reply.claims] == ["observation", "risk"]
+    assert [c.excerpt for c in reply.citations] == [source]
