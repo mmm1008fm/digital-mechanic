@@ -235,7 +235,7 @@
     // Отличие от нормы числом от 0 до 1, как на «Истории», чтобы не путать с процентом уверенности.
     $("nodes-value").textContent = d ? num(d.anomaly_score) : "—";
     $("nodes-line").textContent = d
-      ? `Отличие звука от нормы: 0 значит норма, 1 сильное отличие. Модель уверена в выводе на ${pct(d.confidence)}.`
+      ? `Модель уверена в выводе на ${pct(d.confidence)}.`
       : "";
     const heading = [...document.querySelectorAll("#result-body h3")].find((h) => /руководств/i.test(h.textContent));
     if (heading && heading.id !== "manual") {

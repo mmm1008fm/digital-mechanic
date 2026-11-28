@@ -797,3 +797,10 @@ html.dialog-open, html.dialog-open body { overflow: hidden; }
 .car .ask.chat2 #question { min-height: 56px; padding: 16px; border-radius: 28px; }
 .car .ask.chat2 .chat-sources > summary { min-height: 48px; padding: 12px 0 0; }
 .car .ask.chat2 #answers .answer, .car .ask.chat2 #answers .chat-turn { scroll-margin-bottom: 220px; scroll-margin-top: 16px; }
+
+/* Экран узлов: одно второстепенное действие кнопкой на всю ширину колонки. */
+.car .nodes-bar { display: flex; justify-content: center; }
+.car .nodes-bar .bar-btn { flex-direction: row; gap: 8px; min-height: 48px; padding: 0 16px; border: 1px solid #d6d6d6; border-radius: 12px; background: #ffffff; }
+.car .nodes-line strong { font-weight: 600; color: #111111; }
+.car .json-fold .actions { margin: 8px 0; }
+.car .nodes-bar .bar-btn { display: flex; flex-direction: row; align-items: center; }
