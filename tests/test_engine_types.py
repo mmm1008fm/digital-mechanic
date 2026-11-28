@@ -23,6 +23,7 @@ def engine_type(model: str) -> str:
     ("model", "expected", "fuel"),
     [
         ("ЯМЗ-536", "inline6_diesel", "diesel"),
+        ("ЯМЗ-534", "inline4_diesel", "diesel"),
         ("ЯМЗ-236М2", "v6_diesel", "diesel"),
         ("ЯМЗ-238", "v8_diesel", "diesel"),
         ("ЗМЗ-5234.10", "v8_petrol", "petrol"),
