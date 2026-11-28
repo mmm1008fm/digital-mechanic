@@ -23,10 +23,10 @@ def test_without_settings_there_is_no_model():
     assert provider_from_env({}) is None
 
 
-def test_anthropic_needs_no_key_and_defaults_to_sonnet(monkeypatch):
+def test_anthropic_needs_no_key_and_defaults_to_opus(monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     model = llm_from_env({"DIGITAL_MECHANIC_LLM_PROVIDER": "anthropic"})
-    assert isinstance(model, AnthropicModel) and model.model_name == DEFAULT_ANTHROPIC_MODEL == "claude-sonnet-5-5"
+    assert isinstance(model, AnthropicModel) and model.model_name == DEFAULT_ANTHROPIC_MODEL == "claude-opus-5-5"
     named = llm_from_env({"DIGITAL_MECHANIC_LLM_PROVIDER": "Anthropic", "DIGITAL_MECHANIC_LLM_MODEL": "claude-haiku-5-5"})
     assert named.model_name == "claude-haiku-5-5"
 
